@@ -9,7 +9,7 @@ This document says **what to build**: what the app is for, who it is for, and ev
 
 | Phase | What gets decided | Where it is written | Status |
 | --- | --- | --- | --- |
-| 1. Product | What to build and what it must do | `docs/product/` (this) | ✅ Ready |
+| 1. Product | What to build and what it must do | `docs/product/` (this) |  Ready |
 | 2. API design | The endpoints between frontend and backend, with requests, replies and errors | `docs/api/` | Next |
 | 3. Data design | The layout of the data folder: which file goes where, under what name, and what is inside. No database server (decided 2026-12-20) | `docs/database/` | Later |
 | 4. Build | The Java backend, connecting the frontend to the new API, tests | code | Later |
@@ -33,7 +33,7 @@ Every requirement has an ID, such as `INT-04`. Designs and code refer to it by t
 | P1 | Should be in the first release, but the app is still useful without it. |
 | P2 | Later ideas. They are kept in [11-roadmap.md](11-roadmap.md), and you decide on them. |
 
-**"Today" column:** ✅ means today's app has it. — means it does not.
+**"Today" column:**  means today's app has it. — means it does not.
 
 ## Files
 

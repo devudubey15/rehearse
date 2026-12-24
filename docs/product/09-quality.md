@@ -6,10 +6,10 @@ The earlier files say **what** the app does. This file says **how** it is done: 
 
 | ID | Requirement | Priority | Today |
 | --- | --- | --- | --- |
-| PRIV-01 | All data (notes, sections, settings, the running interview, scorecards, revision list, My answers, Progress) is saved only on the user's computer, in one data folder ([10-data.md](10-data.md#where-the-data-lives)). No cloud, no account. | P0 | ✅ |
-| PRIV-02 | Data leaves the computer only to the chosen AI provider, and only as much as that job needs ([07-ai.md](07-ai.md#rules)). There is one exception, voice: it is under "The voice exception" below (`PRIV-05`). | P0 | ✅ |
-| PRIV-03 | No analytics, tracking or "phone home". | P0 | ✅ |
-| PRIV-04 | The Claude Code AI cannot run any tool, cannot read files, and does not save its history. | P0 | ✅ |
+| PRIV-01 | All data (notes, sections, settings, the running interview, scorecards, revision list, My answers, Progress) is saved only on the user's computer, in one data folder ([10-data.md](10-data.md#where-the-data-lives)). No cloud, no account. | P0 |  |
+| PRIV-02 | Data leaves the computer only to the chosen AI provider, and only as much as that job needs ([07-ai.md](07-ai.md#rules)). There is one exception, voice: it is under "The voice exception" below (`PRIV-05`). | P0 |  |
+| PRIV-03 | No analytics, tracking or "phone home". | P0 |  |
+| PRIV-04 | The Claude Code AI cannot run any tool, cannot read files, and does not save its history. | P0 |  |
 | PRIV-05 | **Be clear about what voice sends out:** the first time the mic is turned on, a message shows once: "Voice uses Google's speech service. Typing keeps everything on your computer." In the voice list, online voices are marked "(online)". Recognition uses Chrome's online service by default, because testing found on-device recognition less accurate for Indian English; if Chrome can recognise speech on the computer itself (on-device), Settings › Voice has a switch "Recognise speech on this computer (fewer words right)", off by default (`VOICE-04`). Details below. | P1 | — |
 | PRIV-06 | No file needed to run the app comes from the internet: libraries and fonts come with the app. Today the font comes from Google Fonts every time the app opens (a connection goes to Google), and pdf.js comes from cdnjs (Cloudflare) when a PDF is added, so PDFs cannot be read without the internet. In Release 1: the Hanken Grotesk font will be self-hosted in the project (`frontend/fonts/`), and PDF reading will move to the Java backend with Apache PDFBox; the page will no longer have pdf.js. | P1 | — |
 | PRIV-07 | **No user data in the log:** `server.log` gets only the error type, time, provider and request path (such as `/api/chat`). Never notes, answers, prompts, AI replies, code, My answers or API keys. Reason: log files are often shared with bug reports. | P0 | — |
@@ -76,13 +76,13 @@ The server runs only on the user's computer, but any website open in the browser
 
 | ID | Requirement | Priority | Today |
 | --- | --- | --- | --- |
-| SEC-01 | The server listens only on `127.0.0.1`. No other computer on the network can open it. | P0 | ✅ |
-| SEC-02 | Every data request needs a secret token, which only the app's page gets. The token is new every time the server starts. | P0 | ✅ |
-| SEC-03 | The request's Host and Origin are checked, so another website cannot use the server (through DNS rebinding or a cross-site request). | P0 | ✅ |
-| SEC-04 | The page has a Content-Security-Policy, so the page runs only its own scripts. | P0 | ✅ |
-| SEC-05 | API keys are in a file only the user can read (mode 600). A key never appears in the page, the log or an error message. | P0 | ✅ |
-| SEC-06 | Every input from outside is checked: ids, JSON, size limits. No input can make the server write a file in the wrong place on disk. | P0 | ✅ |
-| SEC-07 | Instructions written in notes, the resume and answers are data for the AI, not instructions (`INT-20`). | P0 | ✅ |
+| SEC-01 | The server listens only on `127.0.0.1`. No other computer on the network can open it. | P0 |  |
+| SEC-02 | Every data request needs a secret token, which only the app's page gets. The token is new every time the server starts. | P0 |  |
+| SEC-03 | The request's Host and Origin are checked, so another website cannot use the server (through DNS rebinding or a cross-site request). | P0 |  |
+| SEC-04 | The page has a Content-Security-Policy, so the page runs only its own scripts. | P0 |  |
+| SEC-05 | API keys are in a file only the user can read (mode 600). A key never appears in the page, the log or an error message. | P0 |  |
+| SEC-06 | Every input from outside is checked: ids, JSON, size limits. No input can make the server write a file in the wrong place on disk. | P0 |  |
+| SEC-07 | Instructions written in notes, the resume and answers are data for the AI, not instructions (`INT-20`). | P0 |  |
 | SEC-08 | **Code only in the sandbox:** in the coding round and hands-on tasks (`HANDS-04`), the user's code and the AI's reference solution, and SQL queries and reference queries (`SQL-05`), run only in the `bubblewrap` (`bwrap`) sandbox. Inside, the network is off, the home folder and other files are not visible, and there is only one empty temp folder. Each run has limits on time, memory, processes and output (draft: 2 seconds per test, 20 seconds to compile, 256 MB, 64 KB of output), and when time is up all processes end. If the sandbox is not found, code does not run at all (`CODE-10`). Reason: even if something ever goes wrong in the page, the "run code" path must not harm the computer. | P0 | — |
 
 Checked on this computer on 2026-12-19: `bwrap` is installed and works. Inside it the network was off and `/home` was not visible.
@@ -91,11 +91,11 @@ Checked on this computer on 2026-12-19: `bwrap` is installed and works. Inside i
 
 | ID | Requirement | Priority | Today |
 | --- | --- | --- | --- |
-| REL-01 | No save is ever half done: it is either written in full or not at all. Even if the power goes in the middle, the old data stays intact. | P0 | ✅ |
-| REL-02 | The running interview is saved after every turn (`INT-19`). | P0 | ✅ |
-| REL-03 | If building the scorecard fails, it can be tried again without losing the interview (`SCORE-06`). | P0 | ✅ |
-| REL-04 | The server does not stop because of a mistake in one request (`APP-10`). | P0 | ✅ |
-| REL-05 | The idle timer is not upset by changes to the system clock (such as time zone or NTP). | P1 | ✅ |
+| REL-01 | No save is ever half done: it is either written in full or not at all. Even if the power goes in the middle, the old data stays intact. | P0 |  |
+| REL-02 | The running interview is saved after every turn (`INT-19`). | P0 |  |
+| REL-03 | If building the scorecard fails, it can be tried again without losing the interview (`SCORE-06`). | P0 |  |
+| REL-04 | The server does not stop because of a mistake in one request (`APP-10`). | P0 |  |
+| REL-05 | The idle timer is not upset by changes to the system clock (such as time zone or NTP). | P1 |  |
 | REL-06 | **Nothing deleted by mistake:** before deleting a scorecard, note, My answer or revision item, the app asks "Are you sure?". Also when discarding the running interview. After deleting, an "Undo" button stays for 10 seconds. When a scorecard is deleted, its scores leave Progress, but its revision questions stay in the list, because they are your mistakes to learn from. | P1 | — |
 | REL-07 | **Data does not break on an app update:** every saved file carries a data version number. The new app converts old-version data to the new format by itself. Before converting, a copy of the whole data folder is made in `backups/` (the last 3 copies are kept). If converting fails, the app leaves the old data untouched and gives a clear message. | P0 | — |
 | REL-08 | **Only one window writes:** only one window writes data at a time. If the app is opened a second time, the old window comes to the front if possible. If a second window still opens, it shows "Rehearse is already open in another window", and it writes nothing. Pressing "Use this window" makes this window take over, and the old window stops. | P1 | — |
@@ -119,15 +119,15 @@ These are targets; they have not been measured yet:
 
 | ID | Requirement | Priority | Today |
 | --- | --- | --- | --- |
-| A11Y-01 | Every interviewer line also shows as text. The whole interview works without sound. | P0 | ✅ |
-| A11Y-02 | Keyboard use: `Ctrl+M` for the mic, `Enter` to send (`Ctrl+Enter` in Code mode). | P1 | ✅ |
-| A11Y-03 | The screen always shows what is happening now: "Thinking…", "Speaking", "Listening to you", "Your turn". | P1 | ✅ |
+| A11Y-01 | Every interviewer line also shows as text. The whole interview works without sound. | P0 |  |
+| A11Y-02 | Keyboard use: `Ctrl+M` for the mic, `Enter` to send (`Ctrl+Enter` in Code mode). | P1 |  |
+| A11Y-03 | The screen always shows what is happening now: "Thinking…", "Speaking", "Listening to you", "Your turn". | P1 |  |
 
 ## Maintainability
 
 | ID | Requirement | Priority | Today |
 | --- | --- | --- | --- |
-| MAINT-01 | The code is simple enough for one developer (you) to understand fully. No big framework in the backend: Java 17, Maven, Jackson. | P0 | ✅ |
-| MAINT-02 | The interview logic (prompts, reading AI replies, splitting notes) is separate from the UI, and has unit tests. | P0 | ✅ |
-| MAINT-03 | One end-to-end test runs a whole interview without a real AI. | P1 | ✅ |
-| MAINT-04 | Every API and data design is written in `docs/`, and is updated along with the code. | P1 | ✅ |
+| MAINT-01 | The code is simple enough for one developer (you) to understand fully. No big framework in the backend: Java 17, Maven, Jackson. | P0 |  |
+| MAINT-02 | The interview logic (prompts, reading AI replies, splitting notes) is separate from the UI, and has unit tests. | P0 |  |
+| MAINT-03 | One end-to-end test runs a whole interview without a real AI. | P1 |  |
+| MAINT-04 | Every API and data design is written in `docs/`, and is updated along with the code. | P1 |  |
