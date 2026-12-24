@@ -73,11 +73,13 @@ $XDG_CONFIG_HOME/rehearse/                    folder mode 700
 
 Why these names:
 
-- `library/` and not `notes/`: `notes/` is the name today's generic store already uses for its own files. Keeping the old names free lets `server.py` and the Java server work on the same folder during the move ([03-legacy-store.md](03-legacy-store.md)).
+- `library/` and not `notes/`: `notes/` is the name today's generic store already uses for its own files.
+  - Keeping the old names free lets `server.py` and the Java server work on the same folder during the move ([03-legacy-store.md](03-legacy-store.md)).
 - A note is a folder, so the note and all its sections can be written and replaced together in one step ([02-write-rules.md](02-write-rules.md#saving-several-files-together)).
 - A scorecard is a folder, so the small summary and the often-written Fix my mistakes progress sit next to the big scorecard without rewriting it.
 - `progress/`, `activity/` and the scorecard summaries are small copies made by the server from the scorecards, so the Home screen, the history list and the calendar never read whole scorecards ([../product/10-data.md](../product/10-data.md#what-to-decide-in-phase-3)).
-- `coverage/` is apart from `library/`, so replacing a note (`NOTE-20`) does not touch it; it is keyed by section title, so coverage survives the replacement.
+- `coverage/` is apart from `library/`, so replacing a note (`NOTE-20`) does not touch it;
+  - it is keyed by section title, so coverage survives the replacement.
 - `trash/`, `tmp/` and `backups/` are outside `data/`: a copy of `data/` holds only real data.
 
 ## How the phase 3 questions are answered
@@ -96,9 +98,40 @@ Why these names:
 
 ## Outside the data folder
 
-- **`server.json`** holds the running server's port and process id. The launcher reads it and asks `GET /health` to find a running server to reuse (`APP-02`). The server removes it when it stops, if it still holds its own pid.
-- **`server.lock`** is locked (an operating-system file lock) by the server for as long as it runs. A second server started on the same data cannot get the lock and stops at once, so two servers never write the same files.
-- **Launcher** (`java -jar rehearse.jar --launch`): reuses a running server, or starts one in the background and waits for `/health`; then opens Chrome with `--app=http://127.0.0.1:<port>/`, `--user-data-dir=<profile>` and `--class=Rehearse` (`APP-01`, `APP-07`). If a Rehearse window is already open, it first tries to bring it to the front (with `wmctrl` when it is installed); if that does not work, it opens a window, which then shows "Rehearse is already open in another window" (`REL-08`).
-- **Idle stop:** the server stops after 15 minutes without requests, measured on a monotonic clock, so a clock change does not affect it (`APP-03`, `REL-05`). A running AI call or code run counts as activity.
-- **`server.log`**: errors only, under 1 MB, without user data (`PRIV-07`, [../api/12-system.md](../api/12-system.md#the-log-priv-07)).
-- **`config.json`** ([01-items.md](01-items.md#configjson)) holds the AI providers' base URLs, models and keys, the backup list, and the voice service's settings and key. It is not in the data folder, so a copy of the data never carries keys; after a restore the keys are entered again ([../product/10-data.md](../product/10-data.md#where-the-data-lives)).
+### `server.json`
+
+**`server.json`** holds the running server's port and process id.
+
+- The launcher reads it and asks `GET /health` to find a running server to reuse (`APP-02`).
+- The server removes it when it stops, if it still holds its own pid.
+
+### `server.lock`
+
+**`server.lock`** is locked (an operating-system file lock) by the server for as long as it runs.
+
+- A second server started on the same data cannot get the lock and stops at once, so two servers never write the same files.
+
+### Launcher
+
+**Launcher** (`java -jar rehearse.jar --launch`): reuses a running server, or starts one in the background and waits for `/health`;
+
+- then opens Chrome with `--app=http://127.0.0.1:<port>/`, `--user-data-dir=<profile>` and `--class=Rehearse` (`APP-01`, `APP-07`).
+- If a Rehearse window is already open, it first tries to bring it to the front (with `wmctrl` when it is installed);
+- if that does not work, it opens a window, which then shows "Rehearse is already open in another window" (`REL-08`).
+
+### Idle stop
+
+**Idle stop:** the server stops after 15 minutes without requests, measured on a monotonic clock, so a clock change does not affect it (`APP-03`, `REL-05`).
+
+- A running AI call or code run counts as activity.
+
+### `server.log`
+
+**`server.log`**: errors only, under 1 MB, without user data (`PRIV-07`, [../api/12-system.md](../api/12-system.md#the-log-priv-07)).
+
+### `config.json`
+
+**`config.json`** ([01-items.md](01-items.md#configjson)) holds the AI providers' base URLs, models and keys, the backup list, and the voice service's settings and key.
+
+- It is not in the data folder, so a copy of the data never carries keys;
+- after a restore the keys are entered again ([../product/10-data.md](../product/10-data.md#where-the-data-lives)).
