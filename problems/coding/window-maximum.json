@@ -1,0 +1,145 @@
+{
+  "v": 1,
+  "id": "window-maximum",
+  "kind": "coding",
+  "title": "Best reading in every window",
+  "difficulty": "hard",
+  "topics": [
+    "arrays",
+    "queue",
+    "sliding window"
+  ],
+  "exp": [
+    "3-6",
+    "6+"
+  ],
+  "statement": "A weather station records the temperature once every hour, n readings in all. A window is k readings in a row. The window starts at the first reading and moves one reading at a time to the right, until it reaches the end, so there are n - k + 1 windows. For each window, find the highest temperature inside it and print all these values in order.",
+  "inputFormat": "The first line has n and k. The second line has the n readings, separated by spaces.",
+  "outputFormat": "One line with n - k + 1 numbers separated by spaces: the highest reading in each window, from the first window to the last.",
+  "constraints": [
+    "1 ≤ k ≤ n ≤ 1,000,000",
+    "-1,000,000,000 ≤ each reading ≤ 1,000,000,000"
+  ],
+  "examples": [
+    {
+      "input": "7 3\n4 1 6 2 2 9 5\n",
+      "output": "6 6 6 9 9\n",
+      "explain": "The windows are [4 1 6], [1 6 2], [6 2 2], [2 2 9] and [2 9 5]. Their highest readings are 6, 6, 6, 9 and 9."
+    },
+    {
+      "input": "3 1\n5 -2 7\n",
+      "output": "5 -2 7\n",
+      "explain": "With k = 1 every window holds one reading, so the answer is the readings themselves."
+    }
+  ],
+  "starter": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return the biggest number in every window of k numbers in a row.\n    // The result has a.length - k + 1 numbers, one for each place the window can stand.\n    static int[] windowMax(int[] a, int k) {\n        // Write your code here\n        return new int[a.length - k + 1];\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int n = Integer.parseInt(st.nextToken());\n        int k = Integer.parseInt(st.nextToken());\n        int[] a = new int[n];\n        st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            a[i] = Integer.parseInt(st.nextToken());\n        }\n        int[] best = windowMax(a, k);\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < best.length; i++) {\n            sb.append(best[i]).append(i + 1 < best.length ? ' ' : '\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+  "tests": [
+    {
+      "id": "s1",
+      "input": "7 3\n4 1 6 2 2 9 5\n",
+      "expected": "6 6 6 9 9\n",
+      "hidden": false
+    },
+    {
+      "id": "s2",
+      "input": "3 1\n5 -2 7\n",
+      "expected": "5 -2 7\n",
+      "hidden": false
+    },
+    {
+      "id": "h1",
+      "input": "1 1\n42\n",
+      "expected": "42\n",
+      "hidden": true
+    },
+    {
+      "id": "h2",
+      "input": "5 5\n3 8 1 8 2\n",
+      "expected": "8\n",
+      "hidden": true
+    },
+    {
+      "id": "h3",
+      "input": "6 3\n7 7 7 7 7 7\n",
+      "expected": "7 7 7 7\n",
+      "hidden": true
+    },
+    {
+      "id": "h4",
+      "input": "12 4\n1 2 3 4 5 6 7 8 9 10 11 12\n",
+      "expected": "4 5 6 7 8 9 10 11 12\n",
+      "hidden": true
+    },
+    {
+      "id": "h5",
+      "input": "12 4\n12 11 10 9 8 7 6 5 4 3 2 1\n",
+      "expected": "12 11 10 9 8 7 6 5 4\n",
+      "hidden": true
+    },
+    {
+      "id": "h6",
+      "input": "6 2\n-5 -9 -1 -7 -7 -3\n",
+      "expected": "-5 -1 -1 -7 -3\n",
+      "hidden": true
+    },
+    {
+      "id": "h7",
+      "input": "5 2\n-1000000000 1000000000 -1000000000 1000000000 0\n",
+      "expected": "1000000000 1000000000 1000000000 1000000000\n",
+      "hidden": true
+    },
+    {
+      "id": "h8",
+      "input": "30 5\n-2 0 14 -16 9 11 13 -7 19 -20 -10 9 16 -15 15 7 -17 -10 6 -19 18 4 19 12 19 16 -8 -7 5 -9\n",
+      "expected": "14 14 14 13 19 19 19 19 19 16 16 16 16 15 15 7 18 18 19 19 19 19 19 19 19 16\n",
+      "hidden": true
+    },
+    {
+      "id": "h9",
+      "input": "45 44\n1 42 49 12 -39 6 -42 -15 -11 -4 39 44 40 48 49 11 50 34 -7 -23 24 -45 7 14 17 24 44 2 24 7 13 33 16 48 -48 12 -21 23 12 -26 -38 11 24 -16 -35\n",
+      "expected": "50 50\n",
+      "hidden": true
+    }
+  ],
+  "checker": "tokens",
+  "scale": {
+    "generator": "public class Gen {\n    // Prints args[0] readings between -1,000,000 and 1,000,000 from a fixed seed, with a window of 2,000.\n    public static void main(String[] args) {\n        int n = Integer.parseInt(args[0]);\n        StringBuilder sb = new StringBuilder();\n        sb.append(n).append(' ').append(2000).append('\\n');\n        long seed = 5150;\n        for (int i = 0; i < n; i++) {\n            seed = seed * 6364136223846793005L + 1442695040888963407L;\n            long v = (seed >>> 33) % 2000001 - 1000000;\n            sb.append(v).append(i + 1 < n ? ' ' : '\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "sizes": [
+      100000,
+      500000,
+      1000000
+    ]
+  },
+  "complexity": {
+    "optimal": {
+      "time": "O(n)",
+      "space": "O(k)"
+    },
+    "brute": {
+      "time": "O(n·k)",
+      "space": "O(1)"
+    }
+  },
+  "solveMinutes": 45,
+  "reference": {
+    "brute": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return the biggest number in every window of k numbers in a row.\n    // The result has a.length - k + 1 numbers, one for each place the window can stand.\n    static int[] windowMax(int[] a, int k) {\n        int[] best = new int[a.length - k + 1];\n        for (int i = 0; i + k <= a.length; i++) {\n            int top = a[i];\n            for (int j = i + 1; j < i + k; j++) {\n                top = Math.max(top, a[j]);\n            }\n            best[i] = top;\n        }\n        return best;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int n = Integer.parseInt(st.nextToken());\n        int k = Integer.parseInt(st.nextToken());\n        int[] a = new int[n];\n        st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            a[i] = Integer.parseInt(st.nextToken());\n        }\n        int[] best = windowMax(a, k);\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < best.length; i++) {\n            sb.append(best[i]).append(i + 1 < best.length ? ' ' : '\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "optimal": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return the biggest number in every window of k numbers in a row.\n    // The result has a.length - k + 1 numbers, one for each place the window can stand.\n    static int[] windowMax(int[] a, int k) {\n        // The deque holds positions of readings that can still become a window's maximum.\n        // Their readings go down from the front to the back, so the front is always the maximum.\n        int[] best = new int[a.length - k + 1];\n        int[] deque = new int[a.length];\n        int head = 0;\n        int tail = 0;\n        for (int i = 0; i < a.length; i++) {\n            while (tail > head && a[deque[tail - 1]] <= a[i]) {\n                tail--;\n            }\n            deque[tail++] = i;\n            if (deque[head] <= i - k) {\n                head++;\n            }\n            if (i >= k - 1) {\n                best[i - k + 1] = a[deque[head]];\n            }\n        }\n        return best;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int n = Integer.parseInt(st.nextToken());\n        int k = Integer.parseInt(st.nextToken());\n        int[] a = new int[n];\n        st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            a[i] = Integer.parseInt(st.nextToken());\n        }\n        int[] best = windowMax(a, k);\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < best.length; i++) {\n            sb.append(best[i]).append(i + 1 < best.length ? ' ' : '\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "explanation": "Brute force looks at all k readings of every window, so it is O(n·k). The faster way keeps a queue of positions, with the readings going down from the front to the back. When a new reading comes, remove from the back every position whose reading is not bigger, because those readings can never be the maximum while the new one is in the window. Then add the new position at the back. If the position at the front has left the window, remove it. The front of the queue is now the maximum of the window. Every position enters and leaves the queue once, so the time is O(n)."
+  },
+  "mistakes": [
+    "Looking at all k readings again in every window, which is O(n·k) and too slow when both are large.",
+    "Keeping readings in the queue instead of positions, so you cannot tell when the front has left the window.",
+    "Keeping equal readings in the queue, so it grows with entries that can never be the answer.",
+    "Forgetting to remove the front when it moves out of the window.",
+    "Printing a result before the first window is full (before k readings have been seen)."
+  ],
+  "edgeCases": [
+    "k = 1",
+    "k = n",
+    "all readings equal",
+    "readings only going up or only going down",
+    "all readings negative",
+    "the maximum leaves the window"
+  ],
+  "followUp": "How would you find the median of every window instead of the maximum, and what data structure would you need?"
+}

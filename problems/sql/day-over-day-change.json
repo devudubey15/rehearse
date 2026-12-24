@@ -1,0 +1,156 @@
+{
+  "v": 1,
+  "id": "day-over-day-change",
+  "kind": "sql",
+  "title": "How much did the visitors change since the day before",
+  "difficulty": "medium",
+  "topics": [
+    "window functions",
+    "self join",
+    "dates"
+  ],
+  "exp": [
+    "1-3",
+    "3-6"
+  ],
+  "statement": "A website keeps one row for every day it has numbers: the day and the number of visitors on that day. Some days may be missing from the table. Write a query that shows, for every row, how the visitors changed compared with the previous day in the table (the closest earlier day that has a row, even if it is not exactly one day before). The change is the visitors of this day minus the visitors of the previous day, so it is negative when visitors went down. The oldest day has no previous day, so its change is NULL. Return the columns visit_day, visitors and change_since_before, ordered by visit_day from the oldest day to the newest.",
+  "outputFormat": "Columns: visit_day, visitors, change_since_before. Ordered by visit_day, oldest first.",
+  "schema": "CREATE TABLE site_visit (\n  visit_day DATE PRIMARY KEY,\n  visitors INT NOT NULL\n);",
+  "tables": [
+    {
+      "name": "site_visit",
+      "columns": [
+        {
+          "name": "visit_day",
+          "type": "DATE",
+          "key": "primary"
+        },
+        {
+          "name": "visitors",
+          "type": "INT"
+        }
+      ],
+      "rows": [
+        [
+          "2026-09-01",
+          120
+        ],
+        [
+          "2026-09-02",
+          150
+        ],
+        [
+          "2026-09-03",
+          130
+        ],
+        [
+          "2026-09-05",
+          130
+        ]
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "covers": [],
+      "sql": "INSERT INTO site_visit VALUES ('2026-09-01', 120), ('2026-09-02', 150), ('2026-09-03', 130), ('2026-09-05', 130);"
+    },
+    {
+      "id": "rows-not-in-date-order",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO site_visit VALUES ('2026-09-10', 40), ('2026-09-08', 100), ('2026-09-09', 70);"
+    },
+    {
+      "id": "gap-across-month-and-year",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO site_visit VALUES ('2025-12-30', 500), ('2026-01-03', 450), ('2026-01-04', 600);"
+    },
+    {
+      "id": "same-every-day",
+      "hidden": true,
+      "covers": [
+        "ties"
+      ],
+      "sql": "INSERT INTO site_visit VALUES ('2026-10-01', 80), ('2026-10-02', 80), ('2026-10-03', 80);"
+    },
+    {
+      "id": "zero-visitors",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO site_visit VALUES ('2026-11-01', 0), ('2026-11-02', 25), ('2026-11-03', 0);"
+    },
+    {
+      "id": "one-day",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO site_visit VALUES ('2026-12-01', 77);"
+    },
+    {
+      "id": "empty",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": ""
+    }
+  ],
+  "examples": [
+    {
+      "dataset": "sample",
+      "columns": [
+        "visit_day",
+        "visitors",
+        "change_since_before"
+      ],
+      "rows": [
+        [
+          "2026-09-01",
+          120,
+          null
+        ],
+        [
+          "2026-09-02",
+          150,
+          30
+        ],
+        [
+          "2026-09-03",
+          130,
+          -20
+        ],
+        [
+          "2026-09-05",
+          130,
+          0
+        ]
+      ],
+      "explain": "The first day has no day before it, so its change is NULL. Then 150 - 120 = 30 and 130 - 150 = -20. The row of 2026-09-05 is compared with 2026-09-03, the closest earlier day in the table, so its change is 0."
+    }
+  ],
+  "ordered": true,
+  "check": null,
+  "solveMinutes": 13,
+  "reference": {
+    "query": "SELECT visit_day, visitors, visitors - LAG(visitors) OVER (ORDER BY visit_day) AS change_since_before FROM site_visit ORDER BY visit_day",
+    "other": "SELECT a.visit_day, a.visitors, a.visitors - (SELECT b.visitors FROM site_visit b WHERE b.visit_day = (SELECT MAX(c.visit_day) FROM site_visit c WHERE c.visit_day < a.visit_day)) AS change_since_before FROM site_visit a ORDER BY a.visit_day",
+    "explanation": "LAG gives the value of the previous row in date order, and it is NULL on the first row, so the subtraction is NULL there too. The other way: for each row, find the latest earlier day with a subquery, then read the visitors of that day; when there is no earlier day the subquery gives NULL."
+  },
+  "mistakes": [
+    "Joining a day to \"day minus 1\", which gives NULL whenever a day is missing from the table, instead of using the closest earlier day.",
+    "Subtracting in the wrong direction, so an increase shows as negative.",
+    "Using LAG without ORDER BY inside OVER, so \"previous\" has no meaning.",
+    "Writing 0 instead of NULL for the first day."
+  ],
+  "edgeCases": [
+    "the oldest day has no previous day",
+    "a missing day between two rows",
+    "the same visitors on two days",
+    "a day with 0 visitors",
+    "the table has one row or is empty"
+  ],
+  "followUp": "How would you show the change as a percentage of the previous day, and what should happen when the previous day had 0 visitors?"
+}

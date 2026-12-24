@@ -1,0 +1,192 @@
+{
+  "v": 1,
+  "id": "customers-without-orders",
+  "kind": "sql",
+  "title": "Customers who never bought anything",
+  "difficulty": "easy",
+  "topics": [
+    "joins",
+    "subqueries",
+    "nulls"
+  ],
+  "exp": [
+    "fresher",
+    "1-3"
+  ],
+  "statement": "A shop keeps its customers in the customer table and its bills in the orders table. Each bill has the id of the customer who paid. Some bills are for walk-in guests, so their customer_id is NULL. Write a query that returns every customer who has no bill at all: the columns id and name. One row per customer, in any order.",
+  "outputFormat": "Columns: id, name. One row per customer with no bills.",
+  "schema": "CREATE TABLE customer (\n  id INT PRIMARY KEY,\n  name VARCHAR(50) NOT NULL,\n  city VARCHAR(50)\n);\nCREATE TABLE orders (\n  id INT PRIMARY KEY,\n  customer_id INT,\n  amount DECIMAL(10,2) NOT NULL\n);",
+  "tables": [
+    {
+      "name": "customer",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "key": "primary"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(50)"
+        },
+        {
+          "name": "city",
+          "type": "VARCHAR(50)"
+        }
+      ],
+      "rows": [
+        [
+          1,
+          "Asha",
+          "Pune"
+        ],
+        [
+          2,
+          "Ravi",
+          "Delhi"
+        ],
+        [
+          3,
+          "Meera",
+          "Jaipur"
+        ],
+        [
+          4,
+          "Kabir",
+          "Pune"
+        ]
+      ]
+    },
+    {
+      "name": "orders",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "key": "primary"
+        },
+        {
+          "name": "customer_id",
+          "type": "INT"
+        },
+        {
+          "name": "amount",
+          "type": "DECIMAL(10,2)"
+        }
+      ],
+      "rows": [
+        [
+          101,
+          1,
+          "450.00"
+        ],
+        [
+          102,
+          1,
+          "200.00"
+        ],
+        [
+          103,
+          3,
+          "999.50"
+        ],
+        [
+          104,
+          null,
+          "120.00"
+        ]
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "covers": [
+        "duplicates",
+        "nulls"
+      ],
+      "sql": "INSERT INTO customer VALUES (1, 'Asha', 'Pune'), (2, 'Ravi', 'Delhi'), (3, 'Meera', 'Jaipur'), (4, 'Kabir', 'Pune');\nINSERT INTO orders VALUES (101, 1, 450.00), (102, 1, 200.00), (103, 3, 999.50), (104, NULL, 120.00);"
+    },
+    {
+      "id": "guest-bills-only",
+      "hidden": true,
+      "covers": [
+        "nulls"
+      ],
+      "sql": "INSERT INTO customer VALUES (1, 'Asha', 'Pune'), (2, 'Ravi', 'Delhi');\nINSERT INTO orders VALUES (101, NULL, 80.00), (102, NULL, 60.00);"
+    },
+    {
+      "id": "everyone-bought",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO customer VALUES (1, 'Asha', 'Pune'), (2, 'Ravi', 'Delhi'), (3, 'Meera', NULL);\nINSERT INTO orders VALUES (101, 1, 50.00), (102, 2, 75.00), (103, 3, 20.00);"
+    },
+    {
+      "id": "one-customer-many-bills",
+      "hidden": true,
+      "covers": [
+        "duplicates"
+      ],
+      "sql": "INSERT INTO customer VALUES (1, 'Asha', 'Pune'), (2, 'Ravi', 'Delhi');\nINSERT INTO orders VALUES (101, 1, 10.00), (102, 1, 10.00), (103, 1, 10.00), (104, 1, 10.00);"
+    },
+    {
+      "id": "no-bills",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": "INSERT INTO customer VALUES (1, 'Asha', 'Pune'), (2, 'Ravi', 'Delhi'), (3, 'Meera', 'Jaipur');"
+    },
+    {
+      "id": "empty",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": ""
+    }
+  ],
+  "examples": [
+    {
+      "dataset": "sample",
+      "columns": [
+        "id",
+        "name"
+      ],
+      "rows": [
+        [
+          2,
+          "Ravi"
+        ],
+        [
+          4,
+          "Kabir"
+        ]
+      ],
+      "explain": "Asha and Meera have bills. The guest bill (customer_id NULL) belongs to nobody. Ravi and Kabir have no bill, so they are the answer."
+    }
+  ],
+  "ordered": false,
+  "check": null,
+  "solveMinutes": 8,
+  "reference": {
+    "query": "SELECT c.id, c.name FROM customer c LEFT JOIN orders o ON o.customer_id = c.id WHERE o.id IS NULL",
+    "other": "SELECT c.id, c.name FROM customer c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)",
+    "explanation": "LEFT JOIN keeps every customer; a customer with no bill gets NULL in the bill columns, so keep only those rows. The other way asks, for each customer, whether a matching bill does not exist. NOT IN would be wrong here: one NULL customer_id in the list makes NOT IN return no rows at all."
+  },
+  "mistakes": [
+    "Using NOT IN (SELECT customer_id FROM orders): a single NULL customer_id makes the whole result empty.",
+    "Using an INNER JOIN, which can only return customers who do have bills.",
+    "Testing a column of the customer table for NULL after the LEFT JOIN, which is never NULL, instead of a column of orders.",
+    "Writing a join that returns a customer once for every bill."
+  ],
+  "edgeCases": [
+    "bills with customer_id NULL (guest bills)",
+    "a customer with many bills",
+    "nobody has a bill",
+    "everybody has a bill",
+    "both tables are empty"
+  ],
+  "followUp": "Why can NOT IN give a wrong answer here, and how do you make it safe?"
+}

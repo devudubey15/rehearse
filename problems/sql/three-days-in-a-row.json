@@ -1,0 +1,180 @@
+{
+  "v": 1,
+  "id": "three-days-in-a-row",
+  "kind": "sql",
+  "title": "Users who came three days in a row",
+  "difficulty": "hard",
+  "topics": [
+    "window functions",
+    "dates",
+    "self join"
+  ],
+  "exp": [
+    "3-6",
+    "6+"
+  ],
+  "statement": "The login table has one row each time a user opened the app: the user_id and the day (login_date). A user can open the app many times on the same day, and a row can have a NULL day, which must be ignored. Write a query that returns every user who opened the app on at least three days in a row (three calendar days with no day missing between them, for example the 4th, 5th and 6th). Several logins on one day count as one day. Return one column, user_id, with each user once, ordered by user_id from smallest to biggest.",
+  "outputFormat": "One column: user_id. Each user once, ordered by user_id.",
+  "schema": "CREATE TABLE login (\n  id INT PRIMARY KEY,\n  user_id INT NOT NULL,\n  login_date DATE\n);",
+  "tables": [
+    {
+      "name": "login",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "key": "primary"
+        },
+        {
+          "name": "user_id",
+          "type": "INT"
+        },
+        {
+          "name": "login_date",
+          "type": "DATE"
+        }
+      ],
+      "rows": [
+        [
+          1,
+          1,
+          "2026-03-04"
+        ],
+        [
+          2,
+          1,
+          "2026-03-05"
+        ],
+        [
+          3,
+          1,
+          "2026-03-05"
+        ],
+        [
+          4,
+          1,
+          "2026-03-06"
+        ],
+        [
+          5,
+          2,
+          "2026-03-04"
+        ],
+        [
+          6,
+          2,
+          "2026-03-05"
+        ],
+        [
+          7,
+          2,
+          "2026-03-07"
+        ],
+        [
+          8,
+          3,
+          "2026-03-01"
+        ],
+        [
+          9,
+          3,
+          "2026-03-03"
+        ],
+        [
+          10,
+          3,
+          "2026-03-05"
+        ]
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "covers": [
+        "duplicates"
+      ],
+      "sql": "INSERT INTO login VALUES (1, 1, '2026-03-04'), (2, 1, '2026-03-05'), (3, 1, '2026-03-05'), (4, 1, '2026-03-06'), (5, 2, '2026-03-04'), (6, 2, '2026-03-05'), (7, 2, '2026-03-07'), (8, 3, '2026-03-01'), (9, 3, '2026-03-03'), (10, 3, '2026-03-05');"
+    },
+    {
+      "id": "same-day-many-times",
+      "hidden": true,
+      "covers": [
+        "duplicates"
+      ],
+      "sql": "INSERT INTO login VALUES (1, 1, '2026-04-01'), (2, 1, '2026-04-01'), (3, 1, '2026-04-01'), (4, 1, '2026-04-02'), (5, 1, '2026-04-02');"
+    },
+    {
+      "id": "across-month-and-year",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO login VALUES (1, 5, '2025-12-30'), (2, 5, '2025-12-31'), (3, 5, '2026-01-01'), (4, 6, '2026-02-27'), (5, 6, '2026-02-28'), (6, 6, '2026-03-01');"
+    },
+    {
+      "id": "long-run-and-two-runs",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO login VALUES (1, 7, '2026-05-01'), (2, 7, '2026-05-02'), (3, 7, '2026-05-03'), (4, 7, '2026-05-04'), (5, 7, '2026-05-05'), (6, 7, '2026-05-10'), (7, 7, '2026-05-11'), (8, 7, '2026-05-12'), (9, 8, '2026-05-01'), (10, 8, '2026-05-02'), (11, 8, '2026-05-04'), (12, 8, '2026-05-05');"
+    },
+    {
+      "id": "rows-not-in-date-order",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO login VALUES (1, 9, '2026-06-03'), (2, 9, '2026-06-01'), (3, 9, '2026-06-02'), (4, 10, '2026-06-02'), (5, 10, '2026-06-01');"
+    },
+    {
+      "id": "null-days",
+      "hidden": true,
+      "covers": [
+        "nulls"
+      ],
+      "sql": "INSERT INTO login VALUES (1, 11, '2026-07-01'), (2, 11, NULL), (3, 11, '2026-07-02'), (4, 12, NULL), (5, 12, NULL), (6, 12, NULL), (7, 13, '2026-07-01'), (8, 13, '2026-07-02'), (9, 13, '2026-07-03');"
+    },
+    {
+      "id": "empty",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": ""
+    }
+  ],
+  "examples": [
+    {
+      "dataset": "sample",
+      "columns": [
+        "user_id"
+      ],
+      "rows": [
+        [
+          1
+        ]
+      ],
+      "explain": "User 1 came on the 4th, 5th and 6th. The two logins on the 5th count as one day, so these are three days in a row. User 2 missed the 6th, so the 4th, 5th and 7th are not in a row. User 3 came every second day, so there is no run."
+    }
+  ],
+  "ordered": true,
+  "check": null,
+  "solveMinutes": 19,
+  "reference": {
+    "query": "SELECT DISTINCT user_id FROM (SELECT user_id, DATEADD('DAY', -ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY login_date), login_date) AS grp FROM (SELECT DISTINCT user_id, login_date FROM login WHERE login_date IS NOT NULL) d) g GROUP BY user_id, grp HAVING COUNT(*) >= 3 ORDER BY user_id",
+    "other": "SELECT DISTINCT a.user_id FROM login a JOIN login b ON b.user_id = a.user_id AND b.login_date = DATEADD('DAY', 1, a.login_date) JOIN login c ON c.user_id = a.user_id AND c.login_date = DATEADD('DAY', 2, a.login_date) ORDER BY a.user_id",
+    "explanation": "Take each user's different days, number them in order, and subtract that number of days from the date. Days that follow each other all give the same result, so each run of consecutive days is one group; keep users with a group of 3 or more days. The other way: join the table with itself to look for a login one day later and another two days later."
+  },
+  "mistakes": [
+    "Counting login rows instead of different days, so three logins on one day look like a run.",
+    "Using ROW_NUMBER without removing the duplicate days first, which breaks the date-minus-number trick.",
+    "Checking only that the first and last day are 2 days apart, without checking every day between them.",
+    "Returning a user once for each run instead of once in total."
+  ],
+  "edgeCases": [
+    "several logins on one day",
+    "two days then a gap",
+    "a run that crosses a month or year",
+    "a run longer than three days",
+    "NULL days",
+    "the table is empty"
+  ],
+  "followUp": "How would you find each user's longest run of days in a row, and what changes if the run must be at least 7 days?"
+}

@@ -1,0 +1,129 @@
+{
+  "v": 1,
+  "id": "reverse-a-chain",
+  "kind": "coding",
+  "title": "Turn the train around",
+  "difficulty": "easy",
+  "topics": [
+    "linked list"
+  ],
+  "exp": [
+    "fresher",
+    "1-3"
+  ],
+  "statement": "A goods train is a chain of coaches. Each coach is a node that holds a number and a link to the next coach. The last coach has no link. You must turn the train around: change the links so that the chain goes in the opposite direction, and return the new first coach. Do this by changing the links of the nodes you are given. The program builds the chain from the input and prints the numbers of the chain you return.",
+  "inputFormat": "The first line has n, the number of coaches. The second line has the n numbers, separated by spaces. When n is 0, the second line is empty.",
+  "outputFormat": "One line with the numbers of the reversed chain, separated by spaces. Print an empty line when n is 0.",
+  "constraints": [
+    "0 ≤ n ≤ 100,000",
+    "-1,000,000,000 ≤ each number ≤ 1,000,000,000"
+  ],
+  "examples": [
+    {
+      "input": "5\n1 2 3 4 5\n",
+      "output": "5 4 3 2 1\n",
+      "explain": "The chain 1 → 2 → 3 → 4 → 5 becomes 5 → 4 → 3 → 2 → 1."
+    },
+    {
+      "input": "3\n7 7 -2\n",
+      "output": "-2 7 7\n",
+      "explain": "The last number comes first. The two 7s keep their values and swap places with the -2 around them."
+    }
+  ],
+  "starter": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    static class Node {\n        long value;\n        Node next;\n\n        Node(long value) {\n            this.value = value;\n        }\n    }\n\n    // Return the first node of the chain after reversing it.\n    static Node reverse(Node head) {\n        // Write your code here\n        return head;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        String line = in.readLine();\n        StringTokenizer st = new StringTokenizer(line == null ? \"\" : line);\n        Node head = null;\n        Node tail = null;\n        for (int i = 0; i < n; i++) {\n            Node node = new Node(Long.parseLong(st.nextToken()));\n            if (head == null) {\n                head = node;\n            } else {\n                tail.next = node;\n            }\n            tail = node;\n        }\n        head = reverse(head);\n        StringBuilder sb = new StringBuilder();\n        for (Node cur = head; cur != null; cur = cur.next) {\n            sb.append(cur.value).append(cur.next != null ? \" \" : \"\");\n        }\n        System.out.println(sb);\n    }\n}\n",
+  "tests": [
+    {
+      "id": "s1",
+      "input": "5\n1 2 3 4 5\n",
+      "expected": "5 4 3 2 1\n",
+      "hidden": false
+    },
+    {
+      "id": "s2",
+      "input": "3\n7 7 -2\n",
+      "expected": "-2 7 7\n",
+      "hidden": false
+    },
+    {
+      "id": "h1",
+      "input": "0\n\n",
+      "expected": "\n",
+      "hidden": true
+    },
+    {
+      "id": "h2",
+      "input": "1\n42\n",
+      "expected": "42\n",
+      "hidden": true
+    },
+    {
+      "id": "h3",
+      "input": "2\n1 2\n",
+      "expected": "2 1\n",
+      "hidden": true
+    },
+    {
+      "id": "h4",
+      "input": "4\n-1000000000 1000000000 0 -1000000000\n",
+      "expected": "-1000000000 0 1000000000 -1000000000\n",
+      "hidden": true
+    },
+    {
+      "id": "h5",
+      "input": "4\n3 3 3 3\n",
+      "expected": "3 3 3 3\n",
+      "hidden": true
+    },
+    {
+      "id": "h6",
+      "input": "50\n-46 -24 44 -63 72 -53 17 -53 56 77 -17 38 -91 10 -82 -81 77 -79 94 23 84 -91 -23 79 -73 26 -87 -83 97 -16 -34 -1 -5 -90 44 2 -27 -9 -82 95 16 -75 95 -10 64 36 -85 -96 23 -37\n",
+      "expected": "-37 23 -96 -85 36 64 -10 95 -75 16 95 -82 -9 -27 2 44 -90 -5 -1 -34 -16 97 -83 -87 26 -73 79 -23 -91 84 23 94 -79 77 -81 -82 10 -91 38 -17 77 56 -53 17 -53 72 -63 44 -24 -46\n",
+      "hidden": true
+    },
+    {
+      "id": "h7",
+      "input": "2000\n3 -4 5 5 -1 4 8 -7 2 -1 1 5 -3 -2 -3 8 -6 6 2 6 8 6 -8 5 -9 8 -7 7 -2 5 -7 0 -3 2 7 -7 0 -3 1 -1 -4 6 0 -3 8 4 -4 -8 3 1 -5 -7 -9 3 -9 -1 9 -2 6 -1 2 -1 2 -6 8 2 4 -2 -8 -7 -6 -7 5 8 -6 4 1 -8 5 -3 -5 -8 -4 3 -8 3 9 -4 4 5 9 1 1 -1 -6 1 3 -2 0 -7 -9 -4 3 -8 -9 1 -2 -8 9 -5 -6 -3 4 -6 7 3 4 0 3 7 -7 4 6 -6 -2 3 -1 7 7 -7 5 3 -2 -2 3 9 -6 5 -9 -3 -1 6 -1 -8 -7 7 2 7 2 -8 -3 -1 -8 0 -9 -3 5 9 2 -2 -6 -9 5 -6 7 2 -1 8 -1 0 -9 4 5 9 -9 4 -3 1 -4 -6 -8 3 -9 -6 -8 3 3 0 2 5 1 4 9 0 4 5 3 8 7 9 -8 6 8 0 4 6 -1 9 0 -7 -9 -3 -7 -6 -9 -6 0 -4 5 -7 4 -8 1 -7 -7 5 7 6 7 -1 2 8 4 7 4 -2 1 0 -8 -2 -9 4 7 -7 2 8 -7 -7 -7 0 7 8 2 -6 -9 -6 2 -3 6 6 1 -2 4 -2 0 2 -9 3 8 -8 4 -3 0 8 -3 0 -2 -5 -2 0 -9 -6 0 1 7 -6 0 -4 -1 5 -1 7 6 3 1 -8 9 9 -6 9 4 -5 9 5 -2 0 -1 2 5 -6 7 0 -4 -3 -8 4 -7 0 -8 9 -1 4 9 -9 -3 1 -7 4 -6 7 9 6 -8 -3 -9 -4 -9 -8 -9 -3 -8 8 5 -1 7 -5 -1 4 9 1 -2 -4 -3 2 -7 -3 -6 3 7 3 -9 3 -7 -4 -4 -6 4 -4 -5 -9 -4 -7 -7 6 9 -3 7 9 6 7 2 6 7 6 0 4 7 5 -2 5 -8 -6 3 -1 -9 -9 7 -9 -3 -7 -9 8 -9 -1 -2 -9 6 -1 -4 -9 9 -9 7 -6 -2 -8 -4 0 -9 -6 4 -1 8 -9 -5 -9 0 5 -7 1 6 -2 -4 6 -2 5 -6 8 -6 -9 -5 -6 -1 0 8 -9 -2 9 7 -1 6 1 2 -7 6 5 -8 -5 -7 1 -6 -7 3 -5 -5 5 -2 -8 -9 7 -8 0 1 -9 0 8 -3 0 -6 -5 3 2 8 5 4 6 -7 7 -1 -2 2 -4 8 -2 7 2 1 0 8 2 -7 0 5 -8 5 6 5 8 -6 6 9 8 -3 -7 -9 -7 9 5 -4 -6 -1 2 9 9 4 2 -1 -7 -2 -5 2 -7 -4 1 -9 4 -3 -5 -9 0 1 6 -8 -7 -9 -6 -5 7 -1 -1 5 4 -2 -7 0 -3 6 -3 -9 -2 -2 6 0 4 -3 -2 -3 8 9 -9 0 6 1 6 -3 6 -9 -6 -3 -7 -5 -6 -5 4 -3 8 -3 -4 9 -5 6 9 3 -5 2 -5 6 2 -8 -5 1 -2 9 -4 0 -6 -7 2 9 9 -5 -2 4 -2 5 -9 -5 6 4 5 1 1 3 2 -6 -9 -1 2 -5 -7 3 -3 -5 -9 2 1 9 7 -9 2 0 -6 6 6 9 3 2 -5 1 -5 -9 7 9 9 7 -2 -6 7 -7 2 4 5 -7 -1 5 8 9 3 -3 0 2 0 -2 5 -1 -5 8 -6 -1 8 2 6 3 -1 -8 4 -9 2 -4 6 -6 -5 7 5 0 -7 -2 -9 -5 -2 2 -5 3 -4 3 2 -6 -1 5 5 8 1 6 5 -8 9 3 -2 5 -7 -8 -7 -4 -1 6 -1 3 1 6 -6 7 -5 -6 -6 3 -1 6 -4 -4 -9 -9 -4 -8 6 -2 2 -8 -1 7 8 7 1 4 -7 0 -8 0 -9 -3 5 -5 9 -2 8 -9 9 -7 -9 -2 -7 -4 7 -7 9 4 9 7 -9 -6 3 -1 4 -1 6 3 0 5 -3 7 2 -2 9 1 3 -7 -2 -9 3 -3 8 -9 7 -8 3 0 -8 -2 3 -5 -7 4 3 -8 1 9 0 -6 -2 1 -3 -9 3 6 4 9 1 -9 6 7 0 -9 -2 4 -2 -5 -9 -8 9 -6 -1 -3 -1 1 2 -6 6 7 -5 0 -7 2 -3 7 3 2 -3 4 7 -2 5 -1 9 -6 -6 7 -7 -3 5 9 -3 -4 0 -2 7 4 -8 7 7 5 -3 8 -5 0 2 7 -4 -5 -6 -8 8 -6 4 8 -7 1 6 3 -9 -9 9 1 -4 4 -2 4 -2 -9 -2 1 7 0 7 -8 -2 -1 9 7 4 -7 -9 7 4 -6 3 7 0 1 -8 8 -5 -4 -5 -5 -2 -6 -4 1 2 -5 -6 -2 2 2 -4 -7 7 -8 -1 -2 3 -5 -2 -8 4 -8 -3 6 8 1 9 2 5 5 9 3 5 4 -1 -6 -4 -9 -5 -4 -5 7 -2 -6 5 8 9 1 -6 -6 2 -1 8 -4 -6 8 -5 -1 -1 -5 0 2 3 8 7 8 5 4 -6 1 6 4 -1 -9 4 -5 -6 0 9 3 -7 2 -7 6 -4 0 6 -1 -5 -6 9 1 2 -3 -6 8 -7 4 -7 -1 7 2 -1 4 9 -3 -9 -3 -3 -4 -9 -7 -3 2 6 9 9 3 -6 -2 0 5 -1 7 -6 -6 7 -4 8 6 7 -1 1 2 8 6 0 -5 6 -9 -8 9 9 -6 3 5 6 -6 9 1 2 -2 -2 5 -1 7 -8 1 -2 9 -1 -4 -8 3 6 5 8 -6 -8 -5 1 5 -1 7 9 3 8 -6 8 -6 -3 7 0 0 6 8 -1 -4 -1 -1 -1 3 6 -9 1 -9 -1 9 9 -6 5 8 -6 0 2 4 -6 -5 6 9 8 2 3 6 4 8 4 -5 -1 6 7 -6 6 0 -3 -4 4 -1 2 -2 4 -8 1 1 -4 -6 2 5 6 -3 -1 9 4 1 -8 -1 7 -2 7 5 2 -4 -1 -8 -1 -8 -4 -1 -3 -1 5 -5 -8 -9 -1 9 -6 7 -1 1 -8 -5 4 3 -3 -2 2 9 -7 0 -9 1 -4 -1 2 -4 7 -3 7 7 4 7 6 1 6 -3 3 2 8 -2 -3 5 4 -2 -8 -1 5 6 5 2 -8 -7 5 6 9 -4 1 2 0 -7 -8 -1 3 -9 6 -4 -8 8 0 0 -1 -1 2 -8 -1 8 -3 7 -6 -3 4 -6 -1 -1 -3 -7 8 -9 -4 -1 2 3 6 -5 -7 7 -6 -5 7 2 2 6 -2 9 -4 2 -9 -2 2 3 2 8 -6 5 -1 -8 5 -4 8 6 -7 -4 4 3 8 0 0 6 8 -5 6 3 -4 -9 2 -3 -2 0 -8 -6 6 -7 -5 -7 -3 0 -9 0 -7 0 1 -6 -8 -1 -8 -8 -6 5 5 -4 -9 9 7 2 4 -5 8 0 -3 6 1 -1 8 2 -8 5 -2 -5 -7 -4 4 3 4 6 3 9 8 -6 -8 8 2 5 -6 -8 -5 6 1 -5 1 -4 -7 -9 -3 -3 -2 -3 -2 -7 2 8 5 5 -4 -5 7 -4 -9 -7 -2 0 -3 -3 6 9 0 -6 8 -3 -6 8 3 4 -2 -5 -1 2 5 -4 -4 5 4 1 1 5 -4 -9 -6 5 6 9 9 3 9 -6 -3 1 -1 5 -8 2 3 -1 5 -8 7 3 5 -1 3 2 -5 1 8 -4 2 -2 0 5 9 -5 -8 -7 -8 9 -9 8 -1 6 5 -4 -8 -2 7 -9 -3 1 2 -1 6 5 -7 0 3 4 1 4 -7 -9 9 -4 9 -6 9 -5 9 -6 -8 -2 -1 -3 3 6 -1 -9 -1 -5 8 -3 -7 5 8 0 9 -7 -1 7 -7 -7 2 0 -2 -5 -1 -9 3 6 9 -3 -7 -4 -1 -6 2 -4 8 2 -6 -4 5 5 -5 9 2 -3 -1 9 7 5 -4 -6 -1 9 -8 7 -3 -5 -1 -7 1 -3 4 6 -7 -1 -4 6 -7 -4 -8 0 -5 3 -7 5 -3 2 -9 -7 1 8 -5 -7 -1 -7 0 4 9 7 5 4 -2 7 -5 4 0 -3 -3 3 -7 -3 -9 -6 9 7 -9 -7 5 0 -5 -4 -4 -8 5 5 6 -9 -6 -9 6 6 -1 -2 -5 4 5 3 -7 -3 -3 7 -8 1 5 9 1 -7 3 -5 1 -9 -4 -5 3 6 2 -5 0 2 -4 1 -2 5 7 2 -5 -1 -6 -8 -8 -4 -3 -1 1 -9 -8 -3 5 8 -1 7 -8 -7 -7 -5 4 -1 -5 -3 8 2 -7 -4 -3 -1 2 6 6 -4 6 1 -3 1 6 -8 -2 9 -5 4 3 -1 -7 -5 0 -4 -1 9 9 8 6 -1 4 0 -3 -5 -8 6 9 -4 -3 -7 -1 8 -4 -6 0 -3 3 8 9 5 6 7 -4 8 2 2 9 -6 3 3 3 6 -9 2 -7 3 -1 -8 5 -2 6 3 -6 -7 3 2 -3 -4 -4 3 -6 3 -2 -7 -3 4 -7 3 4 -7 7 -3 2 -1 -8 6 9 3 1 -4 -1 -7 -6 1 -9 -7 0 -5 9 -6 -6 2 8 -7 -4 2 -7 -6 -8 -6 1 8 -1 -1 2 6 0 5 1 7 -8 -1 -8 8 -1 6 8 -1 6 -3 5 7 5 9 -6 -4 5 6 3 -8 -7 6 -7 -4 -4 -5 -1 3 -8 -9 5 8 8 7 3 -9 7 1 -6 -5 0 6 2 2 8 -6 -8 3 -9 5 6 -8 -5 -2 -3 6 -9 8 -4 3 5 8 1 6 5 -5 2 -5 3 9 -2 6 -5 -4 8 7 1 7 4 -1 -6 8 6 2 -5 -9 6 -2 -6 3 -3 3 -7 8 -1 -9 4 -9 7 7 8 -9 -9 -1 6 -7 -9 -7 -6 7 -7 5 1 7 9 6 8 5 -6 1 -3 8 2 -7 -1 -7 -9 -8 -9 -4 -9 5 4 -4 2 -6 7 7 6 -2 6 7 8 -6 0 5 -7 -6 -2 -5 7 9 7 5 -7 -4 -8 1 -6 2 -3 9 -7 -9 6 -6 2 7 9 -1 3 -1 -2 7 0 5 -9\n",
+      "expected": "-9 5 0 7 -2 -1 3 -1 9 7 2 -6 6 -9 -7 9 -3 2 -6 1 -8 -4 -7 5 7 9 7 -5 -2 -6 -7 5 0 -6 8 7 6 -2 6 7 7 -6 2 -4 4 5 -9 -4 -9 -8 -9 -7 -1 -7 2 8 -3 1 -6 5 8 6 9 7 1 5 -7 7 -6 -7 -9 -7 6 -1 -9 -9 8 7 7 -9 4 -9 -1 8 -7 3 -3 3 -6 -2 6 -9 -5 2 6 8 -6 -1 4 7 1 7 8 -4 -5 6 -2 9 3 -5 2 -5 5 6 1 8 5 3 -4 8 -9 6 -3 -2 -5 -8 6 5 -9 3 -8 -6 8 2 2 6 0 -5 -6 1 7 -9 3 7 8 8 5 -9 -8 3 -1 -5 -4 -4 -7 6 -7 -8 3 6 5 -4 -6 9 5 7 5 -3 6 -1 8 6 -1 8 -8 -1 -8 7 1 5 0 6 2 -1 -1 8 1 -6 -8 -6 -7 2 -4 -7 8 2 -6 -6 9 -5 0 -7 -9 1 -6 -7 -1 -4 1 3 9 6 -8 -1 2 -3 7 -7 4 3 -7 4 -3 -7 -2 3 -6 3 -4 -4 -3 2 3 -7 -6 3 6 -2 5 -8 -1 3 -7 2 -9 6 3 3 3 -6 9 2 2 8 -4 7 6 5 9 8 3 -3 0 -6 -4 8 -1 -7 -3 -4 9 6 -8 -5 -3 0 4 -1 6 8 9 9 -1 -4 0 -5 -7 -1 3 4 -5 9 -2 -8 6 1 -3 1 6 -4 6 6 2 -1 -3 -4 -7 2 8 -3 -5 -1 4 -5 -7 -7 -8 7 -1 8 5 -3 -8 -9 1 -1 -3 -4 -8 -8 -6 -1 -5 2 7 5 -2 1 -4 2 0 -5 2 6 3 -5 -4 -9 1 -5 3 -7 1 9 5 1 -8 7 -3 -3 -7 3 5 4 -5 -2 -1 6 6 -9 -6 -9 6 5 5 -8 -4 -4 -5 0 5 -7 -9 7 9 -6 -9 -3 -7 3 -3 -3 0 4 -5 7 -2 4 5 7 9 4 0 -7 -1 -7 -5 8 1 -7 -9 2 -3 5 -7 3 -5 0 -8 -4 -7 6 -4 -1 -7 6 4 -3 1 -7 -1 -5 -3 7 -8 9 -1 -6 -4 5 7 9 -1 -3 2 9 -5 5 5 -4 -6 2 8 -4 2 -6 -1 -4 -7 -3 9 6 3 -9 -1 -5 -2 0 2 -7 -7 7 -1 -7 9 0 8 5 -7 -3 8 -5 -1 -9 -1 6 3 -3 -1 -2 -8 -6 9 -5 9 -6 9 -4 9 -9 -7 4 1 4 3 0 -7 5 6 -1 2 1 -3 -9 7 -2 -8 -4 5 6 -1 8 -9 9 -8 -7 -8 -5 9 5 0 -2 2 -4 8 1 -5 2 3 -1 5 3 7 -8 5 -1 3 2 -8 5 -1 1 -3 -6 9 3 9 9 6 5 -6 -9 -4 5 1 1 4 5 -4 -4 5 2 -1 -5 -2 4 3 8 -6 -3 8 -6 0 9 6 -3 -3 0 -2 -7 -9 -4 7 -5 -4 5 5 8 2 -7 -2 -3 -2 -3 -3 -9 -7 -4 1 -5 1 6 -5 -8 -6 5 2 8 -8 -6 8 9 3 6 4 3 4 -4 -7 -5 -2 5 -8 2 8 -1 1 6 -3 0 8 -5 4 2 7 9 -9 -4 5 5 -6 -8 -8 -1 -8 -6 1 0 -7 0 -9 0 -3 -7 -5 -7 6 -6 -8 0 -2 -3 2 -9 -4 3 6 -5 8 6 0 0 8 3 4 -4 -7 6 8 -4 5 -8 -1 5 -6 8 2 3 2 -2 -9 2 -4 9 -2 6 2 2 7 -5 -6 7 -7 -5 6 3 2 -1 -4 -9 8 -7 -3 -1 -1 -6 4 -3 -6 7 -3 8 -1 -8 2 -1 -1 0 0 8 -8 -4 6 -9 3 -1 -8 -7 0 2 1 -4 9 6 5 -7 -8 2 5 6 5 -1 -8 -2 4 5 -3 -2 8 2 3 -3 6 1 6 7 4 7 7 -3 7 -4 2 -1 -4 1 -9 0 -7 9 2 -2 -3 3 4 -5 -8 1 -1 7 -6 9 -1 -9 -8 -5 5 -1 -3 -1 -4 -8 -1 -8 -1 -4 2 5 7 -2 7 -1 -8 1 4 9 -1 -3 6 5 2 -6 -4 1 1 -8 4 -2 2 -1 4 -4 -3 0 6 -6 7 6 -1 -5 4 8 4 6 3 2 8 9 6 -5 -6 4 2 0 -6 8 5 -6 9 9 -1 -9 1 -9 6 3 -1 -1 -1 -4 -1 8 6 0 0 7 -3 -6 8 -6 8 3 9 7 -1 5 1 -5 -8 -6 8 5 6 3 -8 -4 -1 9 -2 1 -8 7 -1 5 -2 -2 2 1 9 -6 6 5 3 -6 9 9 -8 -9 6 -5 0 6 8 2 1 -1 7 6 8 -4 7 -6 -6 7 -1 5 0 -2 -6 3 9 9 6 2 -3 -7 -9 -4 -3 -3 -9 -3 9 4 -1 2 7 -1 -7 4 -7 8 -6 -3 2 1 9 -6 -5 -1 6 0 -4 6 -7 2 -7 3 9 0 -6 -5 4 -9 -1 4 6 1 -6 4 5 8 7 8 3 2 0 -5 -1 -1 -5 8 -6 -4 8 -1 2 -6 -6 1 9 8 5 -6 -2 7 -5 -4 -5 -9 -4 -6 -1 4 5 3 9 5 5 2 9 1 8 6 -3 -8 4 -8 -2 -5 3 -2 -1 -8 7 -7 -4 2 2 -2 -6 -5 2 1 -4 -6 -2 -5 -5 -4 -5 8 -8 1 0 7 3 -6 4 7 -9 -7 4 7 9 -1 -2 -8 7 0 7 1 -2 -9 -2 4 -2 4 -4 1 9 -9 -9 3 6 1 -7 8 4 -6 8 -8 -6 -5 -4 7 2 0 -5 8 -3 5 7 7 -8 4 7 -2 0 -4 -3 9 5 -3 -7 7 -6 -6 9 -1 5 -2 7 4 -3 2 3 7 -3 2 -7 0 -5 7 6 -6 2 1 -1 -3 -1 -6 9 -8 -9 -5 -2 4 -2 -9 0 7 6 -9 1 9 4 6 3 -9 -3 1 -2 -6 0 9 1 -8 3 4 -7 -5 3 -2 -8 0 3 -8 7 -9 8 -3 3 -9 -2 -7 3 1 9 -2 2 7 -3 5 0 3 6 -1 4 -1 3 -6 -9 7 9 4 9 -7 7 -4 -7 -2 -9 -7 9 -9 8 -2 9 -5 5 -3 -9 0 -8 0 -7 4 1 7 8 7 -1 -8 2 -2 6 -8 -4 -9 -9 -4 -4 6 -1 3 -6 -6 -5 7 -6 6 1 3 -1 6 -1 -4 -7 -8 -7 5 -2 3 9 -8 5 6 1 8 5 5 -1 -6 2 3 -4 3 -5 2 -2 -5 -9 -2 -7 0 5 7 -5 -6 6 -4 2 -9 4 -8 -1 3 6 2 8 -1 -6 8 -5 -1 5 -2 0 2 0 -3 3 9 8 5 -1 -7 5 4 2 -7 7 -6 -2 7 9 9 7 -9 -5 1 -5 2 3 9 6 6 -6 0 2 -9 7 9 1 2 -9 -5 -3 3 -7 -5 2 -1 -9 -6 2 3 1 1 5 4 6 -5 -9 5 -2 4 -2 -5 9 9 2 -7 -6 0 -4 9 -2 1 -5 -8 2 6 -5 2 -5 3 9 6 -5 9 -4 -3 8 -3 4 -5 -6 -5 -7 -3 -6 -9 6 -3 6 1 6 0 -9 9 8 -3 -2 -3 4 0 6 -2 -2 -9 -3 6 -3 0 -7 -2 4 5 -1 -1 7 -5 -6 -9 -7 -8 6 1 0 -9 -5 -3 4 -9 1 -4 -7 2 -5 -2 -7 -1 2 4 9 9 2 -1 -6 -4 5 9 -7 -9 -7 -3 8 9 6 -6 8 5 6 5 -8 5 0 -7 2 8 0 1 2 7 -2 8 -4 2 -2 -1 7 -7 6 4 5 8 2 3 -5 -6 0 -3 8 0 -9 1 0 -8 7 -9 -8 -2 5 -5 -5 3 -7 -6 1 -7 -5 -8 5 6 -7 2 1 6 -1 7 9 -2 -9 8 0 -1 -6 -5 -9 -6 8 -6 5 -2 6 -4 -2 6 1 -7 5 0 -9 -5 -9 8 -1 4 -6 -9 0 -4 -8 -2 -6 7 -9 9 -9 -4 -1 6 -9 -2 -1 -9 8 -9 -7 -3 -9 7 -9 -9 -1 3 -6 -8 5 -2 5 7 4 0 6 7 6 2 7 6 9 7 -3 9 6 -7 -7 -4 -9 -5 -4 4 -6 -4 -4 -7 3 -9 3 7 3 -6 -3 -7 2 -3 -4 -2 1 9 4 -1 -5 7 -1 5 8 -8 -3 -9 -8 -9 -4 -9 -3 -8 6 9 7 -6 4 -7 1 -3 -9 9 4 -1 9 -8 0 -7 4 -8 -3 -4 0 7 -6 5 2 -1 0 -2 5 9 -5 4 9 -6 9 9 -8 1 3 6 7 -1 5 -1 -4 0 -6 7 1 0 -6 -9 0 -2 -5 -2 0 -3 8 0 -3 4 -8 8 3 -9 2 0 -2 4 -2 1 6 6 -3 2 -6 -9 -6 2 8 7 0 -7 -7 -7 8 2 -7 7 4 -9 -2 -8 0 1 -2 4 7 4 8 2 -1 7 6 7 5 -7 -7 1 -8 4 -7 5 -4 0 -6 -9 -6 -7 -3 -9 -7 0 9 -1 6 4 0 8 6 -8 9 7 8 3 5 4 0 9 4 1 5 2 0 3 3 -8 -6 -9 3 -8 -6 -4 1 -3 4 -9 9 5 4 -9 0 -1 8 -1 2 7 -6 5 -9 -6 -2 2 9 5 -3 -9 0 -8 -1 -3 -8 2 7 2 7 -7 -8 -1 6 -1 -3 -9 5 -6 9 3 -2 -2 3 5 -7 7 7 -1 3 -2 -6 6 4 -7 7 3 0 4 3 7 -6 4 -3 -6 -5 9 -8 -2 1 -9 -8 3 -4 -9 -7 0 -2 3 1 -6 -1 1 1 9 5 4 -4 9 3 -8 3 -4 -8 -5 -3 5 -8 1 4 -6 8 5 -7 -6 -7 -8 -2 4 2 8 -6 2 -1 2 -1 6 -2 9 -1 -9 3 -9 -7 -5 1 3 -8 -4 4 8 -3 0 6 -4 -1 1 -3 0 -7 7 2 -3 0 -7 5 -2 7 -7 8 -9 5 -8 6 8 6 2 6 -6 8 -3 -2 -3 5 1 -1 2 -7 8 4 -1 5 5 -4 3\n",
+      "hidden": true
+    }
+  ],
+  "checker": "tokens",
+  "scale": {
+    "generator": "public class Gen {\n    // Prints a chain of n numbers between -1000 and 1000.\n    public static void main(String[] args) {\n        int n = Integer.parseInt(args[0]);\n        StringBuilder sb = new StringBuilder();\n        sb.append(n).append('\\n');\n        long seed = 12345;\n        for (int i = 0; i < n; i++) {\n            seed = seed * 6364136223846793005L + 1442695040888963407L;\n            long v = (seed >>> 33) % 2001 - 1000;\n            sb.append(v).append(i + 1 < n ? ' ' : '\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "sizes": [
+      5000,
+      30000,
+      100000
+    ]
+  },
+  "complexity": {
+    "optimal": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "brute": {
+      "time": "O(n²)",
+      "space": "O(1)"
+    }
+  },
+  "solveMinutes": 15,
+  "reference": {
+    "brute": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    static class Node {\n        long value;\n        Node next;\n\n        Node(long value) {\n            this.value = value;\n        }\n    }\n\n    // Return the first node of the chain after reversing it.\n    static Node reverse(Node head) {\n        // Take the last node off the old chain again and again, and add it to the new chain.\n        Node newHead = null;\n        Node newTail = null;\n        while (head != null) {\n            if (head.next == null) {\n                if (newHead == null) {\n                    newHead = head;\n                } else {\n                    newTail.next = head;\n                }\n                newTail = head;\n                head = null;\n            } else {\n                Node prev = head;\n                while (prev.next.next != null) {\n                    prev = prev.next;\n                }\n                Node last = prev.next;\n                prev.next = null;\n                if (newHead == null) {\n                    newHead = last;\n                } else {\n                    newTail.next = last;\n                }\n                newTail = last;\n            }\n        }\n        return newHead;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        String line = in.readLine();\n        StringTokenizer st = new StringTokenizer(line == null ? \"\" : line);\n        Node head = null;\n        Node tail = null;\n        for (int i = 0; i < n; i++) {\n            Node node = new Node(Long.parseLong(st.nextToken()));\n            if (head == null) {\n                head = node;\n            } else {\n                tail.next = node;\n            }\n            tail = node;\n        }\n        head = reverse(head);\n        StringBuilder sb = new StringBuilder();\n        for (Node cur = head; cur != null; cur = cur.next) {\n            sb.append(cur.value).append(cur.next != null ? \" \" : \"\");\n        }\n        System.out.println(sb);\n    }\n}\n",
+    "optimal": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    static class Node {\n        long value;\n        Node next;\n\n        Node(long value) {\n            this.value = value;\n        }\n    }\n\n    // Return the first node of the chain after reversing it.\n    static Node reverse(Node head) {\n        // Walk once and turn every next pointer around.\n        Node prev = null;\n        Node cur = head;\n        while (cur != null) {\n            Node after = cur.next;\n            cur.next = prev;\n            prev = cur;\n            cur = after;\n        }\n        return prev;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        String line = in.readLine();\n        StringTokenizer st = new StringTokenizer(line == null ? \"\" : line);\n        Node head = null;\n        Node tail = null;\n        for (int i = 0; i < n; i++) {\n            Node node = new Node(Long.parseLong(st.nextToken()));\n            if (head == null) {\n                head = node;\n            } else {\n                tail.next = node;\n            }\n            tail = node;\n        }\n        head = reverse(head);\n        StringBuilder sb = new StringBuilder();\n        for (Node cur = head; cur != null; cur = cur.next) {\n            sb.append(cur.value).append(cur.next != null ? \" \" : \"\");\n        }\n        System.out.println(sb);\n    }\n}\n",
+    "explanation": "The simple way is to cut the last coach off the chain again and again and add it to a new chain. Finding the last coach takes O(n) each time, so the total is O(n²). The better way walks the chain once. At each coach it remembers the next one, points the coach back to the one before it, and moves on. When the walk ends, the last coach seen is the new first coach. This is O(n) time and O(1) extra space."
+  },
+  "mistakes": [
+    "Losing the rest of the chain by changing cur.next before saving it.",
+    "Returning the old head, which now points to nothing, instead of the last coach seen.",
+    "Not handling an empty chain or a chain with one node.",
+    "Using recursion on a very long chain, which can overflow the stack."
+  ],
+  "edgeCases": [
+    "empty chain",
+    "one node",
+    "two nodes",
+    "equal values",
+    "a long chain"
+  ],
+  "followUp": "How would you reverse only the part of the chain from position l to position r?"
+}

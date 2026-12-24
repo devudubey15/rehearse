@@ -1,0 +1,144 @@
+{
+  "v": 1,
+  "id": "running-median",
+  "kind": "coding",
+  "title": "The middle mark so far",
+  "difficulty": "hard",
+  "topics": [
+    "arrays",
+    "heap"
+  ],
+  "exp": [
+    "3-6",
+    "6+"
+  ],
+  "statement": "A teacher enters the marks of n students one by one, in the order the answer sheets arrive. After each new mark, the teacher wants to know the middle mark of all the marks entered so far. The middle mark is the one in the middle when the marks are sorted from smallest to largest. When the number of marks so far is even, there are two middle marks, and the teacher takes the smaller one. Print the middle mark after every arrival.",
+  "inputFormat": "The first line has n. The second line has the n marks, in the order they arrive, separated by spaces.",
+  "outputFormat": "One line with n numbers separated by spaces: the middle mark after the 1st mark, after the 2nd mark, and so on.",
+  "constraints": [
+    "1 ≤ n ≤ 200,000",
+    "-2,147,483,648 ≤ each mark ≤ 2,147,483,647 (each mark fits in an int)"
+  ],
+  "examples": [
+    {
+      "input": "5\n5 2 8 1 9\n",
+      "output": "5 2 5 2 5\n",
+      "explain": "After 5: [5], middle 5. After 2: [2, 5], two middles, the smaller is 2. After 8: [2, 5, 8], middle 5. After 1: [1, 2, 5, 8], the smaller of 2 and 5 is 2. After 9: [1, 2, 5, 8, 9], middle 5."
+    },
+    {
+      "input": "4\n4 4 4 4\n",
+      "output": "4 4 4 4\n",
+      "explain": "Every mark is 4, so the middle is always 4."
+    }
+  ],
+  "starter": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Numbers arrive one by one. After each number, find the middle value of all numbers so far\n    // (when sorted). With an even count, the middle value is the smaller of the two middle numbers.\n    // Return one middle value for each arrival.\n    static int[] middles(int[] a) {\n        // Write your code here\n        return new int[a.length];\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        int[] a = new int[n];\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            a[i] = Integer.parseInt(st.nextToken());\n        }\n        int[] result = middles(a);\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < result.length; i++) {\n            sb.append(result[i]).append(i + 1 < result.length ? ' ' : '\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+  "tests": [
+    {
+      "id": "s1",
+      "input": "5\n5 2 8 1 9\n",
+      "expected": "5 2 5 2 5\n",
+      "hidden": false
+    },
+    {
+      "id": "s2",
+      "input": "4\n4 4 4 4\n",
+      "expected": "4 4 4 4\n",
+      "hidden": false
+    },
+    {
+      "id": "h1",
+      "input": "1\n7\n",
+      "expected": "7\n",
+      "hidden": true
+    },
+    {
+      "id": "h2",
+      "input": "2\n10 3\n",
+      "expected": "10 3\n",
+      "hidden": true
+    },
+    {
+      "id": "h3",
+      "input": "6\n6 5 4 3 2 1\n",
+      "expected": "6 5 5 4 4 3\n",
+      "hidden": true
+    },
+    {
+      "id": "h4",
+      "input": "6\n1 2 3 4 5 6\n",
+      "expected": "1 1 2 2 3 3\n",
+      "hidden": true
+    },
+    {
+      "id": "h5",
+      "input": "5\n-5 -1 -9 0 -3\n",
+      "expected": "-5 -5 -5 -5 -3\n",
+      "hidden": true
+    },
+    {
+      "id": "h6",
+      "input": "4\n2147483647 -2147483648 2147483647 -2147483648\n",
+      "expected": "2147483647 -2147483648 2147483647 -2147483648\n",
+      "hidden": true
+    },
+    {
+      "id": "h7",
+      "input": "30\n10 0 20 11 -10 20 -9 13 7 -1 20 9 -13 12 10 -4 11 2 13 19 20 -20 7 13 19 12 16 -4 -3 17\n",
+      "expected": "10 0 10 10 10 10 10 10 10 7 10 9 9 9 10 9 10 9 10 10 10 10 10 10 10 10 11 10 10 10\n",
+      "hidden": true
+    },
+    {
+      "id": "h8",
+      "input": "41\n21540 27468 24090 25369 11118 29466 12929 24329 30085 21040 28412 4586 4664 9651 6678 16866 8444 29092 28143 19257 8821 24877 29458 18359 20969 4137 14271 20362 19466 31358 3270 20171 2966 71 5813 31048 31742 20318 16817 18660 10666\n",
+      "expected": "21540 21540 24090 24090 24090 24090 24090 24090 24329 24090 24329 24090 24090 21540 21540 21040 21040 21040 21540 21040 21040 21040 21540 21040 21040 20969 20969 20362 20362 20362 20362 20171 20171 19466 19466 19466 20171 20171 20171 19466 19466\n",
+      "hidden": true
+    },
+    {
+      "id": "h9",
+      "input": "60\n1 4 5 3 1 2 2 1 4 5 1 5 4 4 1 1 1 2 1 1 5 1 3 4 2 2 2 3 3 2 1 3 4 3 5 1 3 4 3 1 4 2 2 5 4 3 4 5 4 1 5 1 3 2 4 5 5 5 5 3\n",
+      "expected": "1 1 4 3 3 2 2 2 2 2 2 2 3 3 3 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 3 2 3 2 2 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3\n",
+      "hidden": true
+    }
+  ],
+  "checker": "tokens",
+  "scale": {
+    "generator": "public class Gen {\n    // Prints args[0] marks between 0 and 1,000,000,000 from a fixed seed.\n    public static void main(String[] args) {\n        int n = Integer.parseInt(args[0]);\n        StringBuilder sb = new StringBuilder();\n        sb.append(n).append('\\n');\n        long seed = 31337;\n        for (int i = 0; i < n; i++) {\n            seed = seed * 6364136223846793005L + 1442695040888963407L;\n            long v = (seed >>> 33) % 1000000001;\n            sb.append(v).append(i + 1 < n ? ' ' : '\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "sizes": [
+      20000,
+      100000,
+      200000
+    ]
+  },
+  "complexity": {
+    "optimal": {
+      "time": "O(n log n)",
+      "space": "O(n)"
+    },
+    "brute": {
+      "time": "O(n²)",
+      "space": "O(n)"
+    }
+  },
+  "solveMinutes": 45,
+  "reference": {
+    "brute": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Numbers arrive one by one. After each number, find the middle value of all numbers so far\n    // (when sorted). With an even count, the middle value is the smaller of the two middle numbers.\n    // Return one middle value for each arrival.\n    static int[] middles(int[] a) {\n        // Keep all marks so far in a sorted array. Each new mark is put in its place by shifting.\n        int n = a.length;\n        int[] sorted = new int[n];\n        int[] result = new int[n];\n        for (int i = 0; i < n; i++) {\n            int pos = i;\n            while (pos > 0 && sorted[pos - 1] > a[i]) {\n                sorted[pos] = sorted[pos - 1];\n                pos--;\n            }\n            sorted[pos] = a[i];\n            result[i] = sorted[i / 2];\n        }\n        return result;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        int[] a = new int[n];\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            a[i] = Integer.parseInt(st.nextToken());\n        }\n        int[] result = middles(a);\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < result.length; i++) {\n            sb.append(result[i]).append(i + 1 < result.length ? ' ' : '\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "optimal": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Numbers arrive one by one. After each number, find the middle value of all numbers so far\n    // (when sorted). With an even count, the middle value is the smaller of the two middle numbers.\n    // Return one middle value for each arrival.\n    static int[] middles(int[] a) {\n        // The small half is a max-heap, the big half is a min-heap. The small half always has\n        // the same number of marks as the big half, or one more, so its top is the middle mark.\n        PriorityQueue<Integer> small = new PriorityQueue<>(Collections.reverseOrder());\n        PriorityQueue<Integer> big = new PriorityQueue<>();\n        int[] result = new int[a.length];\n        for (int i = 0; i < a.length; i++) {\n            if (small.isEmpty() || a[i] <= small.peek()) {\n                small.add(a[i]);\n            } else {\n                big.add(a[i]);\n            }\n            if (small.size() > big.size() + 1) {\n                big.add(small.poll());\n            } else if (big.size() > small.size()) {\n                small.add(big.poll());\n            }\n            result[i] = small.peek();\n        }\n        return result;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        int[] a = new int[n];\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            a[i] = Integer.parseInt(st.nextToken());\n        }\n        int[] result = middles(a);\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < result.length; i++) {\n            sb.append(result[i]).append(i + 1 < result.length ? ' ' : '\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "explanation": "Brute force keeps a sorted array and shifts numbers to insert each new mark, which costs O(n) per mark and O(n²) in total. The better way splits the marks into two halves: a max-heap for the smaller half and a min-heap for the bigger half. After each mark, move one number across if the sizes are more than one apart, so the smaller half has the same size as the bigger half, or one more. Then the top of the smaller half is the middle mark (the smaller one when the count is even). Each mark costs O(log n)."
+  },
+  "mistakes": [
+    "Sorting all the marks again after every arrival, which is O(n² log n).",
+    "Printing the larger of the two middle marks, or the average, when the count is even.",
+    "Letting the two heaps grow to different sizes by more than one, so the top is no longer the middle.",
+    "Adding a new mark to the wrong heap, so a number in the small half is bigger than a number in the big half.",
+    "Adding two marks to find the average in int, which overflows for large marks."
+  ],
+  "edgeCases": [
+    "n = 1",
+    "all marks equal",
+    "marks arriving in increasing or decreasing order",
+    "negative marks",
+    "marks at the int limits",
+    "many repeated marks"
+  ],
+  "followUp": "How would you find the middle mark of only the last k marks, when old marks must leave as new ones arrive?"
+}

@@ -1,0 +1,78 @@
+/* The coding round (board Coding): a bar on top, the problem and the interviewer at left, the editor and the
+   results at right. The transcript opens over the editor with "Show transcript". */
+.mono{font-family:ui-monospace,'DejaVu Sans Mono',Menlo,Consolas,monospace}
+.iv-main{display:contents}
+.iv-cd{flex-direction:column;flex-wrap:nowrap;align-items:stretch;position:relative}
+.cd-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 40px;background:var(--plane);font-size:var(--fs-15)}
+.cd-barr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.iv .pill.off{background:var(--fill-well);color:var(--bad)}
+.cd-main{flex:1;display:flex;flex-wrap:wrap;align-items:stretch;min-height:0}
+.iv-cd .iv-left{flex:2 1 420px;min-height:0}
+.cd-ed{flex:3 1 560px;min-width:0;display:flex;flex-direction:column;border-left:1px solid var(--line)}
+.iv-cd .iv-tr-side{display:none}
+.iv-cd.show-tr .iv-tr-side{display:flex;position:absolute;right:0;top:48px;bottom:0;width:min(420px,100%);z-index:20;box-shadow:0 12px 32px rgba(var(--shade),.16);border-left:1px solid var(--line);flex:none;height:auto}
+.iv-cd .iv-code{display:none}
+
+/* the problem */
+.cd-probwrap{flex:1 1 0;min-height:120px;display:flex;flex-direction:column;overflow:hidden}
+.cd-prob{padding:24px 32px 12px;display:flex;flex-direction:column;gap:12px;overflow-y:auto;min-height:0;flex:1 1 0;scrollbar-width:thin}
+.cd-meta{font-size:var(--fs-13);font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-2)}
+.cd-title{margin:0;font-size:var(--fs-26);line-height:1.2}
+.cd-stmt p{margin:0 0 10px;font-size:var(--fs-15);line-height:1.55}
+.cd-ex{background:var(--fill-well);border-radius:var(--r-12);padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.cd-exh{font-size:var(--fs-13);font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--text-2)}
+.cd-pre{white-space:pre-wrap;font-size:var(--fs-14);line-height:1.6;overflow-wrap:anywhere}
+.cd-line{margin:0;font-size:var(--fs-15);line-height:1.5}
+.iv-cd .iv-plane{flex:none;border-top:1px solid var(--line)}
+.iv-cd .iv-art{height:84px;min-height:0;max-height:84px;flex:none}
+.iv-cd .iv-q{padding:14px 32px 16px;gap:8px}
+.iv-cd .qtext{font-size:var(--fs-17);line-height:1.4;min-height:0;max-height:calc(1.4em * 5);overflow-y:auto}
+.iv-cd .iv-wait{min-height:0}
+.iv-cd .iv-ans{padding:12px 32px 14px;gap:8px}
+.iv-cd .iv-focus{display:none}
+
+/* the editor */
+.cd-tool{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 24px;border-bottom:1px solid var(--line);font-size:var(--fs-13)}
+.cd-toolr{display:flex;gap:8px}
+.cd-code{position:relative;display:flex;flex:1 1 280px;min-height:200px;background:var(--code-bg);overflow:hidden}
+.cd-gut{margin:0;padding:16px 10px 16px 16px;min-width:2.6em;text-align:right;color:var(--text-4);font-size:var(--fs-14);line-height:1.7;overflow:hidden;user-select:none;flex:none}
+.cd-ta{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;color:var(--ink);padding:16px 24px 16px 6px;font-size:var(--fs-14);line-height:1.7;tab-size:4;white-space:pre;overflow:auto;border-radius:0}
+.cd-ta:focus-visible{box-shadow:inset 0 0 0 2px var(--ink)}
+.cd-res{border-top:1px solid var(--line);padding:14px 24px 18px;display:flex;flex-direction:column;gap:12px;max-height:46%;overflow-y:auto;scrollbar-width:thin;flex:none}
+.cd-res:empty{display:none}
+.cd-hint{margin:0}
+.cd-run{display:flex;align-items:center;gap:12px;font-size:var(--fs-15)}
+.cd-tests{display:flex;gap:8px;flex-wrap:wrap}
+.cd-tab.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.cd-tab.fail{color:var(--bad)}
+.cd-tab.on.fail{background:var(--bad);color:var(--surface);border-color:var(--bad)}
+.cd-status{font-weight:700;font-size:var(--fs-14)}
+.cd-status.bad{color:var(--bad)}
+.cd-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;font-size:var(--fs-13)}
+.cd-grid pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:120px;overflow:auto}
+.cd-grid .bad{color:var(--bad);font-weight:600}
+.cd-k{font-family:inherit;font-size:var(--fs-13);color:var(--text-3);margin-bottom:4px}
+.cd-errs{margin:0;padding-left:18px;font-size:var(--fs-13);line-height:1.6}
+.cd-hid pre{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:100px;overflow:auto;background:var(--fill-well);border-radius:var(--r-8);padding:8px 10px;font-size:var(--fs-13)}
+.cd-cx{display:flex;flex-direction:column;gap:4px;background:var(--fill-well);border-radius:var(--r-12);padding:10px 14px;font-size:var(--fs-14)}
+.cd-off code{font-family:ui-monospace,'DejaVu Sans Mono',Menlo,monospace;background:var(--surface);padding:2px 6px;border-radius:var(--r-8)}
+
+@media (min-width:1000px){
+  html.iv-on .iv-cd .cd-main{flex-wrap:nowrap}
+  .iv-cd .iv-left{overflow:hidden}
+  .iv-cd .cd-ed{min-height:0}
+}
+@media (max-width:1100px){
+  .cd-bar{padding:10px 24px}
+  .cd-prob{padding:20px 24px 10px}
+  .iv-cd .iv-q,.iv-cd .iv-ans{padding-left:24px;padding-right:24px}
+  .cd-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:999px){
+  .cd-ed{border-left:0;border-top:1px solid var(--line);flex-basis:100%}
+  .cd-code{min-height:320px}
+}
+
+/* hands-on tasks (board HandsOn): the task's own timer chip in the bar */
+.tchip.task{background:var(--accent);color:var(--on-accent);border-radius:var(--r-pill);padding:6px 14px;font-size:var(--fs-14);font-weight:600;font-variant-numeric:tabular-nums}
+.tchip.task.over{background:var(--bad);color:var(--surface)}

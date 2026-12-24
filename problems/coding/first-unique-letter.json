@@ -1,0 +1,135 @@
+{
+  "v": 1,
+  "id": "first-unique-letter",
+  "kind": "coding",
+  "title": "First letter that stands alone",
+  "difficulty": "easy",
+  "topics": [
+    "strings",
+    "hashing"
+  ],
+  "exp": [
+    "fresher",
+    "1-3"
+  ],
+  "statement": "You are given a word made of small English letters (a to z). Find the first letter in the word that appears exactly once in the whole word, and print its position. Positions start from 0. If every letter appears two or more times, print -1.",
+  "inputFormat": "The first line has n, the length of the word. The second line has the word.",
+  "outputFormat": "One line with the position, or -1.",
+  "constraints": [
+    "1 ≤ n ≤ 200,000",
+    "The word has only the letters a to z"
+  ],
+  "examples": [
+    {
+      "input": "5\nswiss\n",
+      "output": "1\n",
+      "explain": "The letter s is at position 0 but appears 3 times. The next letter, w, appears only once, so the answer is 1."
+    },
+    {
+      "input": "6\nabcabc\n",
+      "output": "-1\n",
+      "explain": "Every letter appears twice, so the answer is -1."
+    }
+  ],
+  "starter": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return the position (counting from 0) of the first letter that appears exactly once, or -1.\n    static int firstSingle(String s) {\n        // Write your code here\n        return -1;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        in.readLine();\n        String s = in.readLine().trim();\n        System.out.println(firstSingle(s));\n    }\n}\n",
+  "tests": [
+    {
+      "id": "s1",
+      "input": "5\nswiss\n",
+      "expected": "1\n",
+      "hidden": false
+    },
+    {
+      "id": "s2",
+      "input": "6\nabcabc\n",
+      "expected": "-1\n",
+      "hidden": false
+    },
+    {
+      "id": "h1",
+      "input": "1\nq\n",
+      "expected": "0\n",
+      "hidden": true
+    },
+    {
+      "id": "h2",
+      "input": "4\naabb\n",
+      "expected": "-1\n",
+      "hidden": true
+    },
+    {
+      "id": "h3",
+      "input": "5\naabbc\n",
+      "expected": "4\n",
+      "hidden": true
+    },
+    {
+      "id": "h4",
+      "input": "5\nzzxyx\n",
+      "expected": "3\n",
+      "hidden": true
+    },
+    {
+      "id": "h5",
+      "input": "25\nmmmmmmmmmmmmmmmmmmmmmmmmz\n",
+      "expected": "24\n",
+      "hidden": true
+    },
+    {
+      "id": "h6",
+      "input": "80\nbaeeafbecacbdeeacbaddccbdbdefbfcacffecebbdaabdbefaaebcfcefbbaeeedbfdcabbbfdfbddf\n",
+      "expected": "-1\n",
+      "hidden": true
+    },
+    {
+      "id": "h7",
+      "input": "50\ncygwgcjpbigzyjdxhrprtypuphnnznswhormahhjucyqfervgn\n",
+      "expected": "8\n",
+      "hidden": true
+    },
+    {
+      "id": "h8",
+      "input": "51\nabcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxy\n",
+      "expected": "25\n",
+      "hidden": true
+    }
+  ],
+  "checker": "exact",
+  "scale": {
+    "generator": "public class Gen {\n    // Prints a word of n letters where every letter from a to y appears many times and z appears only once, at the end.\n    public static void main(String[] args) {\n        int n = Integer.parseInt(args[0]);\n        StringBuilder sb = new StringBuilder();\n        sb.append(n).append('\\n');\n        long seed = 12345;\n        for (int i = 0; i < n - 1; i++) {\n            seed = seed * 6364136223846793005L + 1442695040888963407L;\n            sb.append((char) ('a' + (seed >>> 33) % 25));\n        }\n        sb.append('z').append('\\n');\n        System.out.print(sb);\n    }\n}\n",
+    "sizes": [
+      20000,
+      100000,
+      200000
+    ]
+  },
+  "complexity": {
+    "optimal": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "brute": {
+      "time": "O(n²)",
+      "space": "O(1)"
+    }
+  },
+  "solveMinutes": 15,
+  "reference": {
+    "brute": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return the position (counting from 0) of the first letter that appears exactly once, or -1.\n    static int firstSingle(String s) {\n        // For each position, count how many times its letter appears by scanning the whole word.\n        for (int i = 0; i < s.length(); i++) {\n            int count = 0;\n            for (int j = 0; j < s.length(); j++) {\n                if (s.charAt(j) == s.charAt(i)) {\n                    count++;\n                }\n            }\n            if (count == 1) {\n                return i;\n            }\n        }\n        return -1;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        in.readLine();\n        String s = in.readLine().trim();\n        System.out.println(firstSingle(s));\n    }\n}\n",
+    "optimal": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return the position (counting from 0) of the first letter that appears exactly once, or -1.\n    static int firstSingle(String s) {\n        // Pass 1 counts every letter. Pass 2 finds the first letter whose count is 1.\n        int[] count = new int[26];\n        for (int i = 0; i < s.length(); i++) {\n            count[s.charAt(i) - 'a']++;\n        }\n        for (int i = 0; i < s.length(); i++) {\n            if (count[s.charAt(i) - 'a'] == 1) {\n                return i;\n            }\n        }\n        return -1;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        in.readLine();\n        String s = in.readLine().trim();\n        System.out.println(firstSingle(s));\n    }\n}\n",
+    "explanation": "Brute force counts the letter at every position by scanning the whole word again, which is O(n²). The better way makes two passes. The first pass counts how often each of the 26 letters appears. The second pass walks the word from the left and stops at the first letter whose count is 1. That is O(n) time, and the count array has a fixed size of 26, so the extra space is O(1)."
+  },
+  "mistakes": [
+    "Returning the letter and not its position.",
+    "Returning the first letter that has no repeat among the letters before it, instead of in the whole word.",
+    "Counting positions from 1, when the problem starts from 0.",
+    "Using indexOf and lastIndexOf in a loop on a very long word and not noticing it is still O(n²) in the worst case."
+  ],
+  "edgeCases": [
+    "one letter only",
+    "every letter repeated, so the answer is -1",
+    "the single letter is the last one",
+    "a letter that appears 3 times"
+  ],
+  "followUp": "The word now arrives as a stream and you must answer \"what is the first single letter so far\" after each letter. How would you do that?"
+}

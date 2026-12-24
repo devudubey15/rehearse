@@ -1,0 +1,129 @@
+{
+  "v": 1,
+  "id": "count-pairs-with-target-sum",
+  "kind": "coding",
+  "title": "Count pairs with a target sum",
+  "difficulty": "easy",
+  "topics": [
+    "arrays",
+    "hashing"
+  ],
+  "exp": [
+    "fresher",
+    "1-3"
+  ],
+  "statement": "You are given a list of n whole numbers and a number called target. Count the pairs of positions i < j where the number at i plus the number at j equals target. Two pairs are different when their positions are different, even if their values are the same. A position cannot be paired with itself.",
+  "inputFormat": "The first line has n and target. The second line has the n numbers, separated by spaces.",
+  "outputFormat": "One line with the number of pairs.",
+  "constraints": [
+    "1 ≤ n ≤ 1,000,000",
+    "-1,000,000,000 ≤ each number, target ≤ 1,000,000,000"
+  ],
+  "examples": [
+    {
+      "input": "5 6\n1 5 3 3 2\n",
+      "output": "2\n",
+      "explain": "1 + 5 = 6 and 3 + 3 = 6. The two 3s are at different positions, so they make one pair."
+    },
+    {
+      "input": "4 10\n1 2 3 4\n",
+      "output": "0\n",
+      "explain": "No two numbers add up to 10."
+    }
+  ],
+  "starter": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return how many pairs (i < j) have a[i] + a[j] == target.\n    static long countPairs(long[] a, long target) {\n        // Write your code here\n        return 0;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int n = Integer.parseInt(st.nextToken());\n        long target = Long.parseLong(st.nextToken());\n        long[] a = new long[n];\n        st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            a[i] = Long.parseLong(st.nextToken());\n        }\n        System.out.println(countPairs(a, target));\n    }\n}\n",
+  "tests": [
+    {
+      "id": "s1",
+      "input": "5 6\n1 5 3 3 2\n",
+      "expected": "2\n",
+      "hidden": false
+    },
+    {
+      "id": "s2",
+      "input": "4 10\n1 2 3 4\n",
+      "expected": "0\n",
+      "hidden": false
+    },
+    {
+      "id": "h1",
+      "input": "1 4\n2\n",
+      "expected": "0\n",
+      "hidden": true
+    },
+    {
+      "id": "h2",
+      "input": "5 4\n2 2 2 2 2\n",
+      "expected": "10\n",
+      "hidden": true
+    },
+    {
+      "id": "h3",
+      "input": "6 0\n-3 3 -1 1 0 0\n",
+      "expected": "3\n",
+      "hidden": true
+    },
+    {
+      "id": "h4",
+      "input": "4 -2000000000\n-1000000000 -1000000000 5 -1000000000\n",
+      "expected": "3\n",
+      "hidden": true
+    },
+    {
+      "id": "h5",
+      "input": "3 2000000000\n1000000000 1000000000 1000000000\n",
+      "expected": "3\n",
+      "hidden": true
+    },
+    {
+      "id": "h6",
+      "input": "60 0\n2 5 3 2 2 -6 -4 -4 5 -7 8 4 -6 4 -8 -3 -4 -7 0 -2 -2 6 1 7 -5 4 7 3 -9 -10 10 4 3 -1 -1 4 7 -5 -6 4 8 -4 -10 -7 -2 -8 -1 3 3 8 -1 5 -8 -9 -6 6 6 10 3 -5\n",
+      "expected": "86\n",
+      "hidden": true
+    },
+    {
+      "id": "h7",
+      "input": "40 7\n5 8 11 14 13 4 8 0 9 7 3 11 8 2 2 5 10 8 2 9 10 9 12 2 14 11 9 1 8 13 13 2 1 9 8 13 12 1 12 3\n",
+      "expected": "13\n",
+      "hidden": true
+    }
+  ],
+  "checker": "tokens",
+  "scale": {
+    "generator": "public class Gen {\n    // Prints an input with n numbers between -500 and 1500 and the target 1000.\n    public static void main(String[] args) {\n        int n = Integer.parseInt(args[0]);\n        StringBuilder sb = new StringBuilder();\n        sb.append(n).append(' ').append(1000).append('\\n');\n        long seed = 12345;\n        for (int i = 0; i < n; i++) {\n            seed = seed * 6364136223846793005L + 1442695040888963407L;\n            long v = (seed >>> 33) % 2001 - 500;\n            sb.append(v).append(i + 1 < n ? ' ' : '\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "sizes": [
+      10000,
+      100000,
+      1000000
+    ]
+  },
+  "complexity": {
+    "optimal": {
+      "time": "O(n)",
+      "space": "O(n)"
+    },
+    "brute": {
+      "time": "O(n²)",
+      "space": "O(1)"
+    }
+  },
+  "solveMinutes": 20,
+  "reference": {
+    "brute": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return how many pairs (i < j) have a[i] + a[j] == target.\n    static long countPairs(long[] a, long target) {\n        long count = 0;\n        for (int i = 0; i < a.length; i++) {\n            for (int j = i + 1; j < a.length; j++) {\n                if (a[i] + a[j] == target) {\n                    count++;\n                }\n            }\n        }\n        return count;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int n = Integer.parseInt(st.nextToken());\n        long target = Long.parseLong(st.nextToken());\n        long[] a = new long[n];\n        st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            a[i] = Long.parseLong(st.nextToken());\n        }\n        System.out.println(countPairs(a, target));\n    }\n}\n",
+    "optimal": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return how many pairs (i < j) have a[i] + a[j] == target.\n    static long countPairs(long[] a, long target) {\n        // For each number, the pairs it closes are the earlier numbers equal to target - x.\n        Map<Long, Integer> seen = new HashMap<>();\n        long count = 0;\n        for (long x : a) {\n            count += seen.getOrDefault(target - x, 0);\n            seen.merge(x, 1, Integer::sum);\n        }\n        return count;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int n = Integer.parseInt(st.nextToken());\n        long target = Long.parseLong(st.nextToken());\n        long[] a = new long[n];\n        st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            a[i] = Long.parseLong(st.nextToken());\n        }\n        System.out.println(countPairs(a, target));\n    }\n}\n",
+    "explanation": "Brute force tries every pair, which is O(n²) and too slow for a million numbers. The better way walks the list once and keeps a count of the numbers seen so far in a hash map. When the walk reaches x, every earlier number equal to target - x makes a pair with it, so the answer grows by that count. Then x is added to the map. This is O(n) time and O(n) extra space. Use long for the sum and the count: two numbers near 1,000,000,000 overflow an int, and the count can pass 2^31."
+  },
+  "mistakes": [
+    "Adding a[i] + a[j] in int, which overflows for numbers near one billion.",
+    "Keeping the count in an int: n = 1,000,000 equal numbers give about 500 billion pairs.",
+    "Pairing a number with itself when target is twice that number.",
+    "Using a set instead of a count, so repeated values are counted once."
+  ],
+  "edgeCases": [
+    "n = 1",
+    "all numbers equal",
+    "negative numbers and target 0",
+    "sums beyond the int range"
+  ],
+  "followUp": "How would you return the pairs themselves, and what does that do to the time when there are very many pairs?"
+}

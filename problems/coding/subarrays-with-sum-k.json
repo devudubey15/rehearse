@@ -1,0 +1,146 @@
+{
+  "v": 1,
+  "id": "subarrays-with-sum-k",
+  "kind": "coding",
+  "title": "Days that add up exactly",
+  "difficulty": "medium",
+  "topics": [
+    "arrays",
+    "prefix sums",
+    "hashing"
+  ],
+  "exp": [
+    "fresher",
+    "1-3",
+    "3-6"
+  ],
+  "statement": "A small shop writes down its profit or loss for each of n days. A profit is a positive number, a loss is a negative number, and a day with no gain or loss is 0. The owner wants to know how many stretches of days in a row have a total of exactly k. A stretch is one or more days next to each other. Two stretches are different when they start or end on different days, even if they have the same numbers.",
+  "inputFormat": "The first line has n and k. The second line has the n daily numbers, separated by spaces.",
+  "outputFormat": "One line with the number of stretches whose total is exactly k.",
+  "constraints": [
+    "1 ≤ n ≤ 200,000",
+    "-1,000,000,000 ≤ each number, k ≤ 1,000,000,000"
+  ],
+  "examples": [
+    {
+      "input": "5 7\n3 4 -2 5 2\n",
+      "output": "3\n",
+      "explain": "Three stretches add up to 7: days 1-2 (3 + 4), days 2-4 (4 - 2 + 5) and days 4-5 (5 + 2)."
+    },
+    {
+      "input": "3 5\n1 2 3\n",
+      "output": "1\n",
+      "explain": "Only days 2-3 add up to 5 (2 + 3)."
+    }
+  ],
+  "starter": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return how many stretches of consecutive days have a total equal to k.\n    // A stretch is one or more days in a row, and its total is the sum of those days.\n    static long countStretches(long[] a, long k) {\n        // Write your code here\n        return 0;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int n = Integer.parseInt(st.nextToken());\n        long k = Long.parseLong(st.nextToken());\n        long[] a = new long[n];\n        st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            a[i] = Long.parseLong(st.nextToken());\n        }\n        System.out.println(countStretches(a, k));\n    }\n}\n",
+  "tests": [
+    {
+      "id": "s1",
+      "input": "5 7\n3 4 -2 5 2\n",
+      "expected": "3\n",
+      "hidden": false
+    },
+    {
+      "id": "s2",
+      "input": "3 5\n1 2 3\n",
+      "expected": "1\n",
+      "hidden": false
+    },
+    {
+      "id": "h1",
+      "input": "1 5\n5\n",
+      "expected": "1\n",
+      "hidden": true
+    },
+    {
+      "id": "h2",
+      "input": "1 5\n4\n",
+      "expected": "0\n",
+      "hidden": true
+    },
+    {
+      "id": "h3",
+      "input": "6 0\n0 0 0 0 0 0\n",
+      "expected": "21\n",
+      "hidden": true
+    },
+    {
+      "id": "h4",
+      "input": "6 0\n2 -2 3 -3 4 -4\n",
+      "expected": "6\n",
+      "hidden": true
+    },
+    {
+      "id": "h5",
+      "input": "5 -6\n-1 -2 -3 -4 -5\n",
+      "expected": "1\n",
+      "hidden": true
+    },
+    {
+      "id": "h6",
+      "input": "4 2000000000\n1000000000 1000000000 1000000000 -1000000000\n",
+      "expected": "3\n",
+      "hidden": true
+    },
+    {
+      "id": "h7",
+      "input": "30 3\n3 -2 3 0 2 3 -4 4 0 -2 3 -4 3 4 -3 -3 4 4 0 -2 0 4 1 0 -1 -1 2 1 -3 0\n",
+      "expected": "37\n",
+      "hidden": true
+    },
+    {
+      "id": "h8",
+      "input": "50 0\n1 -1 4 -1 3 0 0 2 6 -3 4 4 3 4 0 0 4 6 -3 1 6 -3 2 -2 2 5 3 6 2 0 -2 1 1 -2 1 0 4 6 1 5 4 0 -1 6 0 0 1 1 5 0\n",
+      "expected": "23\n",
+      "hidden": true
+    },
+    {
+      "id": "h9",
+      "input": "80 -5\n3 -9 -10 -5 8 8 10 6 -9 8 -4 4 -2 -7 7 4 -10 -6 8 9 -6 8 -4 -10 -2 -5 -3 7 -6 8 -10 9 1 8 -3 3 4 9 -4 -1 -4 1 -10 7 5 0 -7 6 7 1 -2 -9 -4 -6 1 2 3 10 -8 -3 8 -9 2 0 -8 -2 -4 10 -6 10 0 10 -7 5 -1 4 4 -1 4 -1\n",
+      "expected": "77\n",
+      "hidden": true
+    }
+  ],
+  "checker": "tokens",
+  "scale": {
+    "generator": "public class Gen {\n    // Prints args[0] daily numbers between -5 and 5 and k = 0. The numbers come from a fixed seed.\n    public static void main(String[] args) {\n        int n = Integer.parseInt(args[0]);\n        StringBuilder sb = new StringBuilder();\n        sb.append(n).append(' ').append(0).append('\\n');\n        long seed = 2024;\n        for (int i = 0; i < n; i++) {\n            seed = seed * 6364136223846793005L + 1442695040888963407L;\n            long v = (seed >>> 33) % 11 - 5;\n            sb.append(v).append(i + 1 < n ? ' ' : '\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "sizes": [
+      10000,
+      50000,
+      200000
+    ]
+  },
+  "complexity": {
+    "optimal": {
+      "time": "O(n)",
+      "space": "O(n)"
+    },
+    "brute": {
+      "time": "O(n²)",
+      "space": "O(1)"
+    }
+  },
+  "solveMinutes": 30,
+  "reference": {
+    "brute": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return how many stretches of consecutive days have a total equal to k.\n    // A stretch is one or more days in a row, and its total is the sum of those days.\n    static long countStretches(long[] a, long k) {\n        long count = 0;\n        for (int i = 0; i < a.length; i++) {\n            long sum = 0;\n            for (int j = i; j < a.length; j++) {\n                sum += a[j];\n                if (sum == k) {\n                    count++;\n                }\n            }\n        }\n        return count;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int n = Integer.parseInt(st.nextToken());\n        long k = Long.parseLong(st.nextToken());\n        long[] a = new long[n];\n        st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            a[i] = Long.parseLong(st.nextToken());\n        }\n        System.out.println(countStretches(a, k));\n    }\n}\n",
+    "optimal": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return how many stretches of consecutive days have a total equal to k.\n    // A stretch is one or more days in a row, and its total is the sum of those days.\n    static long countStretches(long[] a, long k) {\n        // total[i] is the sum of the first i days. A stretch (i, j] has total k\n        // exactly when total[j] - total[i] == k, so count the earlier totals equal to total[j] - k.\n        Map<Long, Integer> seen = new HashMap<>();\n        seen.put(0L, 1);\n        long total = 0;\n        long count = 0;\n        for (long x : a) {\n            total += x;\n            count += seen.getOrDefault(total - k, 0);\n            seen.merge(total, 1, Integer::sum);\n        }\n        return count;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int n = Integer.parseInt(st.nextToken());\n        long k = Long.parseLong(st.nextToken());\n        long[] a = new long[n];\n        st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            a[i] = Long.parseLong(st.nextToken());\n        }\n        System.out.println(countStretches(a, k));\n    }\n}\n",
+    "explanation": "Brute force starts a stretch on every day and keeps adding days to it, which is O(n²). The better way keeps the running total of all days so far. A stretch ending today has total k exactly when the running total today minus the running total at its start is k. So, for each day, look up how many earlier running totals equal (today's total - k) in a hash map, add that count to the answer, and then store today's total. Start the map with total 0 once, for stretches that begin on day 1. This works with negative numbers, and it is O(n) time and O(n) space."
+  },
+  "mistakes": [
+    "Using a sliding window that moves the left end when the sum is too big. This fails with negative numbers.",
+    "Forgetting to put the total 0 in the map before the walk, so stretches starting on the first day are missed.",
+    "Updating the map before the lookup, which counts an empty stretch when k is 0.",
+    "Using int for the totals or for the answer, which can overflow.",
+    "Counting each running total only once instead of keeping how many times it was seen."
+  ],
+  "edgeCases": [
+    "n = 1",
+    "k = 0 with many zeros",
+    "all numbers negative",
+    "a stretch that starts on the first day",
+    "totals beyond the int range",
+    "no stretch matches"
+  ],
+  "followUp": "If all the numbers were positive, how could you find the answer with O(1) extra space, and why does that idea break when negative numbers are allowed?"
+}

@@ -1,0 +1,181 @@
+{
+  "v": 1,
+  "id": "monthly-revenue",
+  "kind": "sql",
+  "title": "Money collected in each month",
+  "difficulty": "medium",
+  "topics": [
+    "dates",
+    "group by",
+    "aggregates"
+  ],
+  "exp": [
+    "fresher",
+    "1-3",
+    "3-6"
+  ],
+  "statement": "The payment table has one row per payment: the date it was made (paid_on, NULL when the date was never written down), the amount and a status, which is PAID, REFUNDED or FAILED. Write a query that shows the revenue of each month, counting only payments with status PAID. Ignore payments with no date. Show the month as text in the form YYYY-MM, for example 2026-03. A month with no PAID payment does not appear. Return the columns month and revenue, ordered by month from the oldest to the newest.",
+  "outputFormat": "Columns: month (text like 2026-03), revenue. Ordered by month, oldest first.",
+  "schema": "CREATE TABLE payment (\n  id INT PRIMARY KEY,\n  paid_on DATE,\n  amount DECIMAL(10,2) NOT NULL,\n  status VARCHAR(10) NOT NULL\n);",
+  "tables": [
+    {
+      "name": "payment",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "key": "primary"
+        },
+        {
+          "name": "paid_on",
+          "type": "DATE"
+        },
+        {
+          "name": "amount",
+          "type": "DECIMAL(10,2)"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(10)"
+        }
+      ],
+      "rows": [
+        [
+          1,
+          "2026-01-05",
+          "1000.00",
+          "PAID"
+        ],
+        [
+          2,
+          "2026-01-20",
+          "500.00",
+          "PAID"
+        ],
+        [
+          3,
+          "2026-01-25",
+          "700.00",
+          "REFUNDED"
+        ],
+        [
+          4,
+          "2026-02-02",
+          "300.00",
+          "PAID"
+        ],
+        [
+          5,
+          "2026-03-09",
+          "800.00",
+          "FAILED"
+        ],
+        [
+          6,
+          null,
+          "900.00",
+          "PAID"
+        ]
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "covers": [
+        "nulls"
+      ],
+      "sql": "INSERT INTO payment VALUES (1, '2026-01-05', 1000, 'PAID'), (2, '2026-01-20', 500, 'PAID'), (3, '2026-01-25', 700, 'REFUNDED'), (4, '2026-02-02', 300, 'PAID'), (5, '2026-03-09', 800, 'FAILED'), (6, NULL, 900, 'PAID');"
+    },
+    {
+      "id": "december-then-january",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO payment VALUES (1, '2026-01-02', 100, 'PAID'), (2, '2025-12-31', 200, 'PAID'), (3, '2025-12-01', 50, 'PAID'), (4, '2025-11-30', 10, 'PAID');"
+    },
+    {
+      "id": "same-month-other-year",
+      "hidden": true,
+      "covers": [
+        "duplicates"
+      ],
+      "sql": "INSERT INTO payment VALUES (1, '2025-04-10', 100, 'PAID'), (2, '2026-04-10', 250, 'PAID'), (3, '2026-04-11', 250, 'PAID');"
+    },
+    {
+      "id": "no-paid-payments",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": "INSERT INTO payment VALUES (1, '2026-05-01', 100, 'FAILED'), (2, '2026-05-02', 200, 'REFUNDED');"
+    },
+    {
+      "id": "only-missing-dates",
+      "hidden": true,
+      "covers": [
+        "nulls"
+      ],
+      "sql": "INSERT INTO payment VALUES (1, NULL, 100, 'PAID'), (2, NULL, 200, 'PAID');"
+    },
+    {
+      "id": "small-and-equal-amounts",
+      "hidden": true,
+      "covers": [
+        "ties"
+      ],
+      "sql": "INSERT INTO payment VALUES (1, '2026-09-01', 0.25, 'PAID'), (2, '2026-09-30', 0.25, 'PAID'), (3, '2026-10-01', 0.50, 'PAID');"
+    },
+    {
+      "id": "empty",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": ""
+    }
+  ],
+  "examples": [
+    {
+      "dataset": "sample",
+      "columns": [
+        "month",
+        "revenue"
+      ],
+      "rows": [
+        [
+          "2026-01",
+          "1500.00"
+        ],
+        [
+          "2026-02",
+          "300.00"
+        ]
+      ],
+      "explain": "January has two PAID payments, 1000 and 500, so its revenue is 1500; the REFUNDED one is not counted. February has 300. March has only a FAILED payment, so it does not appear. The PAID payment with no date is ignored."
+    }
+  ],
+  "ordered": true,
+  "check": null,
+  "solveMinutes": 13,
+  "reference": {
+    "query": "SELECT m.month, SUM(m.amount) AS revenue FROM (SELECT CONCAT(YEAR(paid_on), '-', LPAD(MONTH(paid_on), 2, '0')) AS month, amount FROM payment WHERE status = 'PAID' AND paid_on IS NOT NULL) m GROUP BY m.month ORDER BY m.month",
+    "other": "SELECT SUBSTRING(CAST(paid_on AS VARCHAR(10)), 1, 7) AS month, SUM(amount) AS revenue FROM payment WHERE status = 'PAID' AND paid_on IS NOT NULL GROUP BY SUBSTRING(CAST(paid_on AS VARCHAR(10)), 1, 7) ORDER BY SUBSTRING(CAST(paid_on AS VARCHAR(10)), 1, 7)",
+    "explanation": "Keep only PAID payments that have a date. Build the month text from the year and the month number padded to two digits, then group by that text and add the amounts. The other way cuts the first 7 characters of the date written as text, which is already YYYY-MM, and groups by that."
+  },
+  "mistakes": [
+    "Grouping by the month number only, so January of two different years is added together.",
+    "Forgetting to pad the month, so 2026-3 appears instead of 2026-03 and sorts wrongly.",
+    "Counting REFUNDED or FAILED payments.",
+    "Leaving out the ORDER BY, or ordering the month text when it is not zero-padded."
+  ],
+  "edgeCases": [
+    "the same month in two different years",
+    "payments around a year end",
+    "REFUNDED and FAILED payments",
+    "NULL dates",
+    "a month with only unpaid payments",
+    "the table is empty"
+  ],
+  "followUp": "How would you also show the months that have no PAID payment, with revenue 0?"
+}

@@ -1,0 +1,54 @@
+/* Notes and Resume on Prepare (board Prepare). */
+.prep-cols{display:flex;gap:40px;flex-wrap:wrap;align-items:flex-start}
+.prep-cols>*{flex:1 1 460px;min-width:0}
+.notes-sec{display:flex;flex-direction:column;gap:14px}
+.boxh{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.boxh>h2{font-size:var(--fs-22)}
+.sub{font-size:var(--fs-14);color:var(--text-3);line-height:1.45}
+.dashed-box{border:1px dashed var(--dashed);border-radius:var(--r-16);padding:16px}
+.box{border:1px solid var(--line);border-radius:var(--r-16);padding:24px;display:flex;flex-direction:column;gap:14px}
+.drop{border:1.5px dashed var(--dashed);border-radius:var(--r-16);background:var(--fill-well);padding:24px;text-align:center;cursor:pointer;color:var(--ink);font:inherit;width:100%}
+.drop:hover,.drop.over{border-color:var(--ink)}
+.drop>strong{display:block;font-size:16px}
+.drop>span{display:block;font-size:var(--fs-14);color:var(--text-3);margin-top:4px}
+.note{border:1px solid var(--line);border-radius:var(--r-16);overflow:hidden}
+.nhead{display:flex;align-items:center;gap:12px;padding:14px 18px;flex-wrap:wrap}
+.note.on>.nhead{background:var(--fill-well)}
+.nhead input{width:20px;height:20px;accent-color:var(--ink);flex:none;margin:0}
+.nmeta{flex:1 1 200px;min-width:0}
+.nmeta>strong{font-size:16px;overflow-wrap:anywhere}
+.nmeta>strong>.k{font-weight:400;color:var(--text-3)}
+.nmeta>small{display:block;font-size:var(--fs-13);color:var(--text-3);margin-top:4px}
+.cov{display:inline-flex;align-items:center;gap:6px}
+.cov .bar{width:64px;height:6px;display:inline-block}
+.bad-t{color:var(--bad);font-weight:600}
+.note-skip{padding:0 18px 12px;font-size:var(--fs-13);color:var(--text-3)}
+.reading{display:flex;align-items:center;gap:10px;padding:12px 18px 16px;font-size:var(--fs-14);color:var(--text-2)}
+.reading.flat{padding:0}
+.reading .bar{width:140px;height:6px;flex:none}
+.pdf{width:44px;height:54px;border-radius:6px;background:var(--plane);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex:none}
+.area{width:100%;min-height:220px;border:1px solid var(--line);border-radius:var(--r-12);padding:10px 14px;font:400 var(--fs-15) var(--font);background:var(--surface);color:var(--ink);resize:vertical}
+/* Chapters window and the folder window (board NotesChapters) */
+.ch-stats{display:flex;gap:28px;flex-wrap:wrap}
+.ch-stats strong{font-size:var(--fs-22)}
+.ch-covbar{display:flex;align-items:center;gap:8px}
+.prog{display:block;height:8px;border-radius:999px;background:var(--track);overflow:hidden;width:90px}
+.prog>span{display:block;height:100%;background:var(--ink)}
+.fp-row+.prog{width:100%}
+.ch-skip{font-size:var(--fs-14);color:var(--text-2);background:var(--fill-soft);border-radius:var(--r-12);padding:10px 14px}
+.tree{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;font-size:var(--fs-15)}
+.tree li{display:flex;align-items:center;gap:10px;min-height:44px;border-bottom:1px solid var(--hairline-2)}
+.tree li.sub{padding-left:34px;min-height:40px;font-size:var(--fs-14)}
+.tree input{width:18px;height:18px;accent-color:var(--ink);flex:none;margin:0}
+.tree .chv{width:28px;height:28px;flex:none;font-size:13px;color:var(--text-2);text-align:center;border:0;background:transparent;cursor:pointer;border-radius:999px;padding:0}
+.tree span.chv{cursor:default}
+.tree button.chv:hover{background:var(--fill-hover)}
+.tree .tn{flex:1;min-width:0;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.tree .pg{font-size:var(--fs-13);color:var(--text-3);white-space:nowrap}
+.tree .cov{font-size:var(--fs-13);color:var(--text-3);white-space:nowrap;min-width:120px;text-align:right;display:block}
+.tree .cov.weak{color:var(--bad);font-weight:600}
+.tree .off{color:var(--text-3)}
+.ch-note{margin-right:auto;max-width:460px;align-self:center}
+.fp-row{display:flex;justify-content:space-between;font-size:var(--fs-14)}
+.skipped{margin:0;padding-left:20px;font-size:var(--fs-14);color:var(--text-2);display:flex;flex-direction:column;gap:2px}
+.win .acts{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}

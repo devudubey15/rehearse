@@ -1,0 +1,170 @@
+{
+  "v": 1,
+  "id": "above-average-orders",
+  "kind": "sql",
+  "title": "Purchases above the customer's own average",
+  "difficulty": "medium",
+  "topics": [
+    "subqueries",
+    "aggregates",
+    "window functions"
+  ],
+  "exp": [
+    "1-3",
+    "3-6"
+  ],
+  "statement": "The purchase table has one row per purchase: the customer who made it and the amount (NULL when the amount was not written down). Write a query that finds every purchase whose amount is strictly higher than the average amount of the same customer's purchases. The average ignores NULL amounts. A purchase equal to the average is not shown, and a purchase with a NULL amount is never shown. Return the columns id, customer_id and amount, in any order.",
+  "outputFormat": "Columns: id, customer_id, amount. In any order.",
+  "schema": "CREATE TABLE purchase (\n  id INT PRIMARY KEY,\n  customer_id INT NOT NULL,\n  amount DECIMAL(10,2)\n);",
+  "tables": [
+    {
+      "name": "purchase",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "key": "primary"
+        },
+        {
+          "name": "customer_id",
+          "type": "INT"
+        },
+        {
+          "name": "amount",
+          "type": "DECIMAL(10,2)"
+        }
+      ],
+      "rows": [
+        [
+          1,
+          101,
+          "200.00"
+        ],
+        [
+          2,
+          101,
+          "400.00"
+        ],
+        [
+          3,
+          101,
+          "600.00"
+        ],
+        [
+          4,
+          102,
+          "50.00"
+        ],
+        [
+          5,
+          102,
+          "150.00"
+        ],
+        [
+          6,
+          103,
+          "300.00"
+        ],
+        [
+          7,
+          103,
+          null
+        ]
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "covers": [
+        "nulls"
+      ],
+      "sql": "INSERT INTO purchase VALUES (1, 101, 200), (2, 101, 400), (3, 101, 600), (4, 102, 50), (5, 102, 150), (6, 103, 300), (7, 103, NULL);"
+    },
+    {
+      "id": "all-equal",
+      "hidden": true,
+      "covers": [
+        "ties",
+        "duplicates"
+      ],
+      "sql": "INSERT INTO purchase VALUES (1, 1, 100), (2, 1, 100), (3, 1, 100), (4, 2, 70), (5, 2, 70);"
+    },
+    {
+      "id": "single-purchase-customers",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO purchase VALUES (1, 1, 500), (2, 2, 20), (3, 3, 999);"
+    },
+    {
+      "id": "mixed-with-nulls",
+      "hidden": true,
+      "covers": [
+        "nulls"
+      ],
+      "sql": "INSERT INTO purchase VALUES (1, 1, NULL), (2, 1, 100), (3, 1, 300), (4, 2, NULL), (5, 2, NULL), (6, 3, 10), (7, 3, NULL), (8, 3, 30);"
+    },
+    {
+      "id": "two-highest-equal",
+      "hidden": true,
+      "covers": [
+        "ties"
+      ],
+      "sql": "INSERT INTO purchase VALUES (1, 5, 10), (2, 5, 90), (3, 5, 90), (4, 6, 40), (5, 6, 60);"
+    },
+    {
+      "id": "empty",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": ""
+    }
+  ],
+  "examples": [
+    {
+      "dataset": "sample",
+      "columns": [
+        "id",
+        "customer_id",
+        "amount"
+      ],
+      "rows": [
+        [
+          3,
+          101,
+          "600.00"
+        ],
+        [
+          5,
+          102,
+          "150.00"
+        ]
+      ],
+      "explain": "Customer 101 has an average of 400, so only purchase 3 (600) is above it; purchase 2 is equal and is not shown. Customer 102 has an average of 100, so purchase 5 (150) is shown. Customer 103 has one amount, 300, which equals its average, and a NULL amount that is never shown."
+    }
+  ],
+  "ordered": false,
+  "check": null,
+  "solveMinutes": 13,
+  "reference": {
+    "query": "SELECT p.id, p.customer_id, p.amount FROM purchase p WHERE p.amount > (SELECT AVG(x.amount) FROM purchase x WHERE x.customer_id = p.customer_id)",
+    "other": "SELECT t.id, t.customer_id, t.amount FROM (SELECT id, customer_id, amount, AVG(amount) OVER (PARTITION BY customer_id) AS avg_amount FROM purchase) t WHERE t.amount > t.avg_amount",
+    "explanation": "For each purchase, find the average of the same customer's amounts with a correlated subquery and keep the purchase when it is higher. The other way adds the customer's average to every row with AVG over a partition, then filters. AVG skips NULLs, and a NULL amount is never greater than anything."
+  },
+  "mistakes": [
+    "Comparing with the average of all customers instead of the same customer.",
+    "Using >= so purchases equal to the average are shown too.",
+    "Counting a NULL amount as 0 in the average, which pulls it down.",
+    "Writing AVG(amount) OVER (...) directly in WHERE, which is not allowed."
+  ],
+  "edgeCases": [
+    "all of a customer's amounts are equal",
+    "a customer with only one purchase",
+    "NULL amounts, even a customer with only NULLs",
+    "two purchases tie for the highest amount",
+    "the table is empty"
+  ],
+  "followUp": "How would you show each purchase together with the customer's average and how much it is above it?"
+}

@@ -1,0 +1,122 @@
+package com.rehearse.api;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.rehearse.Json;
+import com.rehearse.store.Ids;
+import com.rehearse.store.Store;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * The topic list (PROG-02, PROG-03), read once per request: topics/&lt;id&gt;.json.
+ *
+ * Topics are matched by subject and name without regard to case, so "HashMap internals" is one topic
+ * in every interview. A merged topic keeps its file with "mergedInto", so old scores still find their place.
+ */
+final class Topics {
+
+    static final String DIR = "topics";
+
+    private final App app;
+    private final Store store;
+    private final Map<String, ObjectNode> byId = new LinkedHashMap<>();
+    private final Map<String, String> byKey = new HashMap<>();
+
+    Topics(App app) {
+        this.app = app;
+        this.store = app.store;
+        for (ObjectNode t : store.readAll(DIR)) {
+            add(t);
+        }
+    }
+
+    private void add(ObjectNode t) {
+        String id = t.path("id").asText();
+        byId.put(id, t);
+        String k = key(t.path("subject").asText(), t.path("name").asText());
+        String had = byKey.get(k);
+        if (had == null || (merged(byId.get(had)) && !merged(t))) {
+            byKey.put(k, id);
+        }
+    }
+
+    static String key(String subject, String name) {
+        return subject.trim().toLowerCase(Locale.ROOT) + "\n" + name.trim().toLowerCase(Locale.ROOT);
+    }
+
+    static boolean merged(ObjectNode t) {
+        JsonNode m = t.get("mergedInto");
+        return m != null && !m.isNull();
+    }
+
+    ObjectNode get(String id) {
+        return byId.get(id);
+    }
+
+    /** The topic with this subject and name, or null. */
+    ObjectNode find(String subject, String name) {
+        String id = byKey.get(key(subject, name));
+        return id == null ? null : byId.get(id);
+    }
+
+    /** Follows "mergedInto" to the topic that now holds the scores. */
+    String finalId(String id) {
+        String cur = id;
+        for (int hops = 0; hops < 100 && cur != null; hops++) {
+            ObjectNode t = byId.get(cur);
+            if (t == null || !merged(t)) {
+                return cur;
+            }
+            cur = t.get("mergedInto").asText();
+        }
+        return cur;
+    }
+
+    List<ObjectNode> active() {
+        List<ObjectNode> out = new ArrayList<>();
+        for (ObjectNode t : byId.values()) {
+            if (!merged(t)) {
+                out.add(t);
+            }
+        }
+        return out;
+    }
+
+    /** The topic with this subject and name; made and saved when it is new. Call inside Store.write. */
+    ObjectNode resolve(String subject, String name, ArrayNode sections) throws IOException {
+        ObjectNode t = find(subject, name);
+        if (t != null) {
+            return t;
+        }
+        t = Json.MAPPER.createObjectNode();
+        t.put("id", Ids.newId());
+        t.put("name", name.trim());
+        t.put("subject", subject.trim());
+        t.set("sections", sections == null ? Json.MAPPER.createArrayNode() : sections.deepCopy());
+        t.putNull("mergedInto");
+        t.put("createdAt", app.now());
+        save(t);
+        add(t);
+        return t;
+    }
+
+    void save(ObjectNode t) throws IOException {
+        store.put(DIR + "/" + t.path("id").asText() + ".json", t);
+    }
+
+    /** Rebuilds the name index after a rename. */
+    void reindex() {
+        List<ObjectNode> all = new ArrayList<>(byId.values());
+        byId.clear();
+        byKey.clear();
+        all.forEach(this::add);
+    }
+}

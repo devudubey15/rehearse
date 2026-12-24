@@ -1,0 +1,217 @@
+{
+  "v": 1,
+  "id": "top-earner-per-department",
+  "kind": "sql",
+  "title": "The best paid person in each department",
+  "difficulty": "medium",
+  "topics": [
+    "window functions",
+    "subqueries",
+    "joins"
+  ],
+  "exp": [
+    "1-3",
+    "3-6"
+  ],
+  "statement": "A company has a department table and an employee table. Each employee has a salary (NULL when not decided yet) and a dept_id (NULL while the person is not placed in any department). Write a query that shows, for every department, the employee or employees with the highest salary in that department. If two or more people share the highest salary, show all of them. Ignore employees with no department and employees whose salary is NULL. A department with no salary to show does not appear. Return the columns department (the department name), employee (the employee name) and salary, in any order.",
+  "outputFormat": "Columns: department, employee, salary. In any order.",
+  "schema": "CREATE TABLE department (\n  id INT PRIMARY KEY,\n  name VARCHAR(50) NOT NULL\n);\nCREATE TABLE employee (\n  id INT PRIMARY KEY,\n  name VARCHAR(50) NOT NULL,\n  salary DECIMAL(10,2),\n  dept_id INT\n);",
+  "tables": [
+    {
+      "name": "department",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "key": "primary"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(50)"
+        }
+      ],
+      "rows": [
+        [
+          1,
+          "Sales"
+        ],
+        [
+          2,
+          "Support"
+        ],
+        [
+          3,
+          "Finance"
+        ]
+      ]
+    },
+    {
+      "name": "employee",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "key": "primary"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(50)"
+        },
+        {
+          "name": "salary",
+          "type": "DECIMAL(10,2)"
+        },
+        {
+          "name": "dept_id",
+          "type": "INT"
+        }
+      ],
+      "rows": [
+        [
+          1,
+          "Asha",
+          "50000.00",
+          1
+        ],
+        [
+          2,
+          "Ravi",
+          "70000.00",
+          1
+        ],
+        [
+          3,
+          "Meera",
+          "70000.00",
+          1
+        ],
+        [
+          4,
+          "Kabir",
+          "40000.00",
+          2
+        ],
+        [
+          5,
+          "Isha",
+          null,
+          2
+        ],
+        [
+          6,
+          "Dev",
+          "90000.00",
+          null
+        ]
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "covers": [
+        "ties",
+        "nulls"
+      ],
+      "sql": "INSERT INTO department VALUES (1, 'Sales'), (2, 'Support'), (3, 'Finance');\nINSERT INTO employee VALUES (1, 'Asha', 50000, 1), (2, 'Ravi', 70000, 1), (3, 'Meera', 70000, 1), (4, 'Kabir', 40000, 2), (5, 'Isha', NULL, 2), (6, 'Dev', 90000, NULL);"
+    },
+    {
+      "id": "same-salary-in-two-departments",
+      "hidden": true,
+      "covers": [
+        "duplicates"
+      ],
+      "sql": "INSERT INTO department VALUES (1, 'Sales'), (2, 'Support');\nINSERT INTO employee VALUES (1, 'Asha', 60000, 1), (2, 'Ravi', 60000, 2), (3, 'Meera', 45000, 1), (4, 'Kabir', 45000, 2);"
+    },
+    {
+      "id": "everyone-ties",
+      "hidden": true,
+      "covers": [
+        "ties"
+      ],
+      "sql": "INSERT INTO department VALUES (1, 'Sales');\nINSERT INTO employee VALUES (1, 'Asha', 55000, 1), (2, 'Ravi', 55000, 1), (3, 'Meera', 55000, 1);"
+    },
+    {
+      "id": "all-null-salaries",
+      "hidden": true,
+      "covers": [
+        "nulls"
+      ],
+      "sql": "INSERT INTO department VALUES (1, 'Sales'), (2, 'Support');\nINSERT INTO employee VALUES (1, 'Asha', NULL, 1), (2, 'Ravi', NULL, 1), (3, 'Meera', 30000, 2);"
+    },
+    {
+      "id": "one-person-departments",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO department VALUES (1, 'Sales'), (2, 'Support'), (3, 'Legal');\nINSERT INTO employee VALUES (1, 'Asha', 20000, 1), (2, 'Ravi', 25000, 2);"
+    },
+    {
+      "id": "no-employees",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": "INSERT INTO department VALUES (1, 'Sales'), (2, 'Support');"
+    },
+    {
+      "id": "empty",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": ""
+    }
+  ],
+  "examples": [
+    {
+      "dataset": "sample",
+      "columns": [
+        "department",
+        "employee",
+        "salary"
+      ],
+      "rows": [
+        [
+          "Sales",
+          "Ravi",
+          "70000.00"
+        ],
+        [
+          "Sales",
+          "Meera",
+          "70000.00"
+        ],
+        [
+          "Support",
+          "Kabir",
+          "40000.00"
+        ]
+      ],
+      "explain": "Sales: Ravi and Meera both earn 70000, so both are shown. Support: Kabir earns 40000; Isha has a NULL salary and is ignored. Finance has no employee, and Dev has no department."
+    }
+  ],
+  "ordered": false,
+  "check": null,
+  "solveMinutes": 15,
+  "reference": {
+    "query": "SELECT d.name AS department, r.name AS employee, r.salary FROM (SELECT name, salary, dept_id, RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS rnk FROM employee WHERE salary IS NOT NULL AND dept_id IS NOT NULL) r JOIN department d ON d.id = r.dept_id WHERE r.rnk = 1",
+    "other": "SELECT d.name AS department, e.name AS employee, e.salary FROM employee e JOIN department d ON d.id = e.dept_id WHERE e.salary = (SELECT MAX(x.salary) FROM employee x WHERE x.dept_id = e.dept_id)",
+    "explanation": "RANK() numbered inside each department from the highest salary gives rank 1 to every person who shares the top salary, so ties stay. The other way compares each salary with the highest salary of its own department; a NULL salary never equals anything, so it drops out."
+  },
+  "mistakes": [
+    "Using ROW_NUMBER() or LIMIT 1, which keeps only one of the people who share the top salary.",
+    "Comparing with the highest salary of the whole company instead of the department.",
+    "Grouping by department and also selecting the employee name, which shows the wrong person.",
+    "Forgetting that a NULL salary or a NULL dept_id must not appear in the result."
+  ],
+  "edgeCases": [
+    "two or more people share the highest salary",
+    "a department with no employees",
+    "employees with no department",
+    "NULL salaries, even a department where all are NULL",
+    "the same salary in two departments",
+    "the tables are empty"
+  ],
+  "followUp": "How would you show the top two distinct salaries of every department, and what would change if the question asked for the lowest paid instead?"
+}

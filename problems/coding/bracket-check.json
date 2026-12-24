@@ -1,0 +1,142 @@
+{
+  "v": 1,
+  "id": "bracket-check",
+  "kind": "coding",
+  "title": "Bracket check",
+  "difficulty": "easy",
+  "topics": [
+    "stack",
+    "strings"
+  ],
+  "exp": [
+    "fresher",
+    "1-3"
+  ],
+  "statement": "A line of text has only these six characters: ( ) [ ] { }. It is called balanced when every opening bracket is closed by the same kind of bracket, and the brackets close in the right order: the last one opened is the first one closed. For example, ([]{}) is balanced, but ([)] is not, because ) arrives while [ is still open. Print YES if the text is balanced and NO if it is not.",
+  "inputFormat": "The first line has n, the length of the text. The second line has the text, with no spaces.",
+  "outputFormat": "One line with YES or NO.",
+  "constraints": [
+    "1 ≤ n ≤ 1,000,000",
+    "The text has only the characters ( ) [ ] { }"
+  ],
+  "examples": [
+    {
+      "input": "6\n([]{})\n",
+      "output": "YES\n",
+      "explain": "Every bracket is closed by its own kind, and the inner ones close first."
+    },
+    {
+      "input": "4\n([)]\n",
+      "output": "NO\n",
+      "explain": "The ) arrives while [ is still open, so the order is wrong."
+    }
+  ],
+  "starter": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return true when every bracket in s is closed by the right kind, in the right order.\n    static boolean isBalanced(String s) {\n        // Write your code here\n        return false;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        String s = in.readLine().trim();\n        System.out.println(isBalanced(s) ? \"YES\" : \"NO\");\n    }\n}\n",
+  "tests": [
+    {
+      "id": "s1",
+      "input": "6\n([]{})\n",
+      "expected": "YES\n",
+      "hidden": false
+    },
+    {
+      "id": "s2",
+      "input": "4\n([)]\n",
+      "expected": "NO\n",
+      "hidden": false
+    },
+    {
+      "id": "h1",
+      "input": "1\n(\n",
+      "expected": "NO\n",
+      "hidden": true
+    },
+    {
+      "id": "h2",
+      "input": "1\n)\n",
+      "expected": "NO\n",
+      "hidden": true
+    },
+    {
+      "id": "h3",
+      "input": "3\n(()\n",
+      "expected": "NO\n",
+      "hidden": true
+    },
+    {
+      "id": "h4",
+      "input": "4\n))((\n",
+      "expected": "NO\n",
+      "hidden": true
+    },
+    {
+      "id": "h5",
+      "input": "10\n{[()()]}[]\n",
+      "expected": "YES\n",
+      "hidden": true
+    },
+    {
+      "id": "h6",
+      "input": "11\n((((((((((]\n",
+      "expected": "NO\n",
+      "hidden": true
+    },
+    {
+      "id": "h7",
+      "input": "26\n{{{{}}}}[[[[]]]]((((()))))\n",
+      "expected": "YES\n",
+      "hidden": true
+    },
+    {
+      "id": "h8",
+      "input": "60\n[(()())][[[[]]{}{([[]]{[][]})(())(){[]}}]][]()(){}()()[]()[]\n",
+      "expected": "YES\n",
+      "hidden": true
+    },
+    {
+      "id": "h9",
+      "input": "40\n(()){}{[]}{[]}{([){}]{[]}[]([])[[]{}]])}\n",
+      "expected": "NO\n",
+      "hidden": true
+    }
+  ],
+  "checker": "exact",
+  "scale": {
+    "generator": "public class Gen {\n    // Prints a balanced text of n characters (n is even): n/2 opening brackets, then the closing ones in reverse.\n    public static void main(String[] args) {\n        int n = Integer.parseInt(args[0]);\n        char[] open = {'(', '[', '{'};\n        char[] close = {')', ']', '}'};\n        int[] kind = new int[n / 2];\n        long seed = 12345;\n        StringBuilder sb = new StringBuilder();\n        sb.append(n).append('\\n');\n        for (int i = 0; i < n / 2; i++) {\n            seed = seed * 6364136223846793005L + 1442695040888963407L;\n            kind[i] = (int) ((seed >>> 33) % 3);\n            sb.append(open[kind[i]]);\n        }\n        for (int i = n / 2 - 1; i >= 0; i--) {\n            sb.append(close[kind[i]]);\n        }\n        sb.append('\\n');\n        System.out.print(sb);\n    }\n}\n",
+    "sizes": [
+      20000,
+      100000,
+      400000
+    ]
+  },
+  "complexity": {
+    "optimal": {
+      "time": "O(n)",
+      "space": "O(n)"
+    },
+    "brute": {
+      "time": "O(n²)",
+      "space": "O(n)"
+    }
+  },
+  "solveMinutes": 15,
+  "reference": {
+    "brute": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return true when every bracket in s is closed by the right kind, in the right order.\n    static boolean isBalanced(String s) {\n        // Keep deleting neighbouring pairs \"()\", \"[]\" and \"{}\". Balanced text ends up empty.\n        while (true) {\n            String t = s.replace(\"()\", \"\").replace(\"[]\", \"\").replace(\"{}\", \"\");\n            if (t.length() == s.length()) {\n                break;\n            }\n            s = t;\n        }\n        return s.isEmpty();\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        String s = in.readLine().trim();\n        System.out.println(isBalanced(s) ? \"YES\" : \"NO\");\n    }\n}\n",
+    "optimal": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return true when every bracket in s is closed by the right kind, in the right order.\n    static boolean isBalanced(String s) {\n        // A stack holds the closing bracket we are waiting for. Each closing bracket must match the top.\n        char[] stack = new char[s.length()];\n        int top = 0;\n        for (int i = 0; i < s.length(); i++) {\n            char c = s.charAt(i);\n            if (c == '(') {\n                stack[top++] = ')';\n            } else if (c == '[') {\n                stack[top++] = ']';\n            } else if (c == '{') {\n                stack[top++] = '}';\n            } else if (top == 0 || stack[--top] != c) {\n                return false;\n            }\n        }\n        return top == 0;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        String s = in.readLine().trim();\n        System.out.println(isBalanced(s) ? \"YES\" : \"NO\");\n    }\n}\n",
+    "explanation": "Brute force deletes neighbouring pairs like () again and again until nothing changes; the text is balanced only if it becomes empty. Each round costs O(n) and a deeply nested text needs about n/2 rounds, so it is O(n²). The better way reads the text once with a stack. An opening bracket pushes the closing bracket we expect. A closing bracket must be equal to the top of the stack, otherwise the answer is NO. At the end the stack must be empty. This is O(n) time and O(n) space."
+  },
+  "mistakes": [
+    "Counting each kind of bracket separately: ([)] has equal counts but is not balanced.",
+    "Popping from an empty stack when the text starts with a closing bracket.",
+    "Forgetting to check that the stack is empty at the end, so \"(((\" looks fine.",
+    "Comparing only the kind of the top bracket and not whether it is an opening one."
+  ],
+  "edgeCases": [
+    "n = 1",
+    "text starts with a closing bracket",
+    "more opening brackets than closing ones",
+    "all brackets match in count but not in order",
+    "very deep nesting"
+  ],
+  "followUp": "How would the answer change if the text also had letters and numbers between the brackets, and how would you report the position of the first wrong bracket?"
+}

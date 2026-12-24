@@ -1,0 +1,49 @@
+# Claude Code files: kept on this computer, not in the open-source repo
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# Private development notes and decision history
+docs/build-plan.md
+docs/product/12-open-questions.md
+
+# Personal files: resumes and notes are PDFs, so no PDF goes in by accident.
+# A sample PDF for tests can still be added with: git add -f <file>
+*.pdf
+
+# Secrets
+.env
+.env.*
+
+# Java and Maven build output (made by `mvn package`)
+backend/target/
+*.class
+hs_err_pid*.log
+replay_pid*.log
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Node, if ever needed for tests
+node_modules/
+npm-debug.log*
+
+# Test output (drive.mjs screenshots and its Chrome profile)
+/out/
+/test-out/
+chrome-profile/
+
+# Logs and temp files
+*.log
+*.tmp
+*.bak
+
+# Editors and OS
+.idea/
+.vscode/
+*.iml
+*.swp
+*~
+.directory
+.DS_Store

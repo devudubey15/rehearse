@@ -1,0 +1,210 @@
+{
+  "v": 1,
+  "id": "top-three-salaries",
+  "kind": "sql",
+  "title": "The three highest salary amounts in each department",
+  "difficulty": "hard",
+  "topics": [
+    "window functions",
+    "subqueries",
+    "ranking"
+  ],
+  "exp": [
+    "3-6",
+    "6+"
+  ],
+  "statement": "The employee table has one row per employee with the department they work in and their salary. For every department, find the three highest different salary amounts, and return every employee who earns one of those amounts. So if four people earn 90000, they all come back and they count as only one amount; the next two lower amounts also come back. A department with fewer than three different amounts returns everyone. Employees whose salary is NULL are ignored. Return the columns department, name and salary, ordered by department from A to Z, then by salary from highest to lowest, then by name from A to Z.",
+  "outputFormat": "Columns: department, name, salary. Ordered by department, then salary (highest first), then name.",
+  "schema": "CREATE TABLE employee (\n  id INT PRIMARY KEY,\n  name VARCHAR(50) NOT NULL,\n  department VARCHAR(30) NOT NULL,\n  salary INT\n);",
+  "tables": [
+    {
+      "name": "employee",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "key": "primary"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(50)"
+        },
+        {
+          "name": "department",
+          "type": "VARCHAR(30)"
+        },
+        {
+          "name": "salary",
+          "type": "INT"
+        }
+      ],
+      "rows": [
+        [
+          1,
+          "Asha",
+          "Sales",
+          90000
+        ],
+        [
+          2,
+          "Ravi",
+          "Sales",
+          90000
+        ],
+        [
+          3,
+          "Meera",
+          "Sales",
+          80000
+        ],
+        [
+          4,
+          "Kabir",
+          "Sales",
+          70000
+        ],
+        [
+          5,
+          "Isha",
+          "Sales",
+          60000
+        ],
+        [
+          6,
+          "Dev",
+          "IT",
+          120000
+        ],
+        [
+          7,
+          "Neha",
+          "IT",
+          100000
+        ]
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "covers": [
+        "ties"
+      ],
+      "sql": "INSERT INTO employee VALUES (1, 'Asha', 'Sales', 90000), (2, 'Ravi', 'Sales', 90000), (3, 'Meera', 'Sales', 80000), (4, 'Kabir', 'Sales', 70000), (5, 'Isha', 'Sales', 60000), (6, 'Dev', 'IT', 120000), (7, 'Neha', 'IT', 100000);"
+    },
+    {
+      "id": "many-share-the-top",
+      "hidden": true,
+      "covers": [
+        "ties",
+        "duplicates"
+      ],
+      "sql": "INSERT INTO employee VALUES (1, 'Asha', 'HR', 50000), (2, 'Ravi', 'HR', 50000), (3, 'Meera', 'HR', 50000), (4, 'Kabir', 'HR', 50000), (5, 'Isha', 'HR', 40000), (6, 'Dev', 'HR', 30000), (7, 'Neha', 'HR', 20000);"
+    },
+    {
+      "id": "two-amounts-only",
+      "hidden": true,
+      "covers": [
+        "duplicates"
+      ],
+      "sql": "INSERT INTO employee VALUES (1, 'Asha', 'Ops', 30000), (2, 'Ravi', 'Ops', 30000), (3, 'Meera', 'Ops', 20000);"
+    },
+    {
+      "id": "null-salaries",
+      "hidden": true,
+      "covers": [
+        "nulls"
+      ],
+      "sql": "INSERT INTO employee VALUES (1, 'Asha', 'Sales', NULL), (2, 'Ravi', 'Sales', 50000), (3, 'Meera', 'Sales', NULL), (4, 'Kabir', 'IT', NULL), (5, 'Isha', 'IT', 70000), (6, 'Dev', 'IT', 60000), (7, 'Neha', 'IT', 65000), (8, 'Om', 'IT', 55000);"
+    },
+    {
+      "id": "department-with-only-null-salaries",
+      "hidden": true,
+      "covers": [
+        "nulls"
+      ],
+      "sql": "INSERT INTO employee VALUES (1, 'Asha', 'Admin', NULL), (2, 'Ravi', 'Admin', NULL);"
+    },
+    {
+      "id": "same-salary-other-department",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO employee VALUES (1, 'Asha', 'A', 100), (2, 'Ravi', 'A', 90), (3, 'Meera', 'A', 80), (4, 'Kabir', 'A', 70), (5, 'Isha', 'B', 70), (6, 'Dev', 'B', 60);"
+    },
+    {
+      "id": "empty",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": ""
+    }
+  ],
+  "examples": [
+    {
+      "dataset": "sample",
+      "columns": [
+        "department",
+        "name",
+        "salary"
+      ],
+      "rows": [
+        [
+          "IT",
+          "Dev",
+          120000
+        ],
+        [
+          "IT",
+          "Neha",
+          100000
+        ],
+        [
+          "Sales",
+          "Asha",
+          90000
+        ],
+        [
+          "Sales",
+          "Ravi",
+          90000
+        ],
+        [
+          "Sales",
+          "Meera",
+          80000
+        ],
+        [
+          "Sales",
+          "Kabir",
+          70000
+        ]
+      ],
+      "explain": "In Sales the amounts are 90000, 80000, 70000 and 60000. The top three amounts are 90000, 80000 and 70000, and Asha and Ravi both earn 90000, so four people come back. Isha earns the fourth amount and is left out. IT has only two amounts, so both people come back."
+    }
+  ],
+  "ordered": true,
+  "check": null,
+  "solveMinutes": 19,
+  "reference": {
+    "query": "SELECT department, name, salary FROM (SELECT department, name, salary, DENSE_RANK() OVER (PARTITION BY department ORDER BY salary DESC) AS rnk FROM employee WHERE salary IS NOT NULL) t WHERE rnk <= 3 ORDER BY department, salary DESC, name",
+    "other": "SELECT e.department, e.name, e.salary FROM employee e WHERE e.salary IS NOT NULL AND (SELECT COUNT(DISTINCT s.salary) FROM employee s WHERE s.department = e.department AND s.salary > e.salary) < 3 ORDER BY e.department, e.salary DESC, e.name",
+    "explanation": "DENSE_RANK numbers the different salary amounts inside each department, with the same number for people who earn the same, and no gaps. Keep rank 3 or lower. The other way: an employee is in the top three amounts when fewer than three different salaries in the same department are higher than theirs."
+  },
+  "mistakes": [
+    "Using ROW_NUMBER or LIMIT 3, which cuts people who share an amount, instead of counting different amounts.",
+    "Using RANK, which leaves gaps after a tie, so the third amount can be missed.",
+    "Ranking before removing NULL salaries, or counting NULL as an amount.",
+    "Ranking over the whole table and forgetting PARTITION BY department."
+  ],
+  "edgeCases": [
+    "several people share the top amount",
+    "a department with fewer than three different amounts",
+    "NULL salaries",
+    "a department where everyone has a NULL salary",
+    "the same amount in two departments",
+    "the table is empty"
+  ],
+  "followUp": "How would you return the N-th highest amount of each department for any N, and what is the difference between RANK, DENSE_RANK and ROW_NUMBER here?"
+}

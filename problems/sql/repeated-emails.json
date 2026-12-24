@@ -1,0 +1,161 @@
+{
+  "v": 1,
+  "id": "repeated-emails",
+  "kind": "sql",
+  "title": "Emails used more than once",
+  "difficulty": "easy",
+  "topics": [
+    "group by",
+    "having",
+    "aggregates"
+  ],
+  "exp": [
+    "fresher",
+    "1-3"
+  ],
+  "statement": "The signup table has one row for every time somebody registered. The same email can appear many times, and email is NULL when the person gave none. Write a query that returns each email that appears more than once, with how many times it appears. Rows with a NULL email are not emails: ignore them. Return the columns email and times, one row per repeated email, in any order.",
+  "outputFormat": "Columns: email, times. One row per email that appears more than once.",
+  "schema": "CREATE TABLE signup (\n  id INT PRIMARY KEY,\n  email VARCHAR(100)\n);",
+  "tables": [
+    {
+      "name": "signup",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "key": "primary"
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR(100)"
+        }
+      ],
+      "rows": [
+        [
+          1,
+          "asha@mail.in"
+        ],
+        [
+          2,
+          "ravi@mail.in"
+        ],
+        [
+          3,
+          "asha@mail.in"
+        ],
+        [
+          4,
+          null
+        ],
+        [
+          5,
+          null
+        ],
+        [
+          6,
+          "asha@mail.in"
+        ],
+        [
+          7,
+          "ravi@mail.in"
+        ],
+        [
+          8,
+          "meera@mail.in"
+        ]
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "covers": [
+        "duplicates",
+        "nulls"
+      ],
+      "sql": "INSERT INTO signup VALUES (1, 'asha@mail.in'), (2, 'ravi@mail.in'), (3, 'asha@mail.in'), (4, NULL), (5, NULL), (6, 'asha@mail.in'), (7, 'ravi@mail.in'), (8, 'meera@mail.in');"
+    },
+    {
+      "id": "all-different",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO signup VALUES (1, 'asha@mail.in'), (2, 'ravi@mail.in'), (3, 'meera@mail.in');"
+    },
+    {
+      "id": "only-null-repeats",
+      "hidden": true,
+      "covers": [
+        "nulls"
+      ],
+      "sql": "INSERT INTO signup VALUES (1, NULL), (2, NULL), (3, NULL), (4, 'ravi@mail.in');"
+    },
+    {
+      "id": "same-count",
+      "hidden": true,
+      "covers": [
+        "ties",
+        "duplicates"
+      ],
+      "sql": "INSERT INTO signup VALUES (1, 'asha@mail.in'), (2, 'asha@mail.in'), (3, 'ravi@mail.in'), (4, 'ravi@mail.in'), (5, 'meera@mail.in');"
+    },
+    {
+      "id": "one-email-everywhere",
+      "hidden": true,
+      "covers": [
+        "duplicates"
+      ],
+      "sql": "INSERT INTO signup VALUES (1, 'asha@mail.in'), (2, 'asha@mail.in'), (3, 'asha@mail.in'), (4, 'asha@mail.in'), (5, 'asha@mail.in');"
+    },
+    {
+      "id": "empty",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": ""
+    }
+  ],
+  "examples": [
+    {
+      "dataset": "sample",
+      "columns": [
+        "email",
+        "times"
+      ],
+      "rows": [
+        [
+          "asha@mail.in",
+          3
+        ],
+        [
+          "ravi@mail.in",
+          2
+        ]
+      ],
+      "explain": "asha@mail.in appears 3 times and ravi@mail.in 2 times. meera@mail.in appears once. The two NULL rows are ignored, even though there are two of them."
+    }
+  ],
+  "ordered": false,
+  "check": null,
+  "solveMinutes": 8,
+  "reference": {
+    "query": "SELECT email, COUNT(*) AS times FROM signup WHERE email IS NOT NULL GROUP BY email HAVING COUNT(*) > 1",
+    "other": "SELECT DISTINCT s.email, (SELECT COUNT(*) FROM signup t WHERE t.email = s.email) AS times FROM signup s WHERE s.email IS NOT NULL AND (SELECT COUNT(*) FROM signup t WHERE t.email = s.email) > 1",
+    "explanation": "Group the rows by email, count each group, and keep groups with a count above 1; HAVING filters groups, WHERE filters rows, so the NULL emails are removed with WHERE first. The other way counts the matching rows for each email in a subquery, and DISTINCT shows each email once."
+  },
+  "mistakes": [
+    "Filtering the counts with WHERE COUNT(*) > 1; aggregates need HAVING.",
+    "Forgetting to remove NULL emails: GROUP BY puts all NULLs in one group, and that group can pass HAVING.",
+    "Selecting a column that is not in GROUP BY.",
+    "Listing every duplicate row instead of one row per email."
+  ],
+  "edgeCases": [
+    "several NULL emails",
+    "no email repeats",
+    "two emails with the same count",
+    "one email on every row",
+    "the table is empty"
+  ],
+  "followUp": "How would you delete the extra rows and keep only the first signup of each email?"
+}

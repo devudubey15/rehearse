@@ -1,0 +1,198 @@
+{
+  "v": 1,
+  "id": "team-sizes",
+  "kind": "sql",
+  "title": "How many people in each department",
+  "difficulty": "easy",
+  "topics": [
+    "joins",
+    "group by",
+    "aggregates"
+  ],
+  "exp": [
+    "fresher",
+    "1-3"
+  ],
+  "statement": "A company has a department table and an employee table. Each employee has a dept_id, which is NULL while the person is not placed in any department. Write a query that shows every department with the number of employees in it. A department with no employees must appear too, with 0. Employees with no department are not counted anywhere. Return the columns department (the department name) and headcount, one row per department, in any order.",
+  "outputFormat": "Columns: department, headcount. One row per department.",
+  "schema": "CREATE TABLE department (\n  id INT PRIMARY KEY,\n  name VARCHAR(50) NOT NULL\n);\nCREATE TABLE employee (\n  id INT PRIMARY KEY,\n  name VARCHAR(50) NOT NULL,\n  dept_id INT\n);",
+  "tables": [
+    {
+      "name": "department",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "key": "primary"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(50)"
+        }
+      ],
+      "rows": [
+        [
+          1,
+          "Sales"
+        ],
+        [
+          2,
+          "Support"
+        ],
+        [
+          3,
+          "Finance"
+        ],
+        [
+          4,
+          "Legal"
+        ]
+      ]
+    },
+    {
+      "name": "employee",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "key": "primary"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(50)"
+        },
+        {
+          "name": "dept_id",
+          "type": "INT"
+        }
+      ],
+      "rows": [
+        [
+          1,
+          "Asha",
+          1
+        ],
+        [
+          2,
+          "Ravi",
+          1
+        ],
+        [
+          3,
+          "Meera",
+          2
+        ],
+        [
+          4,
+          "Kabir",
+          null
+        ],
+        [
+          5,
+          "Isha",
+          1
+        ]
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "covers": [
+        "nulls"
+      ],
+      "sql": "INSERT INTO department VALUES (1, 'Sales'), (2, 'Support'), (3, 'Finance'), (4, 'Legal');\nINSERT INTO employee VALUES (1, 'Asha', 1), (2, 'Ravi', 1), (3, 'Meera', 2), (4, 'Kabir', NULL), (5, 'Isha', 1);"
+    },
+    {
+      "id": "nobody-placed",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": "INSERT INTO department VALUES (1, 'Sales'), (2, 'Support');"
+    },
+    {
+      "id": "unplaced-people",
+      "hidden": true,
+      "covers": [
+        "nulls"
+      ],
+      "sql": "INSERT INTO department VALUES (1, 'Sales'), (2, 'Support');\nINSERT INTO employee VALUES (1, 'Asha', NULL), (2, 'Ravi', NULL), (3, 'Meera', 2);"
+    },
+    {
+      "id": "same-size",
+      "hidden": true,
+      "covers": [
+        "ties"
+      ],
+      "sql": "INSERT INTO department VALUES (1, 'Sales'), (2, 'Support'), (3, 'Finance');\nINSERT INTO employee VALUES (1, 'Asha', 1), (2, 'Ravi', 1), (3, 'Meera', 2), (4, 'Kabir', 2), (5, 'Isha', 3), (6, 'Dev', 3);"
+    },
+    {
+      "id": "one-big-department",
+      "hidden": true,
+      "covers": [
+        "duplicates"
+      ],
+      "sql": "INSERT INTO department VALUES (1, 'Sales'), (2, 'Support');\nINSERT INTO employee VALUES (1, 'Asha', 2), (2, 'Asha', 2), (3, 'Asha', 2), (4, 'Ravi', 2);"
+    },
+    {
+      "id": "empty",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": ""
+    }
+  ],
+  "examples": [
+    {
+      "dataset": "sample",
+      "columns": [
+        "department",
+        "headcount"
+      ],
+      "rows": [
+        [
+          "Sales",
+          3
+        ],
+        [
+          "Support",
+          1
+        ],
+        [
+          "Finance",
+          0
+        ],
+        [
+          "Legal",
+          0
+        ]
+      ],
+      "explain": "Sales has Asha, Ravi and Isha. Support has Meera. Finance and Legal have nobody, so they show 0. Kabir has no department, so he is counted nowhere."
+    }
+  ],
+  "ordered": false,
+  "check": null,
+  "solveMinutes": 8,
+  "reference": {
+    "query": "SELECT d.name AS department, COUNT(e.id) AS headcount FROM department d LEFT JOIN employee e ON e.dept_id = d.id GROUP BY d.id, d.name",
+    "other": "SELECT d.name AS department, (SELECT COUNT(*) FROM employee e WHERE e.dept_id = d.id) AS headcount FROM department d",
+    "explanation": "LEFT JOIN keeps departments with no employees; their employee columns are NULL. COUNT(e.id) counts only real employees, so those departments get 0. The other way counts, for each department, the matching employees in a subquery; COUNT over no rows is 0."
+  },
+  "mistakes": [
+    "Using an INNER JOIN, so departments with no employees vanish.",
+    "Using COUNT(*) after a LEFT JOIN, which counts the empty row and shows 1 instead of 0.",
+    "Moving the join condition into WHERE (WHERE e.dept_id = d.id), which turns the LEFT JOIN back into an INNER JOIN.",
+    "Counting people with a NULL dept_id as a department of their own."
+  ],
+  "edgeCases": [
+    "a department with no employees",
+    "employees with dept_id NULL",
+    "no employees at all",
+    "two departments with the same count",
+    "no departments"
+  ],
+  "followUp": "How would you list only the departments that have more than 2 people?"
+}

@@ -1,0 +1,146 @@
+{
+  "v": 1,
+  "id": "fewest-coins",
+  "kind": "coding",
+  "title": "Exact change with the fewest coins",
+  "difficulty": "medium",
+  "topics": [
+    "dynamic programming",
+    "recursion"
+  ],
+  "exp": [
+    "fresher",
+    "1-3",
+    "3-6"
+  ],
+  "statement": "A shopkeeper has coins of k different values, and has as many coins of each value as needed. A customer must be given exactly the amount A in change. Find the smallest number of coins that add up to exactly A. If the amount cannot be made with these coins, print -1. Taking the biggest coin first is not always the best way, so check your idea on small cases.",
+  "inputFormat": "The first line has k and A. The second line has the k coin values, separated by spaces.",
+  "outputFormat": "One line with the smallest number of coins, or -1.",
+  "constraints": [
+    "1 ≤ k ≤ 50",
+    "1 ≤ each coin value ≤ 1,000,000",
+    "0 ≤ A ≤ 1,000,000"
+  ],
+  "examples": [
+    {
+      "input": "3 11\n1 2 5\n",
+      "output": "3\n",
+      "explain": "Two coins of 5 and one coin of 1 make 11, and no two coins can make 11."
+    },
+    {
+      "input": "2 7\n2 4\n",
+      "output": "-1\n",
+      "explain": "Both coins are even, so any sum is even. 7 is odd, so it cannot be made."
+    }
+  ],
+  "starter": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return the fewest coins that add up to exactly amount, or -1 when it cannot be done.\n    // Every kind of coin can be used any number of times.\n    static int fewestCoins(int[] coins, int amount) {\n        // Write your code here\n        return -1;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int k = Integer.parseInt(st.nextToken());\n        int amount = Integer.parseInt(st.nextToken());\n        int[] coins = new int[k];\n        st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < k; i++) {\n            coins[i] = Integer.parseInt(st.nextToken());\n        }\n        System.out.println(fewestCoins(coins, amount));\n    }\n}\n",
+  "tests": [
+    {
+      "id": "s1",
+      "input": "3 11\n1 2 5\n",
+      "expected": "3\n",
+      "hidden": false
+    },
+    {
+      "id": "s2",
+      "input": "2 7\n2 4\n",
+      "expected": "-1\n",
+      "hidden": false
+    },
+    {
+      "id": "h1",
+      "input": "3 6\n1 3 4\n",
+      "expected": "2\n",
+      "hidden": true
+    },
+    {
+      "id": "h2",
+      "input": "1 0\n5\n",
+      "expected": "0\n",
+      "hidden": true
+    },
+    {
+      "id": "h3",
+      "input": "1 10\n3\n",
+      "expected": "-1\n",
+      "hidden": true
+    },
+    {
+      "id": "h4",
+      "input": "4 11\n1 5 6 9\n",
+      "expected": "2\n",
+      "hidden": true
+    },
+    {
+      "id": "h5",
+      "input": "2 3500\n500 1000\n",
+      "expected": "4\n",
+      "hidden": true
+    },
+    {
+      "id": "h6",
+      "input": "2 17\n6 9\n",
+      "expected": "-1\n",
+      "hidden": true
+    },
+    {
+      "id": "h7",
+      "input": "4 30\n25 10 5 1\n",
+      "expected": "2\n",
+      "hidden": true
+    },
+    {
+      "id": "h8",
+      "input": "3 1000000\n250000 999999 500000\n",
+      "expected": "2\n",
+      "hidden": true
+    },
+    {
+      "id": "h9",
+      "input": "5 28\n7 2 9 4 3\n",
+      "expected": "4\n",
+      "hidden": true
+    }
+  ],
+  "checker": "tokens",
+  "scale": {
+    "generator": "public class Gen {\n    // Prints 50 coin values between 50 and 5000, and the amount args[0].\n    // The values are fixed by the seed; the last one is always 7 so most amounts can be made.\n    public static void main(String[] args) {\n        int amount = Integer.parseInt(args[0]);\n        int k = 50;\n        StringBuilder sb = new StringBuilder();\n        sb.append(k).append(' ').append(amount).append('\\n');\n        long seed = 31;\n        for (int i = 0; i < k - 1; i++) {\n            seed = seed * 6364136223846793005L + 1442695040888963407L;\n            long v = 50 + (seed >>> 33) % 4951;\n            sb.append(v).append(' ');\n        }\n        sb.append(7).append('\\n');\n        System.out.print(sb);\n    }\n}\n",
+    "sizes": [
+      2000,
+      100000,
+      1000000
+    ]
+  },
+  "complexity": {
+    "optimal": {
+      "time": "O(k·A)",
+      "space": "O(A)"
+    },
+    "brute": {
+      "time": "O(kᴬ)",
+      "space": "O(A)"
+    }
+  },
+  "solveMinutes": 30,
+  "reference": {
+    "brute": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return the fewest coins that add up to exactly amount, or -1 when it cannot be done.\n    // Every kind of coin can be used any number of times.\n    static int fewestCoins(int[] coins, int amount) {\n        // Try every coin as the first coin, and solve the rest in the same way.\n        int best = tryAll(coins, amount);\n        return best >= 1_000_000_000 ? -1 : best;\n    }\n\n    static int tryAll(int[] coins, int left) {\n        if (left == 0) {\n            return 0;\n        }\n        int best = 1_000_000_000;\n        for (int c : coins) {\n            if (c <= left) {\n                best = Math.min(best, 1 + tryAll(coins, left - c));\n            }\n        }\n        return best;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int k = Integer.parseInt(st.nextToken());\n        int amount = Integer.parseInt(st.nextToken());\n        int[] coins = new int[k];\n        st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < k; i++) {\n            coins[i] = Integer.parseInt(st.nextToken());\n        }\n        System.out.println(fewestCoins(coins, amount));\n    }\n}\n",
+    "optimal": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return the fewest coins that add up to exactly amount, or -1 when it cannot be done.\n    // Every kind of coin can be used any number of times.\n    static int fewestCoins(int[] coins, int amount) {\n        // fewest[x] is the fewest coins that make exactly x. For x, try every coin as the last one.\n        int never = Integer.MAX_VALUE / 2;\n        int[] fewest = new int[amount + 1];\n        Arrays.fill(fewest, never);\n        fewest[0] = 0;\n        for (int x = 1; x <= amount; x++) {\n            for (int c : coins) {\n                if (c <= x && fewest[x - c] + 1 < fewest[x]) {\n                    fewest[x] = fewest[x - c] + 1;\n                }\n            }\n        }\n        return fewest[amount] >= never ? -1 : fewest[amount];\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int k = Integer.parseInt(st.nextToken());\n        int amount = Integer.parseInt(st.nextToken());\n        int[] coins = new int[k];\n        st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < k; i++) {\n            coins[i] = Integer.parseInt(st.nextToken());\n        }\n        System.out.println(fewestCoins(coins, amount));\n    }\n}\n",
+    "explanation": "Brute force tries every coin as the first coin and repeats for the rest. The same smaller amounts are solved again and again, so the time grows exponentially. The better way is dynamic programming: fewest[x] is the smallest number of coins that make exactly x, with fewest[0] = 0. For each x, try every coin c that fits, and take the best of fewest[x - c] + 1. The answer is fewest[A], or -1 if it was never reached. This is O(k·A) time and O(A) space. A greedy choice of the biggest coin fails, for example for coins 1, 3, 4 and amount 6 (4 + 1 + 1 is three coins, but 3 + 3 is two)."
+  },
+  "mistakes": [
+    "Taking the biggest coin first (greedy), which is wrong for coin sets like 1, 3, 4.",
+    "Using a very big \"never\" number and then adding 1 to it, which overflows an int.",
+    "Forgetting that amount 0 needs 0 coins, not -1.",
+    "Counting each kind of coin only once, although every coin can be used many times.",
+    "Using plain recursion without remembering results, which is far too slow."
+  ],
+  "edgeCases": [
+    "amount 0",
+    "an amount that cannot be made",
+    "a coin bigger than the amount",
+    "coin sets where the greedy choice fails",
+    "the same coin value given twice",
+    "a big amount with only big coins"
+  ],
+  "followUp": "How would you count the number of different ways to make the amount, and how would that change if each coin could be used only once?"
+}

@@ -1,0 +1,172 @@
+{
+  "v": 1,
+  "id": "running-total",
+  "kind": "sql",
+  "title": "Sales day by day with a running total",
+  "difficulty": "medium",
+  "topics": [
+    "window functions",
+    "aggregates",
+    "dates"
+  ],
+  "exp": [
+    "1-3",
+    "3-6"
+  ],
+  "statement": "The sale table has one row for each sale: the day it happened and the amount. There can be many sales on one day, and some days have no sale at all. Write a query that shows, for every day that has at least one sale, the total sold on that day (day_total) and the total sold from the first day up to and including that day (running_total). Return the columns sale_date, day_total and running_total, ordered by sale_date from the oldest day to the newest.",
+  "outputFormat": "Columns: sale_date, day_total, running_total. Ordered by sale_date, oldest first.",
+  "schema": "CREATE TABLE sale (\n  id INT PRIMARY KEY,\n  sale_date DATE NOT NULL,\n  amount DECIMAL(10,2) NOT NULL\n);",
+  "tables": [
+    {
+      "name": "sale",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "key": "primary"
+        },
+        {
+          "name": "sale_date",
+          "type": "DATE"
+        },
+        {
+          "name": "amount",
+          "type": "DECIMAL(10,2)"
+        }
+      ],
+      "rows": [
+        [
+          1,
+          "2026-03-01",
+          "500.00"
+        ],
+        [
+          2,
+          "2026-03-01",
+          "250.00"
+        ],
+        [
+          3,
+          "2026-03-02",
+          "400.00"
+        ],
+        [
+          4,
+          "2026-03-04",
+          "100.00"
+        ],
+        [
+          5,
+          "2026-03-04",
+          "150.00"
+        ],
+        [
+          6,
+          "2026-03-04",
+          "50.00"
+        ]
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "covers": [
+        "duplicates"
+      ],
+      "sql": "INSERT INTO sale VALUES (1, '2026-03-01', 500), (2, '2026-03-01', 250), (3, '2026-03-02', 400), (4, '2026-03-04', 100), (5, '2026-03-04', 150), (6, '2026-03-04', 50);"
+    },
+    {
+      "id": "rows-not-in-date-order",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO sale VALUES (1, '2026-05-10', 300), (2, '2026-05-08', 100), (3, '2026-05-09', 200), (4, '2026-05-08', 50);"
+    },
+    {
+      "id": "across-month-and-year",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO sale VALUES (1, '2025-12-31', 1000), (2, '2026-01-01', 200), (3, '2026-01-31', 300), (4, '2026-02-01', 400);"
+    },
+    {
+      "id": "same-amount-every-day",
+      "hidden": true,
+      "covers": [
+        "ties"
+      ],
+      "sql": "INSERT INTO sale VALUES (1, '2026-06-01', 100), (2, '2026-06-02', 100), (3, '2026-06-03', 100);"
+    },
+    {
+      "id": "one-sale",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO sale VALUES (1, '2026-06-01', 99.50);"
+    },
+    {
+      "id": "zero-amount-day",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO sale VALUES (1, '2026-07-01', 0), (2, '2026-07-02', 80);"
+    },
+    {
+      "id": "empty",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": ""
+    }
+  ],
+  "examples": [
+    {
+      "dataset": "sample",
+      "columns": [
+        "sale_date",
+        "day_total",
+        "running_total"
+      ],
+      "rows": [
+        [
+          "2026-03-01",
+          "750.00",
+          "750.00"
+        ],
+        [
+          "2026-03-02",
+          "400.00",
+          "1150.00"
+        ],
+        [
+          "2026-03-04",
+          "300.00",
+          "1450.00"
+        ]
+      ],
+      "explain": "On 2026-03-01 the sales are 500 and 250, so the day total is 750 and the running total is 750. On 2026-03-02 the day total is 400 and the running total is 1150. On 2026-03-04 the day total is 300 and the running total is 1450. There is no row for 2026-03-03."
+    }
+  ],
+  "ordered": true,
+  "check": null,
+  "solveMinutes": 15,
+  "reference": {
+    "query": "SELECT sale_date, SUM(amount) AS day_total, SUM(SUM(amount)) OVER (ORDER BY sale_date) AS running_total FROM sale GROUP BY sale_date ORDER BY sale_date",
+    "other": "WITH daily AS (SELECT sale_date, SUM(amount) AS day_total FROM sale GROUP BY sale_date) SELECT d.sale_date, d.day_total, (SELECT SUM(x.day_total) FROM daily x WHERE x.sale_date <= d.sale_date) AS running_total FROM daily d ORDER BY d.sale_date",
+    "explanation": "First add up the sales of each day. Then a window SUM over those day totals, ordered by date, adds each day to all the days before it. The other way finds each day's running total with a subquery that sums the day totals up to that date."
+  },
+  "mistakes": [
+    "Running the window SUM on single sales without grouping by day, which gives one row per sale instead of one per day.",
+    "Writing SUM(amount) OVER (ORDER BY sale_date) together with GROUP BY, without wrapping the amount in SUM first.",
+    "Forgetting the final ORDER BY, so the days may come in any order.",
+    "Showing days that have no sale, for example by joining a calendar."
+  ],
+  "edgeCases": [
+    "many sales on the same day",
+    "days with no sale in between",
+    "rows inserted out of date order",
+    "the running total crossing a month or year end",
+    "a day whose total is 0",
+    "the table is empty"
+  ],
+  "followUp": "How would you restart the running total at the start of every month?"
+}

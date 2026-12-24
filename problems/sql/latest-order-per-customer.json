@@ -1,0 +1,217 @@
+{
+  "v": 1,
+  "id": "latest-order-per-customer",
+  "kind": "sql",
+  "title": "The last purchase of each customer",
+  "difficulty": "medium",
+  "topics": [
+    "window functions",
+    "subqueries",
+    "joins"
+  ],
+  "exp": [
+    "1-3",
+    "3-6"
+  ],
+  "statement": "A shop keeps its customers in the customer table and every purchase in the purchase table. A customer may have many purchases, or none. Write a query that returns the latest purchase of every customer who has at least one purchase: the one with the newest purchase_date. If a customer has two or more purchases on that newest date, return only the one with the biggest id, so each customer appears exactly once. Return the columns customer_id, purchase_id, purchase_date and amount, ordered by customer_id from smallest to biggest. A purchase can have a NULL amount; keep it as NULL in the result.",
+  "outputFormat": "Columns: customer_id, purchase_id, purchase_date, amount. One row per customer with purchases, ordered by customer_id.",
+  "schema": "CREATE TABLE customer (\n  id INT PRIMARY KEY,\n  name VARCHAR(50) NOT NULL\n);\nCREATE TABLE purchase (\n  id INT PRIMARY KEY,\n  customer_id INT NOT NULL,\n  purchase_date DATE NOT NULL,\n  amount DECIMAL(10,2)\n);",
+  "tables": [
+    {
+      "name": "customer",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "key": "primary"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(50)"
+        }
+      ],
+      "rows": [
+        [
+          1,
+          "Asha"
+        ],
+        [
+          2,
+          "Ravi"
+        ],
+        [
+          3,
+          "Meera"
+        ],
+        [
+          4,
+          "Kabir"
+        ]
+      ]
+    },
+    {
+      "name": "purchase",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "key": "primary"
+        },
+        {
+          "name": "customer_id",
+          "type": "INT"
+        },
+        {
+          "name": "purchase_date",
+          "type": "DATE"
+        },
+        {
+          "name": "amount",
+          "type": "DECIMAL(10,2)"
+        }
+      ],
+      "rows": [
+        [
+          1,
+          1,
+          "2026-02-01",
+          "400.00"
+        ],
+        [
+          2,
+          1,
+          "2026-02-15",
+          "250.00"
+        ],
+        [
+          3,
+          2,
+          "2026-02-10",
+          "900.00"
+        ],
+        [
+          4,
+          2,
+          "2026-02-10",
+          "120.00"
+        ],
+        [
+          5,
+          3,
+          "2026-01-05",
+          "75.00"
+        ]
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "covers": [
+        "ties"
+      ],
+      "sql": "INSERT INTO customer VALUES (1, 'Asha'), (2, 'Ravi'), (3, 'Meera'), (4, 'Kabir'); INSERT INTO purchase VALUES (1, 1, '2026-02-01', 400), (2, 1, '2026-02-15', 250), (3, 2, '2026-02-10', 900), (4, 2, '2026-02-10', 120), (5, 3, '2026-01-05', 75);"
+    },
+    {
+      "id": "same-day-tie",
+      "hidden": true,
+      "covers": [
+        "ties"
+      ],
+      "sql": "INSERT INTO customer VALUES (1, 'Asha'), (2, 'Ravi'); INSERT INTO purchase VALUES (7, 1, '2026-03-03', 100), (5, 1, '2026-03-03', 100), (6, 1, '2026-03-03', 300), (1, 2, '2026-03-01', 50);"
+    },
+    {
+      "id": "older-has-bigger-id",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO customer VALUES (1, 'Asha'), (2, 'Ravi'); INSERT INTO purchase VALUES (9, 1, '2026-01-01', 10), (2, 1, '2026-04-01', 20), (8, 2, '2025-12-31', 30), (3, 2, '2026-01-01', 40);"
+    },
+    {
+      "id": "null-amount",
+      "hidden": true,
+      "covers": [
+        "nulls"
+      ],
+      "sql": "INSERT INTO customer VALUES (1, 'Asha'), (2, 'Ravi'); INSERT INTO purchase VALUES (1, 1, '2026-05-01', 500), (2, 1, '2026-05-02', NULL), (3, 2, '2026-05-01', NULL);"
+    },
+    {
+      "id": "no-purchases",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": "INSERT INTO customer VALUES (1, 'Asha'), (2, 'Ravi');"
+    },
+    {
+      "id": "one-purchase-each",
+      "hidden": true,
+      "covers": [
+        "duplicates"
+      ],
+      "sql": "INSERT INTO customer VALUES (1, 'Asha'), (2, 'Ravi'), (3, 'Meera'); INSERT INTO purchase VALUES (1, 1, '2026-06-01', 100), (2, 2, '2026-06-01', 100), (3, 3, '2026-06-01', 100);"
+    },
+    {
+      "id": "empty",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": ""
+    }
+  ],
+  "examples": [
+    {
+      "dataset": "sample",
+      "columns": [
+        "customer_id",
+        "purchase_id",
+        "purchase_date",
+        "amount"
+      ],
+      "rows": [
+        [
+          1,
+          2,
+          "2026-02-15",
+          "250.00"
+        ],
+        [
+          2,
+          4,
+          "2026-02-10",
+          "120.00"
+        ],
+        [
+          3,
+          5,
+          "2026-01-05",
+          "75.00"
+        ]
+      ],
+      "explain": "Asha (1) has two purchases and the newer one is on 2026-02-15, purchase 2. Ravi (2) has two purchases on the same newest day, 2026-02-10; the bigger id is 4, so purchase 4 is returned. Meera (3) has one purchase. Kabir (4) has none, so he is not in the result."
+    }
+  ],
+  "ordered": true,
+  "check": null,
+  "solveMinutes": 15,
+  "reference": {
+    "query": "SELECT customer_id, id AS purchase_id, purchase_date, amount FROM (SELECT p.*, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY purchase_date DESC, id DESC) AS rn FROM purchase p) t WHERE rn = 1 ORDER BY customer_id",
+    "other": "SELECT p.customer_id, p.id AS purchase_id, p.purchase_date, p.amount FROM purchase p WHERE NOT EXISTS (SELECT 1 FROM purchase q WHERE q.customer_id = p.customer_id AND (q.purchase_date > p.purchase_date OR (q.purchase_date = p.purchase_date AND q.id > p.id))) ORDER BY p.customer_id",
+    "explanation": "Number each customer's purchases from newest to oldest, breaking a date tie by the bigger id, and keep number 1. The other way: a purchase is the latest when no other purchase of the same customer is newer, or on the same date with a bigger id."
+  },
+  "mistakes": [
+    "Joining with MAX(purchase_date) per customer and forgetting that two purchases can share that date, so a customer appears twice.",
+    "Using GROUP BY customer_id and selecting the other columns, which does not give the row of the latest purchase.",
+    "Starting from customer with a LEFT JOIN, which also lists the customers with no purchases as rows full of NULLs, when the question leaves them out.",
+    "Treating the biggest id as the newest purchase, when an older purchase can have a bigger id."
+  ],
+  "edgeCases": [
+    "two purchases on the newest date",
+    "a customer with no purchases",
+    "an older purchase with a bigger id",
+    "NULL amount on the latest purchase",
+    "the purchase table is empty"
+  ],
+  "followUp": "How would you return the last two purchases of each customer, and what changes if purchase_date also had a time of day?"
+}

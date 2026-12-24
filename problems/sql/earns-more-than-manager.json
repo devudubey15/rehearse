@@ -1,0 +1,170 @@
+{
+  "v": 1,
+  "id": "earns-more-than-manager",
+  "kind": "sql",
+  "title": "Paid more than the boss",
+  "difficulty": "easy",
+  "topics": [
+    "joins",
+    "self join",
+    "nulls"
+  ],
+  "exp": [
+    "fresher",
+    "1-3"
+  ],
+  "statement": "The employee table keeps everyone in one place. manager_id holds the id of the employee's manager, who is also a row in the same table; the top boss has manager_id NULL. Write a query that finds every employee who earns strictly more than their own manager. Return the columns employee (the employee's name) and manager (the manager's name), one row per such employee, in any order. A NULL salary is not more than anything, and nothing is more than a NULL salary.",
+  "outputFormat": "Columns: employee, manager. One row per employee who earns more than their manager.",
+  "schema": "CREATE TABLE employee (\n  id INT PRIMARY KEY,\n  name VARCHAR(50) NOT NULL,\n  salary DECIMAL(10,2),\n  manager_id INT\n);",
+  "tables": [
+    {
+      "name": "employee",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "key": "primary"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(50)"
+        },
+        {
+          "name": "salary",
+          "type": "DECIMAL(10,2)"
+        },
+        {
+          "name": "manager_id",
+          "type": "INT"
+        }
+      ],
+      "rows": [
+        [
+          1,
+          "Meena",
+          "90000.00",
+          null
+        ],
+        [
+          2,
+          "Ravi",
+          "95000.00",
+          1
+        ],
+        [
+          3,
+          "Asha",
+          "70000.00",
+          1
+        ],
+        [
+          4,
+          "Kabir",
+          "72000.00",
+          3
+        ],
+        [
+          5,
+          "Isha",
+          "70000.00",
+          3
+        ],
+        [
+          6,
+          "Dev",
+          "60000.00",
+          2
+        ]
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "covers": [
+        "nulls",
+        "ties"
+      ],
+      "sql": "INSERT INTO employee VALUES (1, 'Meena', 90000, NULL), (2, 'Ravi', 95000, 1), (3, 'Asha', 70000, 1), (4, 'Kabir', 72000, 3), (5, 'Isha', 70000, 3), (6, 'Dev', 60000, 2);"
+    },
+    {
+      "id": "nobody-earns-more",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO employee VALUES (1, 'Meena', 90000, NULL), (2, 'Ravi', 80000, 1), (3, 'Asha', 50000, 2);"
+    },
+    {
+      "id": "null-salaries",
+      "hidden": true,
+      "covers": [
+        "nulls"
+      ],
+      "sql": "INSERT INTO employee VALUES (1, 'Meena', NULL, NULL), (2, 'Ravi', 95000, 1), (3, 'Asha', 70000, 2), (4, 'Kabir', NULL, 2);"
+    },
+    {
+      "id": "same-names",
+      "hidden": true,
+      "covers": [
+        "duplicates"
+      ],
+      "sql": "INSERT INTO employee VALUES (1, 'Meena', 50000, NULL), (2, 'Asha', 90000, 1), (3, 'Asha', 90000, 1), (4, 'Ravi', 40000, 1);"
+    },
+    {
+      "id": "only-a-boss",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO employee VALUES (1, 'Meena', 90000, NULL);"
+    },
+    {
+      "id": "empty",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": ""
+    }
+  ],
+  "examples": [
+    {
+      "dataset": "sample",
+      "columns": [
+        "employee",
+        "manager"
+      ],
+      "rows": [
+        [
+          "Ravi",
+          "Meena"
+        ],
+        [
+          "Kabir",
+          "Asha"
+        ]
+      ],
+      "explain": "Ravi (95000) earns more than Meena (90000), and Kabir (72000) earns more than Asha (70000). Isha earns the same as Asha, which is not more. Meena has no manager, so she cannot be in the answer."
+    }
+  ],
+  "ordered": false,
+  "check": null,
+  "solveMinutes": 10,
+  "reference": {
+    "query": "SELECT e.name AS employee, m.name AS manager FROM employee e JOIN employee m ON m.id = e.manager_id WHERE e.salary > m.salary",
+    "other": "SELECT e.name AS employee, (SELECT m.name FROM employee m WHERE m.id = e.manager_id) AS manager FROM employee e WHERE e.salary > (SELECT m.salary FROM employee m WHERE m.id = e.manager_id)",
+    "explanation": "Join the table to itself: one copy plays the employee, the other plays the manager, and the join condition is manager_id = id. Then compare the two salaries. The top boss finds no manager row and drops out. The other way looks up the manager's salary and name with a subquery for each employee; NULL comparisons are never true, so missing managers and NULL salaries drop out too."
+  },
+  "mistakes": [
+    "Joining on e.id = m.manager_id, which swaps the roles and finds managers who earn more than their staff.",
+    "Using >= instead of >, so people who earn the same are included.",
+    "Using a LEFT JOIN and then forgetting that the boss row has a NULL manager.",
+    "Using the same alias for both copies of the table."
+  ],
+  "edgeCases": [
+    "the top boss has no manager",
+    "an employee earns exactly the same as the manager",
+    "NULL salaries",
+    "two employees with the same name",
+    "a table with only one person"
+  ],
+  "followUp": "How would you find the employees who earn more than the average salary of everyone in their department?"
+}

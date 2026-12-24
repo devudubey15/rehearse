@@ -1,0 +1,139 @@
+{
+  "v": 1,
+  "id": "count-islands",
+  "kind": "coding",
+  "title": "How many separate forest patches?",
+  "difficulty": "medium",
+  "topics": [
+    "graphs",
+    "dfs",
+    "bfs"
+  ],
+  "exp": [
+    "fresher",
+    "1-3",
+    "3-6"
+  ],
+  "statement": "A satellite picture of a village is a grid of small plots. A plot marked 1 has trees and a plot marked 0 is empty. Two tree plots belong to the same forest patch when you can walk from one to the other by moving only up, down, left or right through tree plots. Plots that touch only at a corner are not connected. Count the forest patches.",
+  "inputFormat": "The first line has two numbers: the rows R and the columns C. Then R lines follow, each with C characters, either 0 or 1, with no spaces.",
+  "outputFormat": "One line with the number of forest patches.",
+  "constraints": [
+    "1 ≤ R, C ≤ 1,000",
+    "each character is 0 or 1"
+  ],
+  "examples": [
+    {
+      "input": "4 5\n11000\n11000\n00100\n00011\n",
+      "output": "3\n",
+      "explain": "The four plots in the top left form one patch. The single plot in the middle row is its own patch. The two plots in the bottom right are the third patch. The middle plot and the bottom right plots touch only at a corner, so they are not connected."
+    },
+    {
+      "input": "2 3\n000\n000\n",
+      "output": "0\n",
+      "explain": "There are no tree plots, so there are no patches."
+    }
+  ],
+  "starter": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // grid[i][j] is '1' for a tree plot and '0' for an empty plot.\n    // Return how many separate forest patches there are.\n    static int countPatches(char[][] grid) {\n        // Write your code here\n        return 0;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int rows = Integer.parseInt(st.nextToken());\n        int cols = Integer.parseInt(st.nextToken());\n        char[][] grid = new char[rows][];\n        for (int i = 0; i < rows; i++) {\n            grid[i] = in.readLine().trim().toCharArray();\n        }\n        System.out.println(countPatches(grid));\n    }\n}\n",
+  "tests": [
+    {
+      "id": "s1",
+      "input": "4 5\n11000\n11000\n00100\n00011\n",
+      "expected": "3\n",
+      "hidden": false
+    },
+    {
+      "id": "s2",
+      "input": "2 3\n000\n000\n",
+      "expected": "0\n",
+      "hidden": false
+    },
+    {
+      "id": "h1",
+      "input": "1 1\n1\n",
+      "expected": "1\n",
+      "hidden": true
+    },
+    {
+      "id": "h2",
+      "input": "3 3\n111\n111\n111\n",
+      "expected": "1\n",
+      "hidden": true
+    },
+    {
+      "id": "h3",
+      "input": "5 5\n10101\n01010\n10101\n01010\n10101\n",
+      "expected": "13\n",
+      "hidden": true
+    },
+    {
+      "id": "h4",
+      "input": "1 7\n1101011\n",
+      "expected": "3\n",
+      "hidden": true
+    },
+    {
+      "id": "h5",
+      "input": "6 1\n1\n1\n0\n1\n0\n1\n",
+      "expected": "3\n",
+      "hidden": true
+    },
+    {
+      "id": "h6",
+      "input": "5 7\n1111111\n0000001\n1111101\n1000001\n1111111\n",
+      "expected": "1\n",
+      "hidden": true
+    },
+    {
+      "id": "h7",
+      "input": "8 9\n000000111\n001110000\n010110100\n000010110\n011000110\n001001000\n000001000\n001001111\n",
+      "expected": "7\n",
+      "hidden": true
+    },
+    {
+      "id": "h8",
+      "input": "30 40\n1110100110101101011011011010111000011101\n1110001100001010101011110101010111110100\n0101101111011000011001111101101000111100\n0111100110000111110100110110101011101110\n0010011101010101100111110111110111000000\n0010001010111011101111101000010100010100\n1001111000110001111111100111011011011011\n1101101010111101000000001111110100011110\n1000110010101100111111000100111010011010\n0111110010111000111011100110111011111010\n1000010000101101000000101100000001110001\n0110101110101011010100101111100101100001\n1011101011011100101111001001010101111101\n0111110100101100100111110010101110111011\n1101011000011101011010111101101110001000\n0110111000111111100001101011010000000111\n0100100101101101101101100011011111001011\n0100000100110110001001010100100011101110\n0011101011101011000111100010011110001110\n0100011110011101110110000100110111111001\n0011100110101001001000111110101000001100\n0011011010100011011000111101001111111011\n1010010100101111010101100000001001011001\n0100110101001010110100000001011111101010\n0011111011110111101111011101101100111100\n0100110101010000001010101100001000111011\n1000010001101110111110010000001111100000\n1111001011001100110010111101110101000101\n0011010001000110111010100010100100111011\n0001110000100110111011111110111110010000\n",
+      "expected": "77\n",
+      "hidden": true
+    }
+  ],
+  "checker": "tokens",
+  "scale": {
+    "generator": "public class Gen {\n    // Prints a square grid with a side of args[0] plots. Tree rows and empty rows take turns,\n    // and each empty row has one gap at the end, so all the trees form one long winding patch.\n    public static void main(String[] args) {\n        int n = Integer.parseInt(args[0]);\n        StringBuilder sb = new StringBuilder();\n        sb.append(n).append(' ').append(n).append('\\n');\n        for (int i = 0; i < n; i++) {\n            for (int j = 0; j < n; j++) {\n                char ch;\n                if (i % 2 == 0) {\n                    ch = '1';\n                } else {\n                    boolean gap = (i / 2) % 2 == 0 ? j == n - 1 : j == 0;\n                    ch = gap ? '1' : '0';\n                }\n                sb.append(ch);\n            }\n            sb.append('\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "sizes": [
+      60,
+      200,
+      1000
+    ]
+  },
+  "complexity": {
+    "optimal": {
+      "time": "O(R·C)",
+      "space": "O(R·C)"
+    },
+    "brute": {
+      "time": "O(R²·C²)",
+      "space": "O(R·C)"
+    }
+  },
+  "solveMinutes": 30,
+  "reference": {
+    "brute": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // grid[i][j] is '1' for a tree plot and '0' for an empty plot.\n    // Return how many separate forest patches there are.\n    static int countPatches(char[][] grid) {\n        // Give every tree plot its own label. Then keep copying the smallest label of a\n        // neighbouring tree plot, sweep after sweep, until nothing changes any more.\n        int rows = grid.length;\n        int cols = grid[0].length;\n        int[][] label = new int[rows][cols];\n        for (int i = 0; i < rows; i++) {\n            for (int j = 0; j < cols; j++) {\n                if (grid[i][j] == '1') {\n                    label[i][j] = i * cols + j + 1;\n                }\n            }\n        }\n        int[] di = {-1, 1, 0, 0};\n        int[] dj = {0, 0, -1, 1};\n        boolean changed = true;\n        while (changed) {\n            changed = false;\n            for (int i = 0; i < rows; i++) {\n                for (int j = 0; j < cols; j++) {\n                    if (label[i][j] == 0) {\n                        continue;\n                    }\n                    int best = label[i][j];\n                    for (int d = 0; d < 4; d++) {\n                        int x = i + di[d];\n                        int y = j + dj[d];\n                        if (x >= 0 && x < rows && y >= 0 && y < cols && label[x][y] != 0 && label[x][y] < best) {\n                            best = label[x][y];\n                        }\n                    }\n                    if (best < label[i][j]) {\n                        label[i][j] = best;\n                        changed = true;\n                    }\n                }\n            }\n        }\n        // Each patch ends with one plot that still has its own first label.\n        int count = 0;\n        for (int i = 0; i < rows; i++) {\n            for (int j = 0; j < cols; j++) {\n                if (label[i][j] == i * cols + j + 1) {\n                    count++;\n                }\n            }\n        }\n        return count;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int rows = Integer.parseInt(st.nextToken());\n        int cols = Integer.parseInt(st.nextToken());\n        char[][] grid = new char[rows][];\n        for (int i = 0; i < rows; i++) {\n            grid[i] = in.readLine().trim().toCharArray();\n        }\n        System.out.println(countPatches(grid));\n    }\n}\n",
+    "optimal": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // grid[i][j] is '1' for a tree plot and '0' for an empty plot.\n    // Return how many separate forest patches there are.\n    static int countPatches(char[][] grid) {\n        // Walk over the grid. At a tree plot not seen before, count one patch and\n        // spread out from it (breadth-first, with a queue) to mark the whole patch as seen.\n        int rows = grid.length;\n        int cols = grid[0].length;\n        boolean[][] seen = new boolean[rows][cols];\n        int[] queue = new int[rows * cols];\n        int[] di = {-1, 1, 0, 0};\n        int[] dj = {0, 0, -1, 1};\n        int count = 0;\n        for (int i = 0; i < rows; i++) {\n            for (int j = 0; j < cols; j++) {\n                if (grid[i][j] != '1' || seen[i][j]) {\n                    continue;\n                }\n                count++;\n                int head = 0;\n                int tail = 0;\n                queue[tail++] = i * cols + j;\n                seen[i][j] = true;\n                while (head < tail) {\n                    int cell = queue[head++];\n                    int ci = cell / cols;\n                    int cj = cell % cols;\n                    for (int d = 0; d < 4; d++) {\n                        int x = ci + di[d];\n                        int y = cj + dj[d];\n                        if (x >= 0 && x < rows && y >= 0 && y < cols && grid[x][y] == '1' && !seen[x][y]) {\n                            seen[x][y] = true;\n                            queue[tail++] = x * cols + y;\n                        }\n                    }\n                }\n            }\n        }\n        return count;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int rows = Integer.parseInt(st.nextToken());\n        int cols = Integer.parseInt(st.nextToken());\n        char[][] grid = new char[rows][];\n        for (int i = 0; i < rows; i++) {\n            grid[i] = in.readLine().trim().toCharArray();\n        }\n        System.out.println(countPatches(grid));\n    }\n}\n",
+    "explanation": "Brute force gives every tree plot its own label and keeps copying the smallest neighbouring label, sweep after sweep, until nothing changes. A long winding patch needs very many sweeps, so this is slow. The better way scans the grid once. When it meets a tree plot it has not seen, it counts a new patch and spreads out from that plot with a queue, marking every plot of the patch as seen. Each plot is put in the queue at most once, so the time is O(R·C). A queue is used instead of recursion because a patch of a million plots would overflow the call stack."
+  },
+  "mistakes": [
+    "Counting plots that touch only at a corner as connected.",
+    "Not marking a plot as seen when it is put in the queue (or before the recursive call), so it is visited again and again.",
+    "Using recursion on a 1,000 × 1,000 grid, which can overflow the stack.",
+    "Counting tree plots instead of patches, or forgetting to skip plots that are already part of a counted patch.",
+    "Going outside the grid at the edges."
+  ],
+  "edgeCases": [
+    "a grid with no tree plots",
+    "a grid full of tree plots (one patch)",
+    "a single plot",
+    "plots that touch only at corners (a chess-board pattern)",
+    "one long winding patch"
+  ],
+  "followUp": "How would you find the size of the biggest patch, and how would you handle the plots arriving one at a time, with the count needed after each one?"
+}

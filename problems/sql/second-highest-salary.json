@@ -1,0 +1,152 @@
+{
+  "v": 1,
+  "id": "second-highest-salary",
+  "kind": "sql",
+  "title": "The second highest salary",
+  "difficulty": "easy",
+  "topics": [
+    "subqueries",
+    "aggregates"
+  ],
+  "exp": [
+    "fresher",
+    "1-3"
+  ],
+  "statement": "The employee table has one row per employee with their salary. Write a query that returns the second highest salary, counting each salary amount once: if two people share the highest amount, the next lower amount is the answer. Employees whose salary is NULL do not count. Return exactly one row with one column named second_highest. When there is no second highest salary (everyone earns the same, there is only one salary, or the table is empty), that row holds NULL.",
+  "outputFormat": "One row, one column: second_highest.",
+  "schema": "CREATE TABLE employee (\n  id INT PRIMARY KEY,\n  name VARCHAR(50) NOT NULL,\n  salary DECIMAL(10,2)\n);",
+  "tables": [
+    {
+      "name": "employee",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "key": "primary"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(50)"
+        },
+        {
+          "name": "salary",
+          "type": "DECIMAL(10,2)"
+        }
+      ],
+      "rows": [
+        [
+          1,
+          "Asha",
+          "50000.00"
+        ],
+        [
+          2,
+          "Ravi",
+          "60000.00"
+        ],
+        [
+          3,
+          "Meera",
+          "75000.00"
+        ],
+        [
+          4,
+          "Kabir",
+          "60000.00"
+        ]
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "covers": [
+        "duplicates"
+      ],
+      "sql": "INSERT INTO employee VALUES (1, 'Asha', 50000), (2, 'Ravi', 60000), (3, 'Meera', 75000), (4, 'Kabir', 60000);"
+    },
+    {
+      "id": "tie-at-top",
+      "hidden": true,
+      "covers": [
+        "ties"
+      ],
+      "sql": "INSERT INTO employee VALUES (1, 'Asha', 90000), (2, 'Ravi', 90000), (3, 'Meera', 70000), (4, 'Kabir', 40000);"
+    },
+    {
+      "id": "all-equal",
+      "hidden": true,
+      "covers": [
+        "duplicates",
+        "ties"
+      ],
+      "sql": "INSERT INTO employee VALUES (1, 'Asha', 50000), (2, 'Ravi', 50000), (3, 'Meera', 50000);"
+    },
+    {
+      "id": "empty",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": ""
+    },
+    {
+      "id": "null-salaries",
+      "hidden": true,
+      "covers": [
+        "nulls"
+      ],
+      "sql": "INSERT INTO employee VALUES (1, 'Asha', NULL), (2, 'Ravi', 40000), (3, 'Meera', NULL), (4, 'Kabir', 30000);"
+    },
+    {
+      "id": "one-salary-and-nulls",
+      "hidden": true,
+      "covers": [
+        "nulls"
+      ],
+      "sql": "INSERT INTO employee VALUES (1, 'Asha', NULL), (2, 'Ravi', 40000);"
+    },
+    {
+      "id": "one-employee",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO employee VALUES (1, 'Asha', 50000);"
+    }
+  ],
+  "examples": [
+    {
+      "dataset": "sample",
+      "columns": [
+        "second_highest"
+      ],
+      "rows": [
+        [
+          "60000.00"
+        ]
+      ],
+      "explain": "The salary amounts are 75000, 60000 and 50000. Ravi and Kabir share 60000, which is the second highest amount."
+    }
+  ],
+  "ordered": false,
+  "check": null,
+  "solveMinutes": 10,
+  "reference": {
+    "query": "SELECT (SELECT DISTINCT salary FROM employee WHERE salary IS NOT NULL ORDER BY salary DESC LIMIT 1 OFFSET 1) AS second_highest",
+    "other": "SELECT MAX(salary) AS second_highest FROM employee WHERE salary < (SELECT MAX(salary) FROM employee)",
+    "explanation": "Take the distinct salaries from highest to lowest and skip the first one. Wrapping that in an outer SELECT turns \"no row\" into one row with NULL. The other way: the highest salary below the overall highest is the second highest; MAX over no rows is NULL, and NULL salaries never pass the < test."
+  },
+  "mistakes": [
+    "Using ORDER BY salary DESC LIMIT 1 OFFSET 1 without DISTINCT, which returns the top amount again when two people share it.",
+    "Returning no row at all, instead of one row with NULL, when there is no second highest salary.",
+    "Counting NULL as a salary amount."
+  ],
+  "edgeCases": [
+    "two people share the highest salary",
+    "everyone earns the same",
+    "the table is empty",
+    "NULL salaries",
+    "only one employee"
+  ],
+  "followUp": "How would you return the N-th highest salary instead, and how would DENSE_RANK() help?"
+}

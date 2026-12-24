@@ -1,0 +1,141 @@
+{
+  "v": 1,
+  "id": "small-cache",
+  "kind": "coding",
+  "title": "A small cache that forgets the oldest",
+  "difficulty": "hard",
+  "topics": [
+    "design",
+    "hashing",
+    "linked list"
+  ],
+  "exp": [
+    "3-6",
+    "6+"
+  ],
+  "statement": "A phone app keeps the most recently used items in a small cache so that they can be shown fast. The cache has a fixed capacity: it can hold at most that many keys at one time. You get a list of commands. \"PUT key value\" stores the value for the key; if the key is already in the cache, its value is replaced. \"GET key\" prints the value of the key, or -1 if the key is not in the cache. Both PUT and GET count as using that key. When a PUT brings a new key and the cache is already full, first remove the key that was used longest ago (the least recently used key). Replacing the value of a key that is already there never removes anything. Print the answer of every GET command, one per line, in order.",
+  "inputFormat": "The first line has the capacity and the number of commands q. Each of the next q lines is either \"PUT key value\" or \"GET key\".",
+  "outputFormat": "One line for every GET command with the value, or -1. If there is no GET command, print nothing.",
+  "constraints": [
+    "1 ≤ capacity ≤ 100,000",
+    "1 ≤ q ≤ 200,000",
+    "1 ≤ key ≤ 1,000,000,000",
+    "-2,147,483,648 ≤ value ≤ 2,147,483,647"
+  ],
+  "examples": [
+    {
+      "input": "2 8\nPUT 1 10\nPUT 2 20\nGET 1\nPUT 3 30\nGET 2\nGET 3\nPUT 1 11\nGET 1\n",
+      "output": "10\n-1\n30\n11\n",
+      "explain": "Capacity 2. After PUT 1 and PUT 2, GET 1 prints 10 and makes key 1 the newest. PUT 3 needs room, so key 2 (the oldest) goes out. GET 2 prints -1, GET 3 prints 30. PUT 1 11 replaces the value of key 1 (nothing is removed), so GET 1 prints 11."
+    },
+    {
+      "input": "2 5\nPUT 1 5\nPUT 2 6\nPUT 1 7\nPUT 3 8\nGET 2\n",
+      "output": "-1\n",
+      "explain": "PUT 1 7 only changes the value of key 1 and makes it the newest, so key 2 is now the oldest. PUT 3 removes key 2, and GET 2 prints -1."
+    }
+  ],
+  "starter": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // A cache that keeps at most \"capacity\" keys. When it is full and a new key arrives,\n    // the key that was used longest ago is removed. Both get and put count as a use of that key.\n    static class Cache {\n        Cache(int capacity) {\n            // Write your code here\n        }\n\n        // Return the value of the key, or -1 if it is not in the cache.\n        int get(int key) {\n            // Write your code here\n            return -1;\n        }\n\n        // Store the value for the key. If the cache is full and the key is new,\n        // remove the least recently used key first.\n        void put(int key, int value) {\n            // Write your code here\n        }\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int capacity = Integer.parseInt(st.nextToken());\n        int q = Integer.parseInt(st.nextToken());\n        Cache cache = new Cache(capacity);\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < q; i++) {\n            st = new StringTokenizer(in.readLine());\n            String command = st.nextToken();\n            int key = Integer.parseInt(st.nextToken());\n            if (command.equals(\"PUT\")) {\n                cache.put(key, Integer.parseInt(st.nextToken()));\n            } else {\n                sb.append(cache.get(key)).append('\\n');\n            }\n        }\n        System.out.print(sb);\n    }\n}\n",
+  "tests": [
+    {
+      "id": "s1",
+      "input": "2 8\nPUT 1 10\nPUT 2 20\nGET 1\nPUT 3 30\nGET 2\nGET 3\nPUT 1 11\nGET 1\n",
+      "expected": "10\n-1\n30\n11\n",
+      "hidden": false
+    },
+    {
+      "id": "s2",
+      "input": "2 5\nPUT 1 5\nPUT 2 6\nPUT 1 7\nPUT 3 8\nGET 2\n",
+      "expected": "-1\n",
+      "hidden": false
+    },
+    {
+      "id": "h1",
+      "input": "1 5\nPUT 4 40\nGET 4\nPUT 5 50\nGET 4\nGET 5\n",
+      "expected": "40\n-1\n50\n",
+      "hidden": true
+    },
+    {
+      "id": "h2",
+      "input": "3 3\nGET 1\nGET 2\nGET 3\n",
+      "expected": "-1\n-1\n-1\n",
+      "hidden": true
+    },
+    {
+      "id": "h3",
+      "input": "2 7\nPUT 1 1\nPUT 2 2\nGET 1\nPUT 3 3\nGET 1\nGET 2\nGET 3\n",
+      "expected": "1\n1\n-1\n3\n",
+      "hidden": true
+    },
+    {
+      "id": "h4",
+      "input": "3 8\nPUT 1 1\nPUT 2 2\nPUT 3 3\nPUT 1 9\nPUT 4 4\nGET 2\nGET 1\nGET 3\n",
+      "expected": "-1\n9\n3\n",
+      "hidden": true
+    },
+    {
+      "id": "h5",
+      "input": "2 6\nPUT 7 -5\nPUT 8 0\nGET 7\nGET 8\nPUT 9 2147483647\nGET 9\n",
+      "expected": "-5\n0\n2147483647\n",
+      "hidden": true
+    },
+    {
+      "id": "h6",
+      "input": "3 40\nPUT 4 998\nGET 1\nGET 6\nGET 4\nGET 3\nPUT 3 698\nPUT 5 786\nPUT 2 96\nGET 2\nPUT 6 301\nGET 3\nPUT 4 608\nGET 6\nPUT 5 745\nPUT 2 612\nPUT 6 831\nGET 4\nGET 2\nGET 4\nGET 5\nGET 4\nPUT 4 23\nGET 3\nPUT 1 286\nGET 4\nGET 1\nPUT 1 120\nGET 2\nPUT 3 655\nPUT 3 633\nPUT 1 336\nPUT 1 76\nPUT 1 921\nPUT 4 460\nPUT 3 119\nGET 2\nGET 4\nGET 1\nGET 5\nGET 6\n",
+      "expected": "-1\n-1\n998\n-1\n96\n-1\n301\n-1\n612\n-1\n745\n-1\n-1\n23\n286\n-1\n-1\n460\n921\n-1\n-1\n",
+      "hidden": true
+    },
+    {
+      "id": "h7",
+      "input": "5 80\nPUT 9 503\nPUT 8 453\nPUT 2 970\nPUT 8 666\nGET 7\nGET 4\nPUT 4 195\nPUT 9 467\nGET 5\nGET 9\nPUT 3 489\nGET 7\nPUT 6 958\nPUT 6 14\nPUT 4 385\nPUT 6 582\nGET 5\nPUT 1 420\nPUT 3 623\nGET 9\nPUT 4 969\nGET 3\nGET 6\nPUT 6 288\nPUT 5 460\nPUT 4 708\nGET 3\nPUT 7 931\nPUT 7 278\nPUT 7 723\nGET 2\nGET 8\nGET 6\nGET 5\nPUT 3 464\nPUT 5 124\nPUT 6 222\nPUT 7 883\nPUT 3 661\nPUT 6 407\nPUT 7 629\nGET 7\nPUT 7 999\nPUT 4 379\nPUT 7 266\nGET 8\nPUT 1 197\nGET 2\nGET 6\nPUT 1 19\nGET 8\nPUT 9 562\nPUT 3 331\nGET 3\nGET 1\nPUT 2 649\nGET 8\nGET 5\nGET 2\nPUT 2 171\nPUT 1 396\nGET 1\nPUT 1 54\nGET 6\nGET 1\nGET 7\nGET 3\nPUT 4 851\nPUT 8 453\nPUT 3 226\nPUT 1 607\nPUT 6 847\nGET 9\nPUT 4 92\nGET 5\nPUT 2 515\nGET 6\nPUT 1 503\nPUT 2 549\nGET 3\n",
+      "expected": "-1\n-1\n-1\n467\n-1\n-1\n467\n623\n582\n623\n-1\n-1\n288\n460\n629\n-1\n-1\n407\n-1\n331\n19\n-1\n-1\n649\n396\n407\n54\n-1\n331\n-1\n-1\n847\n226\n",
+      "hidden": true
+    },
+    {
+      "id": "h8",
+      "input": "1 30\nPUT 3 670\nPUT 3 732\nPUT 2 8\nGET 3\nPUT 1 511\nPUT 3 987\nGET 3\nPUT 2 104\nPUT 3 79\nPUT 3 404\nGET 3\nGET 2\nPUT 1 29\nGET 3\nGET 2\nGET 3\nPUT 2 157\nGET 2\nGET 3\nGET 3\nGET 2\nPUT 2 173\nPUT 3 706\nGET 1\nPUT 2 561\nPUT 1 334\nPUT 1 753\nPUT 2 427\nGET 3\nGET 1\n",
+      "expected": "-1\n987\n404\n-1\n-1\n-1\n-1\n157\n-1\n-1\n157\n-1\n-1\n-1\n",
+      "hidden": true
+    }
+  ],
+  "checker": "exact",
+  "scale": {
+    "generator": "public class Gen {\n    // Prints args[0] commands for a cache of capacity args[0] / 10. Keys come from 2 * capacity values,\n    // so there are both hits and removals. Half the commands are PUT. A fixed seed is used.\n    public static void main(String[] args) {\n        int q = Integer.parseInt(args[0]);\n        int capacity = Math.max(1, q / 10);\n        long keys = 2L * capacity;\n        StringBuilder sb = new StringBuilder();\n        sb.append(capacity).append(' ').append(q).append('\\n');\n        long seed = 777;\n        for (int i = 0; i < q; i++) {\n            seed = seed * 6364136223846793005L + 1442695040888963407L;\n            long key = (seed >>> 33) % keys + 1;\n            seed = seed * 6364136223846793005L + 1442695040888963407L;\n            long pick = (seed >>> 33) % 2;\n            if (pick == 0) {\n                sb.append(\"PUT \").append(key).append(' ').append(i).append('\\n');\n            } else {\n                sb.append(\"GET \").append(key).append('\\n');\n            }\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "sizes": [
+      10000,
+      50000,
+      200000
+    ]
+  },
+  "complexity": {
+    "optimal": {
+      "time": "O(1) per command",
+      "space": "O(capacity)"
+    },
+    "brute": {
+      "time": "O(capacity) per command",
+      "space": "O(capacity)"
+    }
+  },
+  "solveMinutes": 45,
+  "reference": {
+    "brute": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // A cache that keeps at most \"capacity\" keys. When it is full and a new key arrives,\n    // the key that was used longest ago is removed. Both get and put count as a use of that key.\n    static class Cache {\n        private final int capacity;\n        // Keys from the oldest used (front) to the newest used (back), and the values in a map.\n        private final ArrayList<Integer> order = new ArrayList<>();\n        private final HashMap<Integer, Integer> values = new HashMap<>();\n\n        Cache(int capacity) {\n            this.capacity = capacity;\n        }\n\n        private void touch(int key) {\n            order.remove(Integer.valueOf(key));\n            order.add(key);\n        }\n\n        int get(int key) {\n            if (!values.containsKey(key)) {\n                return -1;\n            }\n            touch(key);\n            return values.get(key);\n        }\n\n        void put(int key, int value) {\n            if (values.containsKey(key)) {\n                touch(key);\n            } else {\n                if (values.size() == capacity) {\n                    int oldest = order.remove(0);\n                    values.remove(oldest);\n                }\n                order.add(key);\n            }\n            values.put(key, value);\n        }\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int capacity = Integer.parseInt(st.nextToken());\n        int q = Integer.parseInt(st.nextToken());\n        Cache cache = new Cache(capacity);\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < q; i++) {\n            st = new StringTokenizer(in.readLine());\n            String command = st.nextToken();\n            int key = Integer.parseInt(st.nextToken());\n            if (command.equals(\"PUT\")) {\n                cache.put(key, Integer.parseInt(st.nextToken()));\n            } else {\n                sb.append(cache.get(key)).append('\\n');\n            }\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "optimal": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // A cache that keeps at most \"capacity\" keys. When it is full and a new key arrives,\n    // the key that was used longest ago is removed. Both get and put count as a use of that key.\n    static class Cache {\n        // A doubly linked list keeps the keys from the least recently used (just after \"head\")\n        // to the most recently used (just before \"tail\"). A map finds a key's node in O(1).\n        private static class Node {\n            int key;\n            int value;\n            Node prev;\n            Node next;\n        }\n\n        private final int capacity;\n        private final HashMap<Integer, Node> nodes = new HashMap<>();\n        private final Node head = new Node();\n        private final Node tail = new Node();\n\n        Cache(int capacity) {\n            this.capacity = capacity;\n            head.next = tail;\n            tail.prev = head;\n        }\n\n        private void unlink(Node node) {\n            node.prev.next = node.next;\n            node.next.prev = node.prev;\n        }\n\n        private void addAtEnd(Node node) {\n            node.prev = tail.prev;\n            node.next = tail;\n            tail.prev.next = node;\n            tail.prev = node;\n        }\n\n        int get(int key) {\n            Node node = nodes.get(key);\n            if (node == null) {\n                return -1;\n            }\n            unlink(node);\n            addAtEnd(node);\n            return node.value;\n        }\n\n        void put(int key, int value) {\n            Node node = nodes.get(key);\n            if (node != null) {\n                node.value = value;\n                unlink(node);\n                addAtEnd(node);\n                return;\n            }\n            if (nodes.size() == capacity) {\n                Node oldest = head.next;\n                unlink(oldest);\n                nodes.remove(oldest.key);\n            }\n            node = new Node();\n            node.key = key;\n            node.value = value;\n            nodes.put(key, node);\n            addAtEnd(node);\n        }\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int capacity = Integer.parseInt(st.nextToken());\n        int q = Integer.parseInt(st.nextToken());\n        Cache cache = new Cache(capacity);\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < q; i++) {\n            st = new StringTokenizer(in.readLine());\n            String command = st.nextToken();\n            int key = Integer.parseInt(st.nextToken());\n            if (command.equals(\"PUT\")) {\n                cache.put(key, Integer.parseInt(st.nextToken()));\n            } else {\n                sb.append(cache.get(key)).append('\\n');\n            }\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "explanation": "Two things must be fast: finding a key, and finding the key used longest ago. A hash map finds a key in O(1). A doubly linked list keeps the keys in order of use, so the oldest is at one end and the newest at the other. On every use, the key moves to the newest end by unlinking its node and adding it again, which is O(1) because the node is already known from the map. When the cache is full, the node at the oldest end is removed from the list and from the map. The brute way keeps the order in an array list, so moving a key costs O(capacity)."
+  },
+  "mistakes": [
+    "Forgetting that GET also counts as a use and must move the key to the newest end.",
+    "Removing a key when PUT only replaces the value of a key that is already there.",
+    "Removing the oldest key from the list but not from the map (or the other way round).",
+    "Keeping the order in an array or list and removing from the middle, which is O(capacity) per command.",
+    "Not storing the key inside the node, so the key to delete from the map is unknown when the oldest node is removed."
+  ],
+  "edgeCases": [
+    "capacity 1",
+    "GET on a key that was never put",
+    "PUT on an existing key when the cache is full",
+    "GET that saves a key from being removed",
+    "no GET command at all",
+    "negative and very large values"
+  ],
+  "followUp": "How would you make this cache safe to use from many threads at the same time, without one big lock around everything?"
+}

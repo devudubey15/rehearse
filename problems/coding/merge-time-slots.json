@@ -1,0 +1,139 @@
+{
+  "v": 1,
+  "id": "merge-time-slots",
+  "kind": "coding",
+  "title": "Join the booked slots",
+  "difficulty": "medium",
+  "topics": [
+    "intervals",
+    "sorting",
+    "arrays"
+  ],
+  "exp": [
+    "1-3",
+    "3-6"
+  ],
+  "statement": "A community hall keeps n bookings. Each booking is a slot with a start minute and an end minute, and the hall is busy from the start to the end, both minutes included. The bookings are in no particular order. Two slots that share even one minute, or where one ends in the same minute the other starts, must be joined into one bigger slot. Keep joining until no two slots are joined any more. Print the final busy slots.",
+  "inputFormat": "The first line has n. Each of the next n lines has the start and the end of one slot, separated by a space.",
+  "outputFormat": "One line for each final slot, with its start and end, in order of start. No two printed slots share a minute.",
+  "constraints": [
+    "1 ≤ n ≤ 200,000",
+    "0 ≤ start ≤ end ≤ 1,000,000,000"
+  ],
+  "examples": [
+    {
+      "input": "4\n9 12\n1 3\n2 6\n15 18\n",
+      "output": "1 6\n9 12\n15 18\n",
+      "explain": "The slots 1–3 and 2–6 share minutes 2 and 3, so they join into 1–6. The slots 9–12 and 15–18 stay as they are."
+    },
+    {
+      "input": "3\n5 8\n8 10\n12 12\n",
+      "output": "5 10\n12 12\n",
+      "explain": "The slots 5–8 and 8–10 meet at minute 8, so they join into 5–10. The slot 12–12 is one minute and stays alone."
+    }
+  ],
+  "starter": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return the merged slots, in order of start time. Each slot is {start, end}.\n    static int[][] mergeSlots(int[][] slots) {\n        // Write your code here\n        return new int[0][];\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        int[][] slots = new int[n][2];\n        for (int i = 0; i < n; i++) {\n            StringTokenizer st = new StringTokenizer(in.readLine());\n            slots[i][0] = Integer.parseInt(st.nextToken());\n            slots[i][1] = Integer.parseInt(st.nextToken());\n        }\n        StringBuilder sb = new StringBuilder();\n        for (int[] s : mergeSlots(slots)) {\n            sb.append(s[0]).append(' ').append(s[1]).append('\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+  "tests": [
+    {
+      "id": "s1",
+      "input": "4\n9 12\n1 3\n2 6\n15 18\n",
+      "expected": "1 6\n9 12\n15 18\n",
+      "hidden": false
+    },
+    {
+      "id": "s2",
+      "input": "3\n5 8\n8 10\n12 12\n",
+      "expected": "5 10\n12 12\n",
+      "hidden": false
+    },
+    {
+      "id": "h1",
+      "input": "1\n4 4\n",
+      "expected": "4 4\n",
+      "hidden": true
+    },
+    {
+      "id": "h2",
+      "input": "2\n1 2\n3 4\n",
+      "expected": "1 2\n3 4\n",
+      "hidden": true
+    },
+    {
+      "id": "h3",
+      "input": "3\n1 10\n2 3\n4 5\n",
+      "expected": "1 10\n",
+      "hidden": true
+    },
+    {
+      "id": "h4",
+      "input": "4\n20 30\n1 5\n6 8\n4 7\n",
+      "expected": "1 8\n20 30\n",
+      "hidden": true
+    },
+    {
+      "id": "h5",
+      "input": "5\n0 0\n0 0\n0 0\n1 1\n3 3\n",
+      "expected": "0 0\n1 1\n3 3\n",
+      "hidden": true
+    },
+    {
+      "id": "h6",
+      "input": "3\n1000000000 1000000000\n0 999999999\n999999999 1000000000\n",
+      "expected": "0 1000000000\n",
+      "hidden": true
+    },
+    {
+      "id": "h7",
+      "input": "6\n10 20\n30 40\n50 60\n15 35\n55 58\n70 70\n",
+      "expected": "10 40\n50 60\n70 70\n",
+      "hidden": true
+    },
+    {
+      "id": "h8",
+      "input": "5\n5 9\n1 4\n7 8\n10 12\n3 6\n",
+      "expected": "1 9\n10 12\n",
+      "hidden": true
+    }
+  ],
+  "checker": "exact",
+  "scale": {
+    "generator": "public class Gen {\n    // Prints n slots with random starts and lengths of 0 to 20 minutes, so the slots join in small groups.\n    public static void main(String[] args) {\n        int n = Integer.parseInt(args[0]);\n        StringBuilder sb = new StringBuilder();\n        sb.append(n).append('\\n');\n        long seed = 4242;\n        for (int i = 0; i < n; i++) {\n            seed = seed * 6364136223846793005L + 1442695040888963407L;\n            long start = (seed >>> 33) % (40L * n);\n            seed = seed * 6364136223846793005L + 1442695040888963407L;\n            long len = (seed >>> 33) % 21;\n            sb.append(start).append(' ').append(start + len).append('\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "sizes": [
+      2000,
+      20000,
+      200000
+    ]
+  },
+  "complexity": {
+    "optimal": {
+      "time": "O(n log n)",
+      "space": "O(n)"
+    },
+    "brute": {
+      "time": "O(n³)",
+      "space": "O(n)"
+    }
+  },
+  "solveMinutes": 30,
+  "reference": {
+    "brute": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return the merged slots, in order of start time. Each slot is {start, end}.\n    static int[][] mergeSlots(int[][] slots) {\n        // Keep joining any two slots that touch, until no pair is left to join.\n        List<int[]> list = new ArrayList<>();\n        for (int[] s : slots) {\n            list.add(new int[] {s[0], s[1]});\n        }\n        boolean changed = true;\n        while (changed) {\n            changed = false;\n            for (int i = 0; i < list.size(); i++) {\n                for (int j = list.size() - 1; j > i; j--) {\n                    int[] a = list.get(i);\n                    int[] b = list.get(j);\n                    if (a[0] <= b[1] && b[0] <= a[1]) {\n                        a[0] = Math.min(a[0], b[0]);\n                        a[1] = Math.max(a[1], b[1]);\n                        list.remove(j);\n                        changed = true;\n                    }\n                }\n            }\n        }\n        list.sort((x, y) -> Integer.compare(x[0], y[0]));\n        return list.toArray(new int[0][]);\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        int[][] slots = new int[n][2];\n        for (int i = 0; i < n; i++) {\n            StringTokenizer st = new StringTokenizer(in.readLine());\n            slots[i][0] = Integer.parseInt(st.nextToken());\n            slots[i][1] = Integer.parseInt(st.nextToken());\n        }\n        StringBuilder sb = new StringBuilder();\n        for (int[] s : mergeSlots(slots)) {\n            sb.append(s[0]).append(' ').append(s[1]).append('\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "optimal": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return the merged slots, in order of start time. Each slot is {start, end}.\n    static int[][] mergeSlots(int[][] slots) {\n        // Sort by start. Then one walk is enough: a slot either touches the last merged slot or starts a new one.\n        int[][] sorted = slots.clone();\n        Arrays.sort(sorted, (x, y) -> Integer.compare(x[0], y[0]));\n        List<int[]> merged = new ArrayList<>();\n        for (int[] s : sorted) {\n            if (!merged.isEmpty() && s[0] <= merged.get(merged.size() - 1)[1]) {\n                int[] last = merged.get(merged.size() - 1);\n                last[1] = Math.max(last[1], s[1]);\n            } else {\n                merged.add(new int[] {s[0], s[1]});\n            }\n        }\n        return merged.toArray(new int[0][]);\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        int[][] slots = new int[n][2];\n        for (int i = 0; i < n; i++) {\n            StringTokenizer st = new StringTokenizer(in.readLine());\n            slots[i][0] = Integer.parseInt(st.nextToken());\n            slots[i][1] = Integer.parseInt(st.nextToken());\n        }\n        StringBuilder sb = new StringBuilder();\n        for (int[] s : mergeSlots(slots)) {\n            sb.append(s[0]).append(' ').append(s[1]).append('\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "explanation": "Brute force joins any two touching slots and repeats until nothing changes. Each round is O(n²) and there can be up to n rounds, so it is O(n³) in the worst case. The better way sorts the slots by start time first. After sorting, a slot can only touch the last slot already merged, so one walk is enough: if the start is not after the last end, stretch the last end to the larger end; otherwise begin a new slot. This is O(n log n) for the sort and O(n) for the walk."
+  },
+  "mistakes": [
+    "Not sorting first, so a late slot that bridges two earlier ones is missed.",
+    "Using s[0] < last end, which fails to join slots that only touch at one minute.",
+    "Setting the last end to the new end instead of the larger of the two, which breaks when a long slot contains a short one.",
+    "Changing the input array rows while joining and then reusing them.",
+    "Printing the slots in input order instead of start order."
+  ],
+  "edgeCases": [
+    "n = 1",
+    "slots that touch at one minute",
+    "a long slot that contains many short ones",
+    "one-minute slots with start = end",
+    "identical slots",
+    "values near 1,000,000,000"
+  ],
+  "followUp": "The bookings now arrive one at a time and you must answer \"is this minute busy?\" after each one. What data structure would you keep?"
+}

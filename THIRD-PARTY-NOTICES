@@ -1,0 +1,168 @@
+Rehearse: third-party notices
+=============================
+
+Rehearse itself is under the MIT license (see LICENSE). The Java backend's
+jar (backend/target/rehearse.jar) bundles the libraries listed below. The
+project does not copy their source code; Maven downloads them when the jar is
+built.
+
+Inside the jar:
+- META-INF/LICENSE        the license files of all bundled libraries, one after
+                          another (Apache License 2.0, plus the extra terms
+                          that Apache PDFBox and Apache FontBox carry)
+- META-INF/LICENSE.txt    Apache Commons Logging's license (Apache 2.0)
+- META-INF/NOTICE         the libraries' NOTICE files, merged
+- META-INF/FastDoubleParser-LICENSE, META-INF/FastDoubleParser-NOTICE,
+  META-INF/thirdparty-LICENSE
+                          FastDoubleParser, bundled inside jackson-core
+- META-INF/rehearse/      this file and Rehearse's own LICENSE
+
+
+Libraries
+---------
+
+| Library                                            | Version | License            | Used for                   |
+|----------------------------------------------------|---------|--------------------|----------------------------|
+| Jackson (jackson-databind, -core, -annotations)    | 2.18.2  | Apache 2.0         | reading and writing JSON   |
+| Apache PDFBox (pdfbox, pdfbox-io, fontbox)         | 3.0.8   | Apache 2.0, extras | reading PDF notes          |
+| Apache Commons Logging                             | 1.4.0   | Apache 2.0         | logging used by PDFBox     |
+| H2 Database Engine (com.h2database:h2)             | 2.4.240 | MPL 2.0 or EPL 1.0 | running SQL practice queries in the sandbox |
+
+Apache License 2.0: https://www.apache.org/licenses/LICENSE-2.0
+
+In the page:
+- Hanken Grotesk font (SIL Open Font License 1.1), the variable weight files
+  for Latin and Latin Extended, self-hosted in frontend-next/fonts/ (the new
+  page; frontend/ after the switch). See "Hanken Grotesk" below.
+
+
+Hanken Grotesk
+--------------
+
+Copyright 2021 The Hanken Grotesk Project Authors
+(https://github.com/marcologous/hanken-grotesk).
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+The full license is in fonts/OFL.txt next to the font files, and at
+https://openfontlicense.org. The font files are bundled unchanged (as built
+by the @fontsource-variable/hanken-grotesk package); the page may embed them
+as data: URLs. The font is not sold on its own.
+
+
+H2 Database Engine
+------------------
+
+Copyright (c) 2004-2025 H2 Group. Multiple-Licensed under the MPL 2.0
+(https://www.mozilla.org/MPL/2.0/) or the EPL 1.0
+(https://www.eclipse.org/legal/epl-v10.html). Rehearse uses it under the
+MPL 2.0.
+
+The H2 classes are bundled in the jar unchanged (Maven downloads the h2 jar
+from Maven Central when the jar is built). The H2 jar carries no license file
+of its own, so this section is its notice. Its source code is at
+https://github.com/h2database/h2database (tag version-2.4.240) and
+https://h2database.com/ (license page: https://h2database.com/html/license.html).
+Rehearse only runs it inside the sandbox, as an
+in-memory database for practice queries; the app's own data never lives in it.
+
+
+Components with their own terms inside Apache PDFBox and FontBox
+----------------------------------------------------------------
+
+PDFBox's and FontBox's LICENSE files list parts with separate copyright and
+license terms. Their full texts are in META-INF/LICENSE inside the jar and in
+the PDFBox project (https://pdfbox.apache.org/).
+
+- Original PDFBox project: Copyright (c) 2002-2007, www.pdfbox.org. BSD 3-Clause.
+- Original FontBox project: Copyright (c) 2006-2007, www.fontbox.org. BSD 3-Clause.
+- Adobe Font Metrics (AFM) for the PDF Core 14 fonts: Adobe's AFM terms.
+- CMaps for PDF fonts: Copyright 1990-2009 Adobe Systems Incorporated. BSD-style.
+- Adobe Glyph List: Copyright (c) 1997, 1998, 2002, 2007 Adobe Systems
+  Incorporated. Permissive Adobe terms.
+- Liberation Fonts: Copyright (c) 2010 Google Corporation, (c) 2012 Red Hat, Inc.
+  SIL Open Font License 1.1.
+- TwelveMonkeys ImageIO (parts): Copyright (c) 2008-2016, Harald Kuhr. BSD 3-Clause.
+- Lohit-Bengali, Lohit-Devanagari, Lohit-Gujarati fonts: Copyright 2011-15 Lohit
+  Fonts Project contributors. SIL Open Font License 1.1.
+- Font Awesome (shapes): CC BY 4.0.
+- CMYK ICC profile (CGATS001Compat-v2-micro.icc), by Clinton Ingram: CC0 1.0.
+- Noto Sans Devanagari font: Copyright 2022 The Noto Project Authors. SIL Open
+  Font License 1.1.
+
+
+NOTICE files of the bundled libraries
+-------------------------------------
+
+Apache PDFBox
+Copyright 2002-2026 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (http://www.apache.org/).
+Based on source code contributed to the original PDFBox project.
+Copyright (c) 2002-2007, www.pdfbox.org
+
+Includes the Adobe Glyph List
+Copyright 1997, 1998, 2002, 2007, 2010 Adobe Systems Incorporated.
+
+Includes the Zapf Dingbats Glyph List
+Copyright 2002, 2010 Adobe Systems Incorporated.
+
+Includes the Bidi Mirroring Glyph Property (BidiMirroring-8.0.0.txt)
+Copyright 1991-2015 Unicode, Inc.
+
+Includes parts of TwelveMonkeys ImageIO
+Copyright 2008-2016 Harald Kuhr
+
+Includes the CMYK ICC-profile (CGATS001Compat-v2-micro.icc)
+https://github.com/saucecontrol/Compact-ICC-Profiles
+Released to the public domain under the Creative Commons CC0 license by Clinton Ingram, saucecontrol
+
+- - -
+
+Apache FontBox
+Copyright 2008-2026 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (http://www.apache.org/).
+Based on source code contributed to the original FontBox project.
+Copyright (c) 2006-2007, www.fontbox.org
+
+Includes the Script Property (Scripts-10.0.0.txt)
+Copyright 2017 Unicode, Inc.
+
+- - -
+
+Apache PDFBox io
+Copyright 2002-2026 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (http://www.apache.org/).
+
+- - -
+
+Apache Commons Logging
+Copyright 2001-2026 The Apache Software Foundation
+
+This product includes software developed at
+The Apache Software Foundation (https://www.apache.org/).
+
+- - -
+
+Jackson JSON processor (jackson-databind, jackson-core, jackson-annotations)
+
+Jackson is a high-performance, Free/Open Source JSON processing library.
+It was originally written by Tatu Saloranta (tatu.saloranta@iki.fi), and has
+been in development since 2007.
+It is currently developed by a community of developers.
+
+Copyright 2007-, Tatu Saloranta (tatu.saloranta@iki.fi)
+
+Jackson 2.x core and extension components are licensed under Apache License 2.0.
+
+jackson-core bundles a shaded copy of FastDoubleParser
+<https://github.com/wrandelshofer/FastDoubleParser>, available under an MIT
+license: Copyright © 2023 Werner Randelshofer, Switzerland. MIT License.
+FastDoubleParser includes code derived from fast_double_parser (Copyright (c)
+2022 Daniel Lemire, BSL-1.0), fast_float (Copyright (c) 2021 The fast_float
+authors, MIT) and bigint (Copyright 2020 Tim Buktu, BSD 2-Clause); see
+META-INF/FastDoubleParser-NOTICE and META-INF/thirdparty-LICENSE in the jar.

@@ -1,0 +1,43 @@
+/* The top bar: app name, AI left today chip, tabs, theme button, Settings gear (APP-06). */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;padding:10px var(--page-pad);border-bottom:1px solid var(--line);background:var(--surface)}
+.brandrow{display:flex;align-items:center;gap:16px;flex-wrap:wrap;min-width:0}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:var(--fs-19);color:var(--ink);text-decoration:none}
+.brand:hover{color:var(--ink)}
+.brand svg{flex:none}
+.mainnav{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+
+/* AI left today: a ring with the number of interviews left, then "of 5 interviews left today" (AI-32) */
+.aichip{position:relative;margin:0;border:0}
+.aichip>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;position:relative;min-height:var(--hit);padding:0 14px 0 6px;border-radius:var(--r-pill);
+  font-size:var(--fs-14);font-weight:500;color:var(--text-2);white-space:nowrap;background:var(--surface);font-variant-numeric:tabular-nums}
+.aichip>summary::-webkit-details-marker{display:none}
+.aichip>summary{border:1.5px solid var(--edge)}
+.aichip>summary:hover,.aichip[open]>summary{background:var(--fill-hover)}
+.ac-ring{flex:none;display:block}.ac-track{stroke:var(--track)}.ac-fill{stroke:var(--ink)}
+.ac-ring text{font:700 13px var(--font);fill:var(--ink)}
+.ac-pop{width:360px}
+.ac-row{display:flex;flex-direction:column;gap:6px;font-size:var(--fs-15)}
+.ac-sub{font-size:var(--fs-13);color:var(--text-3)}
+
+/* Theme button (moon/sun) and the Settings gear, each with a tooltip */
+.themebtn,.gear{position:relative;flex:none;width:var(--hit);height:var(--hit);border-radius:var(--r-pill);border:0;background:transparent;padding:0;
+  display:inline-flex;align-items:center;justify-content:center;color:var(--ink);cursor:pointer;text-decoration:none}
+.themebtn:hover,.gear:hover{background:var(--fill-hover);color:var(--ink)}
+.gear.on,.gear.on:hover{background:var(--ink);color:var(--surface)}
+.themebtn svg{position:absolute;transition:transform .35s var(--ease),opacity .25s}
+.themebtn .th-sun{opacity:0;transform:rotate(-90deg) scale(.6)}
+:root.th-dark .themebtn .th-moon{opacity:0;transform:rotate(90deg) scale(.6)}
+:root.th-dark .themebtn .th-sun{opacity:1;transform:none}
+
+@media (max-width:1100px){.aichip .ac-long{display:none}}
+
+/* "Not saved" stays in the top bar until a failed save goes through (REL-09) */
+.savepill{display:inline-flex;align-items:center;gap:6px;background:var(--fill-soft);border:1px solid var(--line);border-radius:var(--r-pill);padding:6px 14px;font-size:var(--fs-14);font-weight:600;color:var(--ink);white-space:nowrap}
+.savepill .dot{width:10px;height:10px;border-radius:var(--r-pill);background:var(--bad);flex:none}
+
+/* Another window is the writer (REL-08): this window covers itself until "Use this window" */
+.elsewhere{position:fixed;inset:0;z-index:80;background:var(--surface);display:flex;align-items:center;justify-content:center;padding:32px;overflow-y:auto}
+.elsewhere-box{max-width:560px;display:flex;flex-direction:column;align-items:flex-start;gap:18px}
+.elsewhere-box h1{font-size:var(--fs-34)}
+.elsewhere-box p{margin:0;font-size:var(--fs-17)}
+.elsewhere-box svg{width:48px;height:48px}

@@ -1,0 +1,25 @@
+/* The System design round (board SystemDesign): the design notes box in place of the editor. */
+.iv-sd .cd-toolr,.iv-sd .cd-gut,.iv-sd .cd-res{display:none}
+.sd-hint,.sd-foot{display:none;font-size:var(--fs-13);color:var(--text-3)}
+.iv-sd .sd-hint{display:inline}
+.iv-sd .sd-foot{display:block;border-top:1px solid var(--line);padding:12px 24px 16px}
+.iv-sd .cd-ta{padding-left:24px}
+.iv-sd .cd-tool [data-r=cd-file]{font-family:var(--font);font-size:var(--fs-15);font-weight:700;color:var(--ink)}
+.sd-kind{margin:0;font-size:var(--fs-14);line-height:1.5;color:var(--text-2);background:var(--fill-well);border-radius:var(--r-12);padding:10px 14px}
+.sd-steps{display:flex;flex-direction:column;gap:6px}
+.round{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-15)}
+.round li{display:flex;align-items:center;gap:10px;min-height:36px}
+.round .n{width:24px;height:24px;border-radius:var(--r-pill);border:1.5px solid var(--ink);display:inline-flex;align-items:center;justify-content:center;font-size:var(--fs-12);font-weight:700;flex:none;box-sizing:border-box}
+.round li.done .n{background:var(--ink);color:var(--surface)}
+.round li.now{font-weight:700}
+.round li.now .n{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.round li.later{color:var(--text-3)}
+.round li.later .n{border-color:var(--text-4)}
+/* a design round and a hands-on task need room for the problem: a slimmer interviewer picture and tighter text */
+.iv-sd .iv-art,.iv-hands .iv-art{height:56px;min-height:0;max-height:56px}
+.iv-sd .cd-stmt p,.iv-hands .cd-stmt p{font-size:var(--fs-14);line-height:1.5;margin-bottom:8px}
+.iv-sd .cd-title,.iv-hands .cd-title{font-size:var(--fs-22)}
+.iv-sd .round{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.iv-sd .round li{min-height:28px;gap:6px}
+.iv-sd .round li:not(.now) .lb{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}   /* only the step you are in shows its name */
+.iv-sd .sd-kind{font-size:var(--fs-13);padding:8px 12px}

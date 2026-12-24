@@ -1,0 +1,137 @@
+{
+  "v": 1,
+  "id": "missing-roll-number",
+  "kind": "coding",
+  "title": "The roll number nobody handed in",
+  "difficulty": "easy",
+  "topics": [
+    "arrays",
+    "math",
+    "bit manipulation"
+  ],
+  "exp": [
+    "fresher",
+    "1-3"
+  ],
+  "statement": "A class has n + 1 students with roll numbers 0, 1, 2, …, n. Every student has to hand in a slip with the roll number on it, but one student forgot. You get the n slips in any order. Find the roll number that is missing. Every roll number appears at most once.",
+  "inputFormat": "The first line has n. The second line has the n roll numbers on the slips, separated by spaces, in any order.",
+  "outputFormat": "One line with the missing roll number.",
+  "constraints": [
+    "1 ≤ n ≤ 200,000",
+    "The slips are n different numbers from 0 to n."
+  ],
+  "examples": [
+    {
+      "input": "5\n3 0 4 1 5\n",
+      "output": "2\n",
+      "explain": "The roll numbers should be 0 to 5. The slip with 2 is not there, so 2 is missing."
+    },
+    {
+      "input": "3\n0 2 1\n",
+      "output": "3\n",
+      "explain": "The roll numbers should be 0 to 3. The number 3 is not there. The missing one can be the biggest number too."
+    }
+  ],
+  "starter": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // The array has n different numbers from 0..n. Return the one number that is missing.\n    static int findMissing(int[] a) {\n        // Write your code here\n        return 0;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        int[] a = new int[n];\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            a[i] = Integer.parseInt(st.nextToken());\n        }\n        System.out.println(findMissing(a));\n    }\n}\n",
+  "tests": [
+    {
+      "id": "s1",
+      "input": "5\n3 0 4 1 5\n",
+      "expected": "2\n",
+      "hidden": false
+    },
+    {
+      "id": "s2",
+      "input": "3\n0 2 1\n",
+      "expected": "3\n",
+      "hidden": false
+    },
+    {
+      "id": "h1",
+      "input": "1\n0\n",
+      "expected": "1\n",
+      "hidden": true
+    },
+    {
+      "id": "h2",
+      "input": "1\n1\n",
+      "expected": "0\n",
+      "hidden": true
+    },
+    {
+      "id": "h3",
+      "input": "8\n8 7 1 2 6 5 4 3\n",
+      "expected": "0\n",
+      "hidden": true
+    },
+    {
+      "id": "h4",
+      "input": "8\n0 4 1 7 5 6 3 2\n",
+      "expected": "8\n",
+      "hidden": true
+    },
+    {
+      "id": "h5",
+      "input": "50\n20 13 10 15 2 42 24 31 34 47 21 35 18 36 27 22 11 9 39 32 17 48 7 12 38 26 50 6 8 43 30 28 37 0 3 19 5 25 4 16 40 1 46 49 14 33 29 41 44 45\n",
+      "expected": "23\n",
+      "hidden": true
+    },
+    {
+      "id": "h6",
+      "input": "300\n79 177 111 99 288 49 284 29 39 188 219 101 256 89 272 216 157 236 202 140 264 105 269 12 131 54 189 183 289 104 285 212 253 229 223 274 200 71 252 124 221 231 169 2 167 148 108 136 195 4 243 240 142 34 201 80 21 118 26 242 58 156 66 215 185 179 123 143 149 199 225 48 214 158 165 207 295 60 228 182 281 172 52 194 217 75 46 135 90 270 138 151 109 72 11 251 51 163 103 67 16 25 13 112 126 293 57 259 161 107 250 248 278 224 120 296 7 241 196 290 268 294 28 153 271 130 247 186 96 76 24 17 257 226 266 91 73 155 56 254 173 218 35 210 211 61 282 132 106 22 40 181 260 133 275 280 190 279 292 115 198 55 87 166 209 139 129 85 119 262 93 41 92 30 116 237 244 45 174 220 8 15 150 1 114 203 82 227 178 95 168 127 184 213 31 245 159 175 20 204 128 230 255 100 38 261 258 84 63 286 171 65 263 208 197 164 94 233 121 86 187 74 14 88 78 64 122 234 3 144 146 192 191 235 33 32 5 62 97 283 23 18 50 249 246 68 110 37 9 0 300 180 6 83 154 145 117 44 36 176 102 238 160 291 239 222 19 125 134 297 287 10 53 273 27 98 141 69 277 206 276 47 81 70 59 147 77 193 113 152 42 298 137 205 267 232 170 43 162 265\n",
+      "expected": "299\n",
+      "hidden": true
+    },
+    {
+      "id": "h7",
+      "input": "1000\n323 713 414 829 5 534 246 580 598 702 76 289 122 530 164 36 203 506 778 879 650 201 788 744 661 928 28 115 199 578 584 140 548 55 321 281 733 213 977 925 842 524 422 706 316 31 77 40 936 920 689 9 984 278 435 301 688 489 356 16 981 748 705 564 927 885 457 995 484 426 815 709 190 318 745 194 843 100 72 994 154 492 910 155 742 557 342 784 448 257 727 118 325 209 976 381 474 752 107 286 665 82 620 192 493 894 240 89 270 787 290 94 483 157 690 288 373 715 915 222 120 6 276 612 498 143 335 220 896 946 231 917 230 664 668 591 624 756 432 878 934 225 831 382 333 52 525 249 413 343 25 85 265 135 771 138 529 933 366 4 466 646 522 731 219 926 627 459 895 918 235 299 921 721 798 562 216 159 445 961 50 755 141 56 103 170 173 371 485 312 783 802 314 643 832 284 68 988 310 189 481 969 62 473 394 951 251 147 565 160 21 210 482 818 472 593 547 242 648 330 860 113 99 634 80 226 758 911 90 680 477 427 401 883 206 455 638 539 589 208 659 947 857 228 636 390 834 123 651 496 375 761 148 223 175 533 717 720 254 150 229 877 685 355 245 725 757 470 814 528 948 188 853 820 735 134 791 65 852 458 931 238 781 54 521 494 955 556 417 563 754 768 7 383 304 545 935 626 363 337 144 389 876 520 804 168 561 486 0 237 652 198 33 987 274 418 502 255 425 855 673 176 682 606 500 998 550 256 993 695 362 232 273 311 816 629 207 891 236 217 397 884 14 645 73 392 730 696 764 185 712 162 415 71 247 586 88 309 501 434 779 215 283 850 794 864 471 623 858 416 703 873 838 811 252 146 899 540 847 41 57 467 913 436 244 171 863 922 882 701 983 350 463 61 388 826 979 334 152 867 497 965 514 686 640 822 298 158 174 11 357 579 940 769 679 825 707 537 806 37 308 263 172 888 359 454 575 553 944 183 738 846 789 734 111 464 840 221 378 797 989 46 943 866 585 78 69 409 590 893 468 581 726 129 718 729 597 570 812 982 132 647 32 234 328 412 904 319 405 875 902 369 347 119 212 785 872 510 479 912 523 268 827 258 332 79 582 901 536 603 587 666 739 92 821 799 361 657 724 978 600 351 469 339 588 678 110 655 58 544 654 137 127 429 511 746 377 346 179 285 395 773 601 315 693 250 759 542 465 327 428 949 833 541 551 112 453 279 886 167 196 594 516 848 243 619 796 532 12 241 694 945 503 87 684 292 954 267 253 868 772 722 447 42 631 610 766 180 420 609 95 782 161 649 874 996 269 272 440 535 507 632 324 345 300 18 367 861 835 740 13 60 419 975 549 340 106 625 672 293 145 403 667 630 607 974 914 776 376 211 546 905 218 704 708 939 193 714 126 277 291 555 22 531 700 558 710 248 930 305 182 923 793 628 890 306 442 39 349 956 924 973 125 786 743 35 824 992 204 770 960 728 393 517 583 142 741 282 637 774 114 30 391 374 566 765 96 84 130 260 410 775 34 683 365 687 128 177 91 803 807 750 259 897 819 543 671 653 398 592 760 302 828 49 53 574 261 437 837 131 354 495 450 991 408 972 329 527 29 997 280 178 691 790 801 195 266 476 433 681 421 780 617 205 762 568 317 622 964 753 44 845 430 577 70 443 674 151 364 487 379 233 478 957 900 296 881 621 344 937 108 439 602 307 962 509 271 74 313 353 449 200 809 101 862 431 224 823 675 153 677 303 990 93 732 163 139 985 870 2 186 767 608 763 191 916 526 444 817 519 810 456 849 400 452 387 615 616 932 573 331 98 572 903 669 117 805 380 202 952 980 460 45 854 441 297 929 438 490 552 1 48 104 1000 508 641 264 909 214 670 499 15 109 633 97 871 59 133 856 27 663 462 898 461 716 287 747 360 942 149 136 889 560 124 639 554 404 851 599 83 326 63 320 698 859 385 841 751 407 358 836 181 906 411 614 81 336 386 880 576 604 986 869 777 505 10 970 559 938 958 908 105 792 971 839 830 967 396 322 423 75 446 86 66 165 64 504 406 919 116 613 352 642 865 596 43 184 338 102 569 23 26 475 451 736 595 844 38 538 963 959 20 262 941 644 966 658 341 676 275 711 999 813 800 491 699 656 635 953 480 197 660 239 187 567 723 571 227 368 121 611 399 749 24 17 737 892 887 67 719 169 605 808 907 513 488 8 294 795 515 518 295 618 950 662 697 968 3 384 424 692 372 19 51 47 370 348 402 166 156\n",
+      "expected": "512\n",
+      "hidden": true
+    },
+    {
+      "id": "h8",
+      "input": "200\n138 39 1 160 181 167 74 198 180 26 16 163 60 103 184 142 197 154 62 114 144 86 89 190 78 182 15 174 61 124 158 29 57 189 76 8 148 135 66 195 173 2 77 192 79 122 80 40 183 56 125 95 48 53 87 55 194 199 12 6 96 153 90 111 186 116 93 99 185 107 7 155 118 49 98 19 85 129 11 28 115 68 178 84 94 188 193 65 200 70 169 97 105 4 22 59 102 73 157 33 14 151 162 43 58 32 20 21 131 83 38 37 150 126 179 45 44 35 177 176 54 108 145 67 141 170 187 41 112 166 191 127 47 161 64 3 120 133 123 152 24 106 164 146 143 18 137 31 63 36 128 165 100 75 82 101 196 147 46 130 92 42 159 175 52 91 30 23 172 13 0 81 109 5 149 104 69 119 136 9 140 132 17 113 139 156 10 27 110 168 134 34 50 25 71 88 51 171 121 72\n",
+      "expected": "117\n",
+      "hidden": true
+    }
+  ],
+  "checker": "tokens",
+  "scale": {
+    "generator": "public class Gen {\n    // Prints the numbers 0..n in a mixed order, with one number left out.\n    public static void main(String[] args) {\n        int n = Integer.parseInt(args[0]);\n        int[] a = new int[n + 1];\n        for (int i = 0; i <= n; i++) {\n            a[i] = i;\n        }\n        long seed = 12345;\n        for (int i = n; i > 0; i--) {\n            seed = seed * 6364136223846793005L + 1442695040888963407L;\n            int j = (int) ((seed >>> 33) % (i + 1));\n            int t = a[i];\n            a[i] = a[j];\n            a[j] = t;\n        }\n        // The number in the last place of the shuffled array is the one left out.\n        StringBuilder sb = new StringBuilder();\n        sb.append(n).append('\\n');\n        for (int i = 0; i < n; i++) {\n            sb.append(a[i]).append(i + 1 < n ? ' ' : '\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "sizes": [
+      10000,
+      100000,
+      200000
+    ]
+  },
+  "complexity": {
+    "optimal": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "brute": {
+      "time": "O(n²)",
+      "space": "O(1)"
+    }
+  },
+  "solveMinutes": 15,
+  "reference": {
+    "brute": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // The array has n different numbers from 0..n. Return the one number that is missing.\n    static int findMissing(int[] a) {\n        // For each roll number 0..n, look through all the slips to see if it is there.\n        int n = a.length;\n        for (int want = 0; want <= n; want++) {\n            boolean found = false;\n            for (int i = 0; i < n; i++) {\n                if (a[i] == want) {\n                    found = true;\n                    break;\n                }\n            }\n            if (!found) {\n                return want;\n            }\n        }\n        return -1;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        int[] a = new int[n];\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            a[i] = Integer.parseInt(st.nextToken());\n        }\n        System.out.println(findMissing(a));\n    }\n}\n",
+    "optimal": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // The array has n different numbers from 0..n. Return the one number that is missing.\n    static int findMissing(int[] a) {\n        // The sum of 0..n is known. The missing number is that sum minus the sum of the slips.\n        long n = a.length;\n        long expected = n * (n + 1) / 2;\n        long actual = 0;\n        for (int x : a) {\n            actual += x;\n        }\n        return (int) (expected - actual);\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        int[] a = new int[n];\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            a[i] = Integer.parseInt(st.nextToken());\n        }\n        System.out.println(findMissing(a));\n    }\n}\n",
+    "explanation": "Brute force checks each roll number from 0 to n against all the slips, which is O(n²). The better way uses a known fact: the numbers 0 to n add up to n × (n + 1) / 2. Add up the slips and subtract from that total, and what is left is the missing number. One pass, O(n) time and O(1) space. Another way with the same cost is to XOR all the numbers 0..n with all the slips: pairs cancel and the missing number stays."
+  },
+  "mistakes": [
+    "Looking for the missing number with a nested loop, which is too slow for 200,000 slips.",
+    "Computing the total n × (n + 1) / 2 in int, which overflows when n is large.",
+    "Using the formula for 1..n instead of 0..n, so the answer is off by one.",
+    "Sorting the slips just to find the gap, which costs O(n log n) when O(n) is possible."
+  ],
+  "edgeCases": [
+    "n = 1 and the slip is 0 (the answer is 1)",
+    "n = 1 and the slip is 1 (the answer is 0)",
+    "the missing number is 0",
+    "the missing number is n",
+    "slips in a mixed order"
+  ],
+  "followUp": "What if two roll numbers were missing? How would you find both?"
+}

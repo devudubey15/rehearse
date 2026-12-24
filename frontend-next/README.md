@@ -1,0 +1,319 @@
+# frontend-next: the Rehearse page
+
+The Rehearse page, built from the design canvas and using the API in `docs/api/`. The installed launcher serves this page. The server serves one `index.html` (plus `icon.svg` and `/fonts/*.woff2`), so the sources live in `src/` and `build.mjs` joins them.
+
+## Build and test
+
+```sh
+node frontend-next/build.mjs                    # src/ → index.html (fonts inlined, see "Fonts")
+node frontend-next/build.mjs --check            # fail if index.html is out of date
+node --test frontend-next/tests/*.test.mjs      # (node 22 does not take a folder here)
+```
+
+Run the page on the jar with the night test server: `~/rehearse-front-night/serve.sh start [--fresh]` → `http://127.0.0.1:42017/` (scratch data, `--frontend-dir` this folder); `serve.sh stop`. Never point a test at the user's real data.
+
+Always rebuild after changing `src/`, and commit nothing by hand into `index.html`: `tests/build.test.mjs` fails when it is out of date.
+
+## Files
+
+```
+build.mjs          joins src/ into index.html; fails on any http(s):// load (PRIV-06)
+index.html         built output, do not edit
+icon.svg           standalone app icon
+fonts/             Hanken Grotesk variable woff2 (latin, latin-ext) + OFL.txt
+src/head.html      <head> content: meta, title, the early theme script (no flash of the wrong theme)
+src/body.html      the frame: #page (.th-page) > #top (top bar) + #view (screens); #toasts; #windows
+src/css/           joined in name order, then css/screens/*.css
+  00-tokens.css    colour tokens, light (:root) and dark (:root.th-dark), type, space, radius, shadow
+  01-fonts.css     @font-face for /fonts/*.woff2
+  10-base.css      page, type, links, focus, .wrap (the 1240px content column), .kicker, .lead
+  20-components.css  .btn (.ghost .text .sm .big .accent .danger), .icon, .tab, .opt, .card, .tile/.tl, .chip,
+                   .field/.sel/.lbl/.help, .sw switch, .bar, .st ticks, .ring spinner, .sk skeleton, .banner,
+                   .tip, .dd/.pop dropdown (every <select class="sel"> starts with
+                   <button class="sel-btn"><selectedcontent></selectedcontent><span class="chev">▾</span></button>,
+                   so its closed box and open list look like .dd/.pop), windows (.win-layer .win .win-head .win-body .win-foot), toasts, .empty
+  30-shell.css     top bar, AI left today chip, theme button, gear
+  40-motion.css    keyframes and motion rules (APP-16); all off under prefers-reduced-motion
+  screens/*.css    one file per screen (settings.css: the Settings frame)
+src/js/core/*.js   pure logic, no DOM → <script id="core">, window.RehearseCore (module.exports in node)
+  00-html.js       html`` (escapes every value), raw(), escapeHtml(), cls()
+  10-route.js      parseHash(), matchRoute(), href()
+  20-api.js        createApi() (the client's logic, fetch injected), ApiError, needsWriter()
+  30-text.js       str/arr/num/clip/words, estimateTokens, countFillers/countHedges, parseJSONLoose, cleanSay
+  40-notes.js      chunkText/chunkPages (sections, done once without AI), looksScanned, buildOcrPrompt, noteKind/textSections/pdfSections/
+                   parseOcrPages/looksLikeResume/noteBody (a file → the POST /api/notes body),
+                   outlineFor (titles only for the plan, NOTE-17), excerptFor (one topic's text), untilDoneEstimate
+  50-plan.js       settings (DEFAULT_SETTINGS, normalizeSettings, resolveStyle), topicCount/maxFollow/…,
+                   buildPlanPrompt, normalizePlan, buildTopicPrompt/normalizeTopicFill/fillTopic (questions at topic start)
+  60-turn.js       MOVES, newState, directive (allowed moves), applyMove, pickMove, addDiary, promptBudget,
+                   buildTurnPrompt (fits the model, says what it dropped), parseTurn/liveSay, normalizeJudgement, applyTurnReply
+  70-score.js      fixed lists (HABITS, COMPETENCIES, RED_FLAGS, ENGLISH_PATTERNS), answerStats, scorecardPieces/pieceTurns,
+                   buildPiecePrompt/normalizePiece, buildFinalPrompt/normalizeFinal, countHabits/countPatterns/mergeCorrections,
+                   sinceLast, pickRevision, coverageOf, assembleScorecard (→ the POST /api/scorecards body), scorecardMarkdown
+  72-report.js     around the scorecard pieces: hasAnswers, reportPieces (with titles), reportSteps (the "Building" checklist),
+                   reportFigures (the figures shown at once), pastFromProgress (GET /api/progress → "Since last time"), ownQuestions, reportMinutes
+  74-scview.js     the scorecard screen's pure parts: labels, listRow (past list), sinceChips, areasOf, revisionPicks/revisionBody, weakTopicsOf, answerText, buildRecheckPrompt/normalizeRecheck
+  69-sysset.js     Settings (F13): micVerdict/MIC_TEXTS, voiceOption, dataTiles, shortPath, apartRows, systemView (rows, banner)
+  68-aiset.js      AI settings (F12): effectiveChain/moveInChain (Ollama last), statusOf, usageInfo, interviewsLeft (the top-bar chip; INTERVIEW_COST is a draft), pickModels (default models), parseCount, trainingNote
+  64-chain.js      the backup list (AI-12…AI-21, AI-31): TIERS/tierFor, aiOrder (ready providers in chain order, pausedUntil),
+                   createAiRunner({chat}) → run(job) (next provider on failure, one short retry, accept() for the format,
+                   onRestart drops unfinished text; all fail → Error code 'all_failed' with waitUntil/offline/needsSetup), failureKind
+  65-live.js       the live screen's pure parts: mmss, clockText, elapsedMin, stageOf (INT-16), endText, userTurn/aiTurn (saved shape),
+                   viaLabel, practiceFeedback (INT-17), waitLines (AI-31 card text), scrubContacts (PRIV-09), aiUsed (AI-19)
+  76-home.js       Home (F14): greetingFor, scoreTile, sparkline, monthGrid/monthRange/shiftMonth, weekRow/weekLine/streakLine, dueRows, revisionPath, todaysFocus, lastPractice, topicsCovered, isEmptyHome
+  82-charts.js     Home windows (F15): scoreChart/scoreStats/interviewRows (Overall score and Speaking), speakingFigures + miniChart, confidenceLine, subjectsModel (Subjects)
+  80-setup.js      Prepare: topicRatings (0–10 per topic from /api/progress, PROG-04), weakCandidates (the two lists of the weak-topics window),
+                   weakFromText, lengthEstimate, startReason ("why Start is off"), startLabels
+src/js/app/*.js    one shared scope, joined in name order, then screens/*.js (each in its own block), then start()
+  00-util.js       C (= RehearseCore), html/raw/cls/href/esc, $ $$, setHtml(), on() delegation, sleep, randomId
+  10-api.js        the client on the page: TOKEN, MODE ('local'/'none'), WINDOW_ID, api, deleteWithUndo(), undoToast(),
+                   startSession() (window claim, ping, legacy import), the other-window screen, "Not saved"
+  20-ui.js         ICON, toast(), openWindow(), confirmWindow(), Escape/outside-click closing, placeholderHtml(), longDate()
+  30-router.js     screen(), navigate(), onRoute(), refreshRoute(), startRouter()
+  35-theme.js      Theme: first time follows the computer; the button spreads the new theme in a circle
+  40-shell.js      top bar, aiChipHtml()/setAiChip(), markTab(), start(); window.Rehearse handle for tests
+  60-ai.js         AI: load() (/api/config + /api/ai/usage), run({job, speed, prompt|parts, images, signal, accept, onText, onRestart, calls}),
+                   order(), main(), nameOf(). Every AI job goes through AI.run (never api.chat directly)
+  61-interview-art.js  interviewerArt(name, pose): the board's interviewer drawing (pose '', think, talk, listen)
+  58-home-windows.js  HomeWindows.score|speaking|subjects(S, {onChange}): the three Home windows (chart SVG built with html``, rename/move/merge with Undo)
+  57-settings-parts.js  SettingsParts: Settings › Voice, Data folder, System check (load, html, mount)
+  56-ai-settings.js  AiSettings: Settings › AI list and the Free setup (load, mount(el, S, 'list'|'free')); keys are only sent, never kept
+  62-live.js       Live: the ongoing interview (see "The live interview")
+  63-voice.js      Voice: browser speech (interviewer voice) and the mic (Chrome recognition, en-IN; online by default, `start(h, {onDevice})` from the Settings switch `micOnDevice`; `onHeard(fin, interim, unsurePieces)`)
+  50-notes.js      NotesStore + the Your notes and Resume panels (mountNotesPanel/mountResumePanel), PDF reading, OCR, add/replace/delete
+  screens/*.js     one file per screen; zz-later.js holds placeholder routes for later items and the '*' route
+tests/
+  build.test.mjs   build output current, scripts parse, no remote loads, fonts, tokens only, no raw innerHTML
+  core-base.test.mjs  html`` escaping, routes
+  tools.test.mjs   seed.mjs and shot.mjs parse; seed.mjs refuses a folder outside the night scratch
+  seed.mjs, shot.mjs  test tools, not tests (see "Test tools")
+  notes.test.mjs   note bodies: text and PDF sections, OCR parsing, resume check
+  setup.test.mjs   ratings, weak lists, estimate, Start rules
+  prepare-flow.mjs browser flow of the Prepare setup against the test server (not a node:test test; run after a fresh seed)
+  notes-flow.mjs   browser flow of notes and resume against the test server (not a node:test test; see Test tools)
+  live.test.mjs    the backup list runner and the live helpers (clock, progress, turns, waiting text, PRIV-09)
+  voice-flow.mjs   browser flow of voice, mic, Repeat, Say it simpler, breaks, sleep, offline and the signs (fake speech, mic and AI)
+  interview-flow.mjs  browser flow of the live interview with a fake AI in the page (not a node:test test; see Test tools)
+  aiset.test.mjs   AI settings logic
+  sysset.test.mjs  Settings voice/data/system logic
+  settings-parts-flow.mjs  browser flow of Settings › Voice, Data, System (seed; fake mic; 24 checks)
+  ai-settings-flow.mjs  browser flow of Settings › AI and Free setup (runs serve.sh --fresh itself; fake model-list server; 54 checks)
+  api.test.mjs     the API client with a fake fetch (headers, 204/404, 403, writer role, 507 retries, Undo, chat)
+  report.test.mjs  building the scorecard: pieces, steps, figures, Since last time from Progress, the transcript without fixed lines
+  scview.test.mjs  the scorecard screen's pure parts
+  reports-flow.mjs browser flow of Reports and the scorecard (fresh seed; fake AI in the page; not a node:test test)
+  report-flow.mjs  browser flow of building and saving the scorecard (fake AI; not a node:test test; see Test tools)
+  core-engine.test.mjs  the engine: notes, settings, plan, moves, turn prompt (diary, budget), reply parsing, scorecard pieces
+```
+
+## Test tools
+
+Both need the night test server (`~/rehearse-front-night/serve.sh start --fresh`, `http://127.0.0.1:42017/`).
+
+```sh
+node frontend-next/tests/seed.mjs                      # sample data through the API, no AI
+node frontend-next/tests/shot.mjs --out DIR --routes home,reports,settings/ai --themes light,dark --sizes 1280x800,1024x700
+```
+
+- **seed.mjs** fills a fresh scratch server (run it once per `--fresh`): settings and app state, 4 notes with sections plus a resume, 4 empty topics, 8 scorecards over the last 20 days (technical, HR, managerial and one From my notes; the newest was 40 minutes ago, so it is "today's" scorecard), revision items in every state (due today, step 1, step 2, learned, a bad try, waiting for the AI check), 5 My answers and 3 stories (one with missing parts), English patterns (2 with 5+ samples, so patterns; `word_order` "2 of 5" only in today's scorecard; `article_missing` 1 of 5 from Explain it again; `filler_basically` hidden), English per answer on every scorecard but the oldest, which keeps the shape before 2026-12-23, two explain-practice days, and a month of calendar days. All text is made up. The API cannot make days in the past, so the calendar files and revision due dates are written straight into the scratch data folder (`--data-dir`, refused outside `~/rehearse-front-night/scratch`). It takes over the writer role, so a page opened later shows "Use this window" until it is taken (shot.mjs clicks it). Items from `POST /api/revision` (`SCORE-25`) are not seeded; `reports-flow.mjs` adds one in its own run.
+- **shot.mjs** loads each route in headless Chrome (scratch profile), per theme and size, saves `<route>-<theme>-<width>.png`, and prints script errors, CSP/log errors and anything wider than the screen (exit 1 on any). `--wait '<selector>'` waits for something other than the screen's `.enter`; `--full` captures the whole page height; `--motion` keeps animations (default: reduced motion, so shots are stable). `--open '<selector>'` clicks one element first (to shoot an open dropdown).
+
+- **drive.mjs** `node frontend-next/tests/drive.mjs <out-dir> [--keep]` is the Milestone 1 check, end to end, and needs **no** seed: it runs `serve.sh start --fresh` itself, puts old `/api/store` files into the scratch data folder (first start → `POST /api/legacy/import` once, the old note, settings and scorecard come over, a reload does not import again), sets up a small fake OpenAI-compatible server on 127.0.0.1 as the jar's `custom` provider (the only one in the backup list; any `/api/chat` for another provider is blocked and fails the run), then Prepare → Start → a whole typed interview with a reload → End → the scorecard saved and shown, AI usage counted, and the window takeover with a second tab. It stops the server at the end unless `--keep`. 47 checks.
+- **interview-flow.mjs** `node frontend-next/tests/interview-flow.mjs <out-dir>` (fresh seed): a whole interview with a fake AI in the page (`api.chat` replaced; `/api/config` and `/api/models` stubbed): planning, streaming, timer stops while waiting, Enter, practice feedback, Skip, Stop, backup AI, reload in the middle (draft kept), every AI limited (waits ~14 s by itself), Try again, End, the unfinished-interview choice, a From my notes interview (topic questions), Discard, the empty screen. Screenshots in `<out-dir>`.
+- **voice-flow.mjs** `node frontend-next/tests/voice-flow.mjs <out-dir>` (fresh seed): fake speech and a fake mic are put on `Rehearse.Voice` (so no sound, no microphone), then: online recognition by default, an unsure piece underlined in the answer box and not after it is edited, the pauses saved on the voice turn, the greeting is spoken, Repeat without AI, voice on/off and speed saved, the mic notice once and words in the box, Say it simpler, the silence and long-answer signs, a break (also across a reload), laptop sleep (by moving `Date.now`), the break offer, offline and coming back. ~40 s.
+- **No real AI in tests.** The scratch server finds the Claude Code CLI, so `/api/config` there says `claude-code` is ready. Any browser script that can reach an AI call (Start, an open interview) must stub `/api/config` and block `/api/chat` with the DevTools Fetch domain, as `interview-flow.mjs`, `prepare-flow.mjs` and `shot.mjs` do. Check with `GET /api/ai/usage` (requests stay 0).
+- **report-flow.mjs** `node frontend-next/tests/report-flow.mjs <out-dir>` (fresh seed): End → "Building your scorecard" (figures at once), a piece failing on every AI → Try again builds only that piece, the final call failing → a reload goes on with only the final call, the saved scorecard and what POST changed (list, revision ≤ 3 `addedBy: auto`, Progress, coverage, a possible mistake in the notes, the ongoing interview gone), the "ready" toast on another screen, and an interview ended before any answer. Its fake AI is put in with `Page.addScriptToEvaluateOnNewDocument` (a setter on `window.Rehearse`) and keeps its settings and call log in `sessionStorage`, so it survives reloads. ~25 s.
+- **prepare-flow.mjs** `node frontend-next/tests/prepare-flow.mjs <out-dir>`: both cards, saving, the weak-topics window, Start. It changes the settings, so run it on a fresh `serve.sh start --fresh` + seed.
+- **notes-flow.mjs** `node frontend-next/tests/notes-flow.mjs <fixtures-dir> <out-dir>` drives adding .md/.txt/PDF notes, Replace, scanned PDF (AI stubbed), the resume move, Undo, paste and the resume box. Fixtures (made with reportlab): a PDF with bookmarks, one without, a scanned one, a resume, `.md`, `.txt`, `.docx`; see `~/rehearse-front-night/scratch/f5/`.
+
+## The live interview
+
+`Live` (`src/js/app/62-live.js`) owns the ongoing interview; `screens/interview.js` only shows `Live.L` and calls Live. `Live.subscribe(fn)` gets `'phase'`, `'stream'`, `'start'`, `'plan'`, `'drop'`.
+
+- **Phases** (`Live.L.phase`): `loading` (resuming), `planning`, `wait` (AI thinking), `stream`, `answer`, `failed` (`L.fail = {kind: 'wait'|'long'|'error'|'setup', err, retry, name}`), `done` (the interviewer said goodbye), `reporting` (ended; the scorecard is next).
+- **Start**: Prepare opens `#/interview?start=1`. The screen asks first if an interview is unfinished (Continue / Discard and start the new one), else `Live.begin()` (reads `GET /api/settings`, resolves Auto style, `PUT /api/interview` status `planning`, then the plan, then `live`). The address drops `?start=1`, so a reload continues.
+- **Resume** (INT-19): `#/interview` with `GET /api/interview` → `Live.resume(doc)`. Last turn from the user → the AI is asked again; else it is the user's turn. The typed draft is kept per tab (sessionStorage `rehearse-draft-<id>`).
+- **Saving**: every write goes through one queue in order, never blocking the interview: the user turn, the judgement (the same turn again), the AI turn, then the state. The state also carries `aiCalls` (`{provider: {model, calls}}`, for the scorecard's `ai`, `C.aiUsed`) and `settings.styleChosen` (the style before Auto was resolved). While the clock runs the state is saved every 30 s (`Live.heartbeat`).
+- **Timer** (INT-34): `Live.activeMs()` counts only in `answer` and `stream` and while the screen is open (`Live.setVisible`); `state.activeMs` is saved with it. `Live.answerMs()` is the time on the current answer (turn `seconds`).
+- **From my notes**: sections get keys `c1…` (`sectionRefs`), the plan sees titles only; before an AI turn where moving on is allowed and likely (first turn, intro phase, or after one follow-up) the next topic's questions are made from its sections (`buildTopicPrompt`), and a current topic still not ready is filled too. Each turn gets the current topic's text (`GET /api/sections?ids=`).
+- **Voice, breaks, sleep, offline (F8)**: pure parts in `core/66-voice.js` (signs, sleep, break offer, voice list, speech chunks), the page side in `app/63-voice.js` (`Voice.speak`, `Voice.mic`; tests replace them on `Rehearse.Voice`).
+  - **Fixed lines** ("Take your time.", "Welcome back…", break marks, the break offer) are saved as turns with **`fixed`** set (`quiet`, `welcome`, `break`, `offer`) and `move: 'repeat'`. They never go to the AI (`eng()` in 62-live.js filters them), `C.pieceTurns` skips them, and **F9 must keep skipping them** (`answerTurns` already only reads `who: 'me'`). Say it simpler is a normal AI turn (`move: 'rephrase'`).
+  - **Phase `break`**: `Live.takeBreak()` / `Live.endBreak()`; state `onBreak` is saved, a reload returns to the break screen. Sleep (`Live.tick()`, once a second from the screen): a jump of `Date.now` against `performance.now` over 20 s = sleep, treated like a break; an unfinished AI call is started again.
+  - **Offline**: `failed()` makes kind `offline` when every AI failed with a network error and `navigator.onLine` is false; the `online` event retries by itself.
+  - **Voice on/off and speed** (`Live.setVoice`) change the interview copy of the settings and `PUT /api/settings` (`voiceOn`, `rate`).
+  - The mic stops while the interviewer speaks and starts again after; the first press shows the voice notice (`micNoticeShown` in app state).
+- **The scorecard (F9)**: `Live.finish()` (End, or "See your scorecard" after the goodbye) sets status `reporting` and `state.endedAt` (the scorecard's `at`), then `Live.report()`:
+  1. no answer at all → `L.rep = {empty: true}` (the screen offers Discard; no AI call);
+  2. `L.rep = {pieces, doing, fail, stats}`; `stats` (no AI) show at once;
+  3. each piece not in `L.parts` (`opening`, `topic-<i>`): `buildPiecePrompt` (From my notes: the topic's sections as `excerpt`) → `AI.run({job: 'report'})` with `normalizePiece` as `accept` → `PUT /api/interview/parts/{key}` and the state (with `aiCalls`) at once;
+  4. `final` the same way (`accept` needs an `overall`);
+  5. `GET /api/progress` → `C.pastFromProgress` → `C.assembleScorecard` → wait for every queued save → `POST /api/scorecards` (no save is queued after it, `L.posting`) → `Live.drop()` → emit `'saved'` (`Live.lastSaved` is the id).
+  A failure sets `L.rep.fail` (`failInfo`: same kinds as the turn: `wait` retries by itself, `offline` on `online`, `setup`, `error`); `Live.retry()` calls `report()` again, which skips finished pieces. A reload with status `reporting` resumes into `report()`.
+- **The screen while it builds**: `ivReportHtml` (`.ivr`, board States "Building the scorecard") replaces the interview layout when the phase is `reporting` (the screen calls `refreshRoute()` on that phase). `'report'` events repaint only `[data-r=build]`. On `'saved'` it opens `#/reports/<id>`; on another screen a toast "Your scorecard is ready. · Open it" (bottom of `screens/interview.js`). F10 builds `#/reports/<id>`.
+
+## Prepare and settings
+
+`screens/prepare.js` reads `GET /api/settings` (normalized by `C.normalizeSettings`), saves with `PUT /api/settings` 300 ms after each change, and flushes on leaving. Settings fields are in `core/50-plan.js`; **`weak` is `{from: 'scorecard'|'home'|'chosen', ref, topics: [{subject, topic}]}` (at most 5), as in `docs/api/06-settings-and-ai.md`**; use `C.weakNames(settings)` for the plan prompt. "Practise weak topics" (F10) should `PUT /api/settings` with `type: 'notes', ask: 'weak', weak: {from: 'scorecard', ref: <id>, topics}` and then `navigate('#/prepare')`. Start saves and opens `#/interview?start=1`; F7 reads `ctx.query.start` and builds the interview from the saved settings. Scores of a question are 0–5; ratings on Home are 0–10 (`C.topicRatings`).
+
+## Conventions
+
+- **Escaping.** Build HTML only with ``html`...` `` and put it in the page only with `setHtml(el, html`…`)`. Every `${value}` is escaped; nested `html```, arrays of them and `raw()` are not. `raw()` is only for our own fixed markup (icons). A test fails on any `innerHTML =`, `outerHTML`, `insertAdjacentHTML` outside `setHtml`.
+- **Colours** only through tokens in `00-tokens.css` (a test fails on hex/rgb/hsl colours anywhere else). A new token needs a light and a dark value (another test). Text on `--accent` is `--on-accent`. Check WCAG AA contrast for new pairs.
+- **Motion** only moves, grows, fades or uncovers; no colour fading per element, no layout change while moving. `.view>.enter` settles a new screen in. Everything stops under `prefers-reduced-motion`.
+- **UI text** in English; code comments in English and short.
+- **No internet:** no `http(s)://` in any `src`, `href`, `url()`, `@import`, `fetch` (the build fails). Links to provider sites come from the API at run time.
+- Ids from the API go into hashes through `href('reports', id)` (encoded).
+
+## Talking to the server
+
+Only through `api` (in `10-api.js`), never `fetch` directly:
+
+- `api.get(path, {query})`, `api.put(path, body)`, `api.post(path, body)`, `api.patch(path, body)`, `api.del(path)`. A reply is the JSON, **204 → `null`**. An error throws `ApiError` `{code, message, reason?, retryAt?, status}`; **`err.gone`** is true for 404 `not_found`. `api.find(path)` reads 204 and 404 as `null`.
+- Every request sends `X-MI-Token` and `X-MI-Window`. The window id is kept per tab in `sessionStorage`, so a reload stays the writer.
+- **Writer role (REL-08):** `start()` claims it (`POST /api/window`) before the router starts. While another window is the writer, data writes **wait** (nothing is sent) and the "Rehearse is already open in another window" screen covers the page; "Use this window" takes over and the waiting writes go out. Writes that store nothing (chat, PDF, runs, `POST /api/tts`, the window claim) never wait.
+- **507 save_failed (REL-09):** the client keeps the request and sends it again after 3 s, 10 s, then every 30 s; the page shows "Not saved" in the top bar and a toast with "Try now". Screens just `await` the write; it resolves when it is saved.
+- **403** reloads the page (at most once in 15 s). **409 data_too_new** shows a toast once.
+- **Delete with Undo (REL-06):** `await deleteWithUndo('/api/notes/' + id, {text: 'Note deleted.', onUndone})` shows the 10-second "Undo · 9 s" toast; Undo calls `POST /api/undo/{undoId}` and then `onUndone` (default: `refreshRoute()`).
+- **Chat:** `await api.chat({provider, tier, prompt | parts, images, signal, onText})` → `{text, provider, model, id}`. `onText({text})` gets the text so far. Errors are `ApiError` with the AI codes of `docs/api/07-chat.md` (`rate_limited` has `retryAt`; `err.text` is the unfinished text after a `\u0000` tail). Aborting `signal` sends `DELETE /api/chat/{id}` and throws `cancelled`.
+- At start, if `GET /api/status` says `legacyStore`, the page calls `POST /api/legacy/import` once (14-migration.md).
+
+## The interview engine (core)
+
+All pure functions on `RehearseCore` (`C`). Screens own the network and the timer; the engine never calls the API. Data shapes follow `docs/database/01-items.md` ("Ongoing interview", "Scorecard"); turn fields are `n` (0-based, as `PUT /api/interview/turns/{n}`), `who`, `text`, `via` (`voice`/`typed`/`skip`), `isCode`, `seconds`, `words`, `phase`, `topic`, `judgement`.
+
+1. **Plan** (once): `C.normalizeSettings(saved)`, style through `C.resolveStyle(style, appState.autoStyle)`. Industry: `buildPlanPrompt({s, resume})`. From my notes: give each chosen section a short key (`c1`, `c2`…, kept as `sectionRefs` key → section id), `outline = C.outlineFor([{key, title}])`, `buildPlanPrompt({s, outline, weak})`. Reply → `C.normalizePlan(C.parseJSONLoose(text), {keys, groups: outline.groups, notes, untilDone, order: keys in reading order})`.
+2. **Topic start** (From my notes only, NOTE-17/INT-30): when a topic with `ready: false` starts, `buildTopicPrompt({s, plan, index, excerpt: C.excerptFor(topic.sections, byKey)})` → `normalizeTopicFill` → `plan = C.fillTopic(plan, i, fill)`. Do this before the turn that opens the topic (the state after `next_topic` tells which).
+3. **Each turn**: `d = C.directive({settings, plan, state, turns}, elapsedMin, request?)` (`request: 'rephrase'` for Say it simpler), `C.buildTurnPrompt({s, plan, state, turns, diary, excerpt, resume, elapsedMin, directive: d, budget: C.promptBudget('turn', modelInfo)})` → `{prompt, tokens, dropped, over}` (log `dropped`; `over` means even the smallest form is too big). Stream with `C.liveSay(text)`; at the end `r = C.applyTurnReply({settings, plan, state, turns, diary}, text, d, elapsedMin)` → `{state, diary, judgement, turn, move}` (null = empty reply, show Try again). Put `judgement` on the last user turn (save that turn again), push `turn`. Repeat (INT-12), "Take your time" and "Welcome back" are fixed lines in `C.LINES`, no AI.
+4. **Scorecard** (AI-30): `stats = C.answerStats(turns, englishHelp)` shows at once. For each `p` of `C.scorecardPieces(plan, turns)` except `final`: `buildPiecePrompt({s, plan, topic: p.topic, turns: C.pieceTurns(turns, p.topic), excerpt})` → `C.normalizePiece(json, {s, plan, topic, turns})` → `PUT /api/interview/parts/{p.key}`. Then `buildFinalPrompt({s, plan, pieces, stats, habits: C.countHabits(qs), corrections: C.mergeCorrections(qs), userTurns})` → `C.normalizeFinal`. Then `body = C.assembleScorecard({id, at, minutes, settings, interviewer, ai, plan, pieces, final, stats, turns, sectionRefs, sectionInfo, past, now})` and `POST /api/scorecards` with it (`{scorecard, coverage, noteIssues, revision, englishPatterns}`). `past` is `C.pastFromProgress(GET /api/progress, id)`: the last scorecards as `{at, overall, english, fillersPerMin, topics}` (a past topic's score is its questions' average × 2) for "Since last time". The saved transcript leaves out fixed lines. `Live.report()` in 62-live.js does all of this (see "The live interview").
+
+## Add a screen
+
+1. `src/js/app/screens/<name>.js`:
+   ```js
+   screen({
+     path: '/reports/:id', tab: 'reports', title: 'Scorecard',
+     async render(ctx) { const sc = await …; return html`<div class="wrap">…</div>`; },   // or {redirect: '#/…'}
+     mount(el, ctx) { /* events: on(el, 'click', '[data-act="x"]', …) */ },
+     unmount(el, ctx) { /* timers, listeners on window */ },
+   });
+   ```
+   `tab` marks the top bar tab (`home`, `prepare`, `interview`, `reports`, or `settings` for the gear). The old screen stays until `render` resolves, so a screen is never blank; show a skeleton inside the screen for slow parts.
+2. Remove its entry from `screens/zz-later.js` if it was a placeholder there.
+3. Its CSS in `src/css/screens/<name>.css`, using tokens and the shared components.
+4. Rebuild, run the tests, take screenshots in light and dark at 1280×800 and 1024×700.
+
+## Routes
+
+| Hash | Screen | Item |
+| --- | --- | --- |
+| `#/home` | Home | F14, F15 |
+| `#/prepare` | Prepare: notes and setup | F5, F6 |
+| `#/interview` | The live interview | F7, F8, F21–F23 |
+| `#/reports`, `#/reports/<id>` | Reports list, one scorecard | F10 |
+| `#/settings/ai`, `/voice`, `/data`, `/system` | Settings | F12, F13, F24 |
+| `#/setup/free` | Free setup | F12 |
+| `#/fix/<id>/<step>` | Fix my mistakes (`learn`, `explain`) | F16 |
+| `#/revision`, `#/revision/session` | Revision list and session | F17 |
+| `#/explain` | Explain practice (and the English patterns window from Home) | F18 |
+| `#/answers`, `#/stories` | My answers, My stories | F19 |
+
+Unknown hashes show "This page does not exist"; an empty hash goes to `#/home`.
+
+## All checks at once (F25)
+
+```sh
+node frontend-next/build.mjs && node --test frontend-next/tests/*.test.mjs && node --test tests/*.test.mjs
+(cd backend && mvn -q -o package)                        # the jar, all JUnit tests
+node frontend-next/tests/drive.mjs OUT/drive             # Milestone 1 end to end (own fresh server)
+frontend-next/tests/all-flows.sh OUT/flows               # every *-flow.mjs, each on a fresh server (+ seed where needed), ~15 min
+~/rehearse-front-night/serve.sh start --fresh && node frontend-next/tests/seed.mjs
+node frontend-next/tests/shot.mjs --out OUT/shots --routes home,prepare,interview,reports,settings/ai,settings/voice,settings/data,settings/system,setup/free,revision,revision/session,explain,answers,stories --themes light,dark --sizes 1280x800,1024x700
+```
+
+`all-flows.sh` stops the server at the end. Look at the screenshots next to the boards; shot.mjs exits 1 on a script error, a CSP or console error, or sideways scroll. A class name is global: grep `src/css` before adding one (F25 found `.est` defined by both Prepare and Free setup, which made the Free setup text dark on dark).
+
+## Fonts
+
+`src/css/01-fonts.css` points at `/fonts/*.woff2`. The font's notice is in `../THIRD-PARTY-NOTICES` (OFL 1.1, `fonts/OFL.txt`). The jar sends the Release 1 CSP (`font-src 'self'`, no `data:`), so the page loads the two files from `/fonts/`. `node build.mjs --inline-fonts` puts them into the page as `data:` URLs instead, for a server with another CSP.
+
+## Test handle
+
+`window.Rehearse = {navigate, toast, openWindow, confirmWindow, setAiChip, api, deleteWithUndo, windowId, Live, AI}` lets test scripts drive the page through the DevTools protocol.
+
+## Reports and the scorecard (F10)
+
+`screens/reports.js`: `#/reports` (newest) and `#/reports/<id>`: past list at the left, one scorecard at the right (everything scoped under `.scr`, `css/screens/reports.css`). State `ctx.S`, one `paint()` redraws the right side. Top: Since last time, verdict, Top 3, Score by area, then (today only) the Mistakes strip (links `#/fix/<id>/learn|explain`, F16) and New topics for revision list (`POST /api/revision`); closed sections below. Recheck: `AI.run({job:'report', speed:'best'})` then `POST …/questions/{n}/recheck`. Practise weak topics writes settings and opens Prepare. Delete uses `deleteWithUndo`. Sections for coding/SQL/design (F21–F23) are not there yet.
+
+**By question (SCORE-26, E4, 2026-12-23):** each question row shows What you said, How correct (score and missed), How you explained it (`explain.note`, checks, fix), Your English in this answer (`questions[].english`, absent on older scorecards) and A better way to say it. "How you explain" is `C.explainGroups(sc)` (one line per problem naming its questions, the habit's tip and phrase); "English mistakes" is `C.englishView(sc, patterns)` (the corrections grouped by pattern into "Your patterns" (`level: pattern` from `GET /api/english/patterns?status=all`), "New this time" (`C.samplesText`: "2 of 5 samples"), "Other corrections"; hidden patterns left out; every sample names its question or says "Question not recorded"). The closed lines are `C.questionsLine`, `C.explainLine`, `C.englishLine`. `sectionHtml(…, {intro, next})` adds each section's first line and its "What to do next" line. "All your patterns" opens `HomeWindows.patterns`. The scorecard prompts ask for `explain.note` and tie English to its answer; `assembleScorecard` keeps `questions[].english`, gives `corrections[].questions` and sends `englishPatterns` samples with `why` and `question`; Explain it again sends `samples` and `question` (`C.patternsBody`). `reports-flow.mjs` checks all of this, plus an old-shape scorecard.
+
+## AI settings (F12)
+
+`#/settings/ai` (list) and `#/setup/free` (first-run Free setup) share the Settings frame in `screens/settings.js`; both mount `AiSettings` (`56-ai-settings.js`), which repaints `[data-ai-root]` after every action. The list is `C.effectiveChain(config)`: the saved chain, or (nothing saved) every ready provider; the first change saves the whole list with `PUT /api/ai/chain`. Ollama is always last. Saving a key → `POST /api/config`, then the model list is read and empty model slots are filled (`C.pickModels`). The top-bar chip is `refreshAiChip()` (60-ai.js): on start, on each route (30 s cache) and 4 s after an AI call. First run (`needsFirstRun`): no ready AI, empty chain, `firstRunDone` false → `#/setup/free`. Providers with a fixed internet address cannot be tested without internet: test keys with `custom`/`ollama` (editable base) and a fake server, as `ai-settings-flow.mjs` does.
+
+## Settings: Voice, Data, System (F13)
+
+`screens/settings.js` maps `#/settings/voice|data|system` to `SettingsParts.<part>` (`57-settings-parts.js`): `await load()` → state `S`, `html(S)` paints into `[data-part-root]`, `mount(el, S)` returns a destroy function. Voice saves `voiceOn`, `voice`, `rate` and `micOnDevice` (the switch is shown only when `Voice.mic.canOnDevice`) with `PUT /api/settings` 300 ms after a change (merged into the saved settings); "Hear the voice" uses `Voice.speak`; the mic test reads the level with Web Audio (`C.micVerdict`). The "Voice service" half is F24. Data reads `GET /api/status` (`dataDir`, `migration.backup`) and the counts from the list endpoints; Open folder is `POST /api/data-folder/open`. System check is `GET /api/system` shown through `C.systemView`. In browser tests use `innerText`, not `textContent` (the inline script text matches too).
+
+## Home (F14)
+
+`screens/home.js` (`#/home`, everything under `.home`, `css/screens/home.css`, core `76-home.js`). `render` reads `GET /api/progress`, `/api/revision/summary`, `/api/revision?view=due`, `/api/explain?days=14`, `/api/english/patterns?status=all` and one `/api/calendar` for the last 400 days (the streak, this month and every month the user can browse back to, with no further request); the state `ctx.S` is painted by pure functions of `S`. Empty Home (`C.isEmptyHome`, no scorecard) swaps the heading, adds "Three steps to start" and the empty cards. The (i) box under the revision counts and the month arrows repaint only their own block. Hooks for later items: `HOOKS` at the top of `home.js` (`open-score`, `open-speaking`, `open-subjects` for F15; `open-patterns` for F18). Browser check: `tests/home-flow.mjs <out> seeded|empty`.
+
+## Home windows (F15)
+
+`58-home-windows.js` (`HomeWindows`) opens the windows behind Home's tiles; Home's `HOOKS` call it with its state `S` (`S.progress`). Pure parts are in core `82-charts.js` (tests `tests/charts.test.mjs`); CSS `css/screens/home-windows.css`, every rule under `.win-layer`. The score chart is one SVG: dots are evenly spaced by interview (oldest first), y is the full 0–10 scale, a dashed Strong line at 8, each dot an `<a href="#/reports/<id>">` with a tooltip `<g class="tt">` shown on hover and focus; a click on a link inside a window closes the window. Subjects: `subjectsModel(progress)` (ratings 0–10 with the Prepare decay, weakest subject first and open, trend ▲ ▼ =); the pencil, drag-to-subject and drag-to-topic call `PATCH /api/topics/{id}` and `POST /api/topics/{id}/merge`, re-read `/api/progress`, and show a status line with Undo (not for merge). Closing after a change calls `refreshRoute()` so the Topics covered tile updates. Browser check: `tests/home-windows-flow.mjs <out> [width height]` (needs a fresh seed each run).
+
+## Fix my mistakes (F16)
+
+`screens/fix.js`: `#/fix/<id>/learn` and `#/fix/<id>/explain` (no step: opens the first step not done). Core `78-fix.js` (tests `tests/fix.test.mjs`): `learnCards(sc)` from `evaluation.learn`, `explainItems(sc)` (the answers with `explain.better`; their English corrections are the merged corrections found in the answer text), `fixSteps`/`fixBody` (the PUT body, both steps kept), `buildExplainCheckPrompt`/`normalizeExplainCheck` (one small AI call per try; the Length check is measured by the app), `patternsBody` (POST /api/english/checks, key `q<n>-t<try>`), `markNote`/`pickSection` (Open in notes: sections from `GET /api/sections`, the best fitting sentence is marked). Learn saves `{cards, seen, position}` on each move; Explain saves `{answers, results:[{question, scores, skipped?, patterns?}], position}`. Try details are kept in memory only: a reopened answer shows its saved scores and offers "Explain it again" (starts over from the interview score). AI job is `check`. Browser check: `tests/fix-flow.mjs <out>` (needs a FRESH seed; stubs /api/chat and /api/config; 19 checks). The seed has one Learn card and one Explain answer, so multi-card moves are only unit-tested.
+
+## Revision (F17)
+
+`screens/revision.js` holds three screens: `#/revision` (list), `#/revision/session` and `#/revision/results`; CSS `css/screens/revision.css` (everything under `.rv`), core `84-revision.js` (tests `tests/revision.test.mjs`). The list reads `GET /api/revision?view=all` (tries included); the filters and rows are `C.revFilter`/`C.revRow` (`tryLines` replays the step rules for the "Every try" lines). The session reads `view=due`, leaves out items with an unchecked try (`C.sessionItems`), reads the question aloud with `Voice` (settings `voiceOn`, `rate`), and saves each answer when Next is pressed (`POST /api/revision/{id}/attempts` with `result: null`; a saved answer is read-only). A part is 10 questions (`C.REV_PART`): `finishPart()` builds one prompt (`C.buildRevisionCheckPrompt`), runs `AI.run({job:'check'})`, posts `C.normalizeRevisionCheck`'s results to `POST /api/revision/results`, and keeps each answer's `C.revOutcome` (before → after) in `Done.outs` for the results screen. If no AI answers, the answers stay saved and the end card offers "Check them now"; answers of earlier sessions that still wait (AI-31) are checked from the banner or the empty screen (`checkEntries`). Browser check: `tests/revision-flow.mjs <out> [w h] [fail]` (fresh seed; `THEME=dark`; stubs /api/chat and /api/config).
+
+
+## Explain practice and English patterns (F18)
+
+`screens/explain.js` (`#/explain`, reuses the `.fix` / `fx-` styles of Fix my mistakes), core `86-explain.js` (tests `tests/explain.test.mjs`, 9). `render` reads progress, the patterns, today's day (`GET /api/explain/{date}`); with no day yet it picks 3 prompts without AI (`C.pickPrompts`: a poorly explained answer from the newest 3 scorecards, one of My answers / stories, a recent topic; starters before the first interview) and starts the day with `PUT /api/explain/{date}` `{focus, prompts}`. Each try is one `AI.run({job:'check'})` with `C.buildPracticePrompt` / `C.normalizePracticeCheck`, saved with `POST …/tries` (the server counts the English patterns). No AI free → the try is saved with `check: null` and shown as waiting; "Check them now" fills it with `POST …/tries/{prompt}/{n}/check`. Resume after a reload: `C.resumeAt(day)` (next prompt, or the result of a prompt with only its first try). "Stop for now" → status `stopped`, all prompts done → `done`. Skipping is not stored (a skipped prompt is just one without tries; after a reload the day continues after the highest prompt with tries).
+The English patterns window is `HomeWindows.patterns({onChange})` (58-home-windows.js, CSS in `home-windows.css`, groups from `C.patternGroups`): Home's `open-patterns` hook and the "See your English patterns" button on the summary open it; "Not a mistake" is `PUT /api/english/patterns/{id} {hidden}` with a 10-second Undo line. Today's focus also shows small in the interview (`[data-r=focus]` in `ivLayoutHtml`, read once from progress + patterns, no AI). Browser check: `tests/explain-flow.mjs <out> [w h]` (fresh seed each run; `THEME=dark`; stubs /api/chat and /api/config). The mic code is now copied in `fix.js`, `revision.js` and `explain.js`: a shared helper is a good cleanup.
+
+## My answers and My stories (F19)
+
+`screens/answers.js` registers `#/answers` and `#/stories` (one loop, `ctx.S.mode`), core `88-answers.js` (tests `tests/answers.test.mjs`), CSS `answers.css` (all under `.ma`). `render` reads `GET /api/my-answers` and then every item in full (the list leaves out `practice`), the settings (company, experience), the resume projects (`C.resumeProjects`: headings under a "Projects" heading) and, for stories, `GET /api/progress` for the competency grid (`C.competencyRows`). The list is built by `C.answerItems` (fixed questions + resume projects + saved extras; `rec` is the saved item or null) and `C.storyItems` (the 8 kinds + other saved stories); a record is only created on the first save (the words box on blur, or Write). Saves go through one queue in `save()`. AI calls: `C.buildAnswerPrompt` → `{answer, keyPoints}`; `C.buildStoryPrompt` → first `{questions}` (≤ 3, shown as step 2) then `{parts, keyPoints, competencies}`; `C.buildTryPrompt` → `{keyPointsHit, partsHit}`, saved with `POST /api/my-answers/{id}/practice` (`C.tryBody`: seconds, hits, fillers counted in the page). All through `AI.run({job: 'answer'})`; the resume goes through `C.scrubContacts` first (PRIV-09). A story is Ready only with an Action and a Result. Browser check: `tests/answers-flow.mjs <out> [w h]` (fresh seed each run; `THEME=dark`; stubs /api/chat and /api/config).
+
+## Big notes (F20)
+
+Core `90-chapters.js` (tests `tests/chapters.test.mjs`): `classifyFolder` (dropped files → notes and skipped with reasons), `folderPlan` (same `source` → `PUT`, others `POST`, missing old ones kept), `folderProgress`, and the Chapters tree: `chapterModel(sections, coverageSections)`, `chapterSetUse` (chapter ↔ parts rule), `chapterVisible`, `chapterStats`, `chapterCover`. Page: `addFolder(list)` in `50-notes.js` (list = `[{path, file}]` from `webkitdirectory` or `walkEntries` of a dropped directory; one progress window; per file `withPending` → `noteFromFile` → `source` = path, `folder` = folder name) and `openChapters(noteId)` in `52-chapters.js` (titles only from `GET /api/notes/{id}/sections`, coverage from `/api/coverage`, `PATCH …/sections` with only the changed ticks). `NotesStore.chosen[noteId]` remembers the ticked count once the window was used; `chosenFor(n)` feeds Prepare's estimate. Class names: the tree uses `.chv` for its arrow (`.tw` belongs to home-windows.css). Browser check: `tests/chapters-flow.mjs <out> <fixtures> [w h]` (fresh seed; fixtures dir holds `prep/` with a.md, sub/b.txt, books/java-book.pdf, HR.docx, pic.png, .hidden.md).
+
+## Coding round (F21)
+
+Core `92-coding.js` (tests `tests/coding.test.mjs`, 9): `pickProblems` (experience, recent ones left out, easier first), `attachProblems` (every problem gets its coding topic), `runBody` / `compactRun` / `runSummary` / `submitLine` (the short form of a run: for hidden tests only counts and the first failure, CODE-05), `codingPrompt` + `codingDirective` (what the interviewer is told, CODE-07), `editorKey` (Tab, Enter, Shift+Tab), `codingEntry` / `codingNoteAsk` (the scorecard's coding entry, SCORE-11). `clockText` shows "Time left" in a Coding round (CODE-09).
+- **Live** (62-live.js, section "the coding round"): `chooseProblems` runs in `plan()` for `C.isCodingRound(s)` (bank list, last 4 coding scorecards' problems left out, `GET /api/problems/{id}` for each; fewer problems than asked is fine, the bank is small), `plan.problems` = copies without tests, `iv.coding = {problem, startedAt, lastRun, items}`. API for the screen: `Live.codingNow()` → `{index, topic, problem}`, `Live.codingItem()`, `Live.setCode(text)` (saved 3 s later with `PUT /api/interview/editor`, at once on Run, topic change and End), `Live.runCode('run'|'submit')`. Submit adds a user turn (`isCode`, `C.submitLine`) so the interviewer asks about it. `codeSwitch()` runs when the topic changes (old problem keeps its code and time, `endedMs`), `codeClose()` at End; `codingTimeUp()` (from `tick`) makes the interviewer wrap up when the time is up.
+- **Screen**: `app/64-coding-ui.js` (`cdProblemHtml`, `cdResultsHtml`, `cdEditorHtml`, `mountCodingPane(el)`), the layout switch is `ivLayoutHtml` (class `iv-cd`), CSS `screens/coding.css`. The editor is a textarea with a line-number gutter (no library); Escape then Tab leaves it. No silence/long-answer signs while a problem is on screen. Without a sandbox (`GET /api/run/status`) Run and Submit are off and a banner says what to install (CODE-10).
+- **Scorecard**: the piece prompt of a coding topic also asks for `codingNote` (approach, stated complexity, edge cases, quality, explained); `Live.codingEntries` builds `evaluation.coding` and `problems` (copies without tests). `assembleScorecard` now leaves `englishPatterns` out when no answer was explained (the API refuses `answers: 0`).
+- **Browser check** `tests/coding-flow.mjs <out>` (fresh server, no seed, 70 checks, ~40 s). **The night session's bwrap cannot start (no network namespace), so this test answers `/api/run/*` and `/api/problems` itself** (a fake bank of two problems, a fake runner); the real runs are covered by the backend tests. Try Run and Submit for real in the user's own app.
+
+## SQL round (F22)
+
+Core `94-sql.js` (tests `tests/sql.test.mjs`, 14): `sqlWanted` (From my notes, Industry Technical and Mixed), `sqlTopicIndexes` (plan topics with `kind: "sql"`, or a title that clearly says SQL), `pickSqlProblems`, `attachSql` (a topic gets `sql: "q1"`, `plan.sqlProblems` = copies without data sets; an SQL topic without a problem becomes `talk`), `sqlRunBody` / `compactSqlRun` / `tableDiff` / `sqlSummary` / `sqlSubmitLine` (the short form of a run: sample tables kept, hidden sets keep only status and what they cover, SQL-04), `sqlPrompt` + `sqlDirective` (what the interviewer is told, SQL-07; the `problem` move is not offered in the last 5 minutes, SQL-01), `sqlNoteAsk` / `normalizeSqlNote` / `sqlEntry` (the scorecard's SQL account, SCORE-13). The plan prompt (50-plan.js) asks the AI to mark SQL topics `kind: "sql"`; the piece prompt takes `sqlAsk` and returns `sqlNote`. An SQL topic's questions stay ordinary `question`s (revisable).
+- **Live** (62-live.js, section "SQL query problems"): `sqlChoose` runs in `plan()` for rounds where `C.sqlWanted(s)` (bank by experience, "junior" in From my notes, last 4 scorecards' problems left out). `Live.sqlNow()` is set from the moment the `problem` move was applied until the topic changes or the interview ends (`sqlSync` after every reply, `sqlClose`), `Live.setQuery`, `Live.runSql('run'|'submit')` (`POST /api/run/sql`; Submit adds a user turn with `isCode` so the interviewer asks about it), `Live.sqlItem()`. `iv.sql = {items}`; the query is saved in the editor file's `query` (`editorBody()` sends `code` and `query`). The coding panes share `L.running`, `L.runErr`, `L.runStatus` (`sql` flag).
+- **Screen**: `app/66-sql-ui.js` (`sqProblemHtml` with the tables docked under the statement, `sqResultsHtml` with Your result / Expected tables and the hidden-data chips, `sqBarHtml`). The interview layout always contains the coding panes (hidden by `sql.css` unless `.iv-cd`); `screens/interview.js` `syncPane()` switches `.iv-cd` / `.iv-sql` and mounts or destroys the pane when Live emits `sql`. `64-coding-ui.js` branches on `Live.sqlNow()`. The scorecard has an "SQL query" section (`sqlBody` in reports.js).
+- **Browser check** `tests/sql-flow.mjs <out>` (fresh server, no seed, ~65 checks). **bwrap cannot start in the night session, so `/api/run/*` is answered by the test** (docs/api/11-sql.md shape); the real runs are covered by the backend tests. Try Run and Submit for real in the user's own app.
+
+
+## Hands-on tasks and System design (F23)
+
+Core `96-handson.js` (tests `tests/handson.test.mjs`, 11): `handsOnWanted` / `handsMaxMinutes` (only From my notes with the setting on; a task takes at most a third of a fixed-length interview, 5 to 20 minutes), `buildHandsPrompt` + `normalizeTask` (the AI's task: statement, starter, tests, reference solution; the first two tests are samples, the rest hidden), `handsRefBody` + `applyRefCheck` (the reference solution runs in the sandbox with `mode: "reference"`; tests it fails are dropped; fewer than 2 left, a text task or no sandbox means `runnable: false`, HANDS-04), `taskClock`, `handsPrompt` + `handsDirective` (what the interviewer is told, HANDS-05), `handsNoteAsk` / `handsEntry` (the scorecard's hands-on entry, SCORE-19). Design: `isLld` (under 3 years), `isDesignRound`, `LLD_STEPS`, `normalizeDesign` + `designPlanLine` (the plan gives each design topic `design: {statement, facts, change, concurrency, deepDive}` so the story stays the same, SD-02), `designPrompt` + `designDirective` (SD-04, SD-05), `nextDesignState` (the reply's JSON line may carry `step` 1–5 and `change: true`; saved in `state.designStep` / `designChange`), `designNoteAsk` / `designEntry` (SCORE-12). `60-turn.js` leaves the `problem` move out of design topics and lets them run up to 14 follow-ups; `70-score.js` takes `handsAsk` / `designAsk` and `handsOn` / `design`.
+- **Live** (62-live.js, sections "hands-on tasks" and "the System design round"): `handsMake(d)` runs in `turn()` when the `problem` move first becomes possible for a `handsOn` topic: one `plan`-job AI call, then the reference check; if the AI fails the topic gives up its task (`topic.handsOn = false`, the directive is made again). The task lives in `iv.handsOn.tasks[topic index]` with its item in `iv.handsOn.items`. **`codingNow()` also returns the task on screen (`hands: true`)**, so Run, Submit, `setCode`, saving, `codeSwitch` and the results all work as in the coding round; `itemOf` and `itemsFor` pick the right store. `Live.handsNow()`, `Live.handsClock()` (the task's own clock, shown in the bar and updated each second), `handsTimeUp()` (from `tick`: at the end of the task's minutes the code is submitted as it is when it can run, and the interviewer is told to stop politely). Design: `Live.designNow()`, `Live.setDesignNotes()`; one notes box for the whole round (`L.designNotes`, saved as `editor.designNotes`, a new problem adds a `--- title ---` line); `designCtx` / `designPromptData` feed the directive and the prompt.
+- **Screen**: `app/67-task-ui.js` (`hoProblemHtml`, `hoBarHtml`, `sdProblemHtml`, `sdBarHtml`), branches in `64-coding-ui.js`, `ivLayoutHtml` and `syncPane` in `screens/interview.js` (classes `iv-hands`, `iv-sd`), CSS `screens/sd.css`. The design round always has the notes box (the editor with no gutter, no Run/Submit); the steps of low-level design show as small circles with the current step's name.
+- **Scorecard**: `reports.js` has a System design section (`designBody`) and the fuller Hands-on section. The scorecard's `problems` also gets a copy of each task without tests and solution.
+- **Browser check** `tests/handson-flow.mjs <out>` (fresh server + seed, ~75 checks, ~90 s; the fake AI and `/api/run/java` are answered by the test because bwrap cannot start in the night session).
+
+## The voice service (F24)
+
+- Backend: `ai/Tts.java` (settings under `"tts"` in `config.json`, voice lists, audio), `api/TtsApi.java` (4 routes; no writer role needed). Services: `google`, `azure`, `sarvam`. Tests send requests to a fake service: set `REHEARSE_TTS_BASE_{GOOGLE|AZURE|SARVAM}` to its address (only used by tests; the real addresses are fixed).
+- Page: `Voice` (63-voice.js) has `loadService()` (called at start and after Settings saves), `service`, `fellBack`. `Voice.speak(text, {rate, voice, quiet, onEnd})` uses the service when one is chosen (line by line, next piece fetched while one plays) and the browser voice when it fails or for a minute after a failure (VOICE-03); a toast tells once, `quiet: true` skips it (Settings uses its own note). The service block of Settings › Voice is `serviceHtml` in 57-settings-parts.js.
+- `/api/tts*` never needs the writer role (core 20-api.js `NO_STORE`). Browser check: `tests/voice-service-flow.mjs <out>` (starts its own fresh server with the fake service, 21 checks).
+
+### Unsure mic pieces and pauses (E3, 2026-12-23)
+
+`core/66-voice.js`: `micResults` also returns `unsure` (final pieces under `UNSURE_BELOW` = 0.8, a draft; confidence 0 means "not given"). The interview screen keeps those pieces for the answer; `unsureSegments(value, pieces)` finds them in order, so an edited piece loses its underline and typed text never has one. They are drawn by `.ans-mirror` (a layer behind the transparent textarea in `.ans-wrap`, same font and padding, scroll kept in sync) and are not stored. `pauseMeter()` measures a spoken answer on the answer clock (`Live.answerMs()`, no breaks or waiting for the AI; reset while the interviewer speaks): `pauseBefore`, `pauseInside` (sum of gaps of 2 s or more, `LONG_PAUSE_MS`) and `longPauses`, saved on the turn by `userTurn({pauses})`; `answerStats` adds `longPauses`; `reportFigures` shows a "Pauses" row; the Speaking window has "Long pauses inside an answer".

@@ -1,0 +1,137 @@
+{
+  "v": 1,
+  "id": "zeros-to-the-end",
+  "kind": "coding",
+  "title": "Empty seats go last",
+  "difficulty": "easy",
+  "topics": [
+    "arrays",
+    "two pointers"
+  ],
+  "exp": [
+    "fresher",
+    "1-3"
+  ],
+  "statement": "A bus has n seats in a row. Each seat holds a ticket number, and the number 0 means the seat is empty. The conductor wants all the empty seats at the back of the bus. Move every 0 to the end of the row. The passengers (the numbers that are not 0) must stay in the same order as before. Do the work inside the same array, without making a second array of size n.",
+  "inputFormat": "The first line has n. The second line has the n numbers, separated by spaces.",
+  "outputFormat": "One line with the n numbers after the move, separated by spaces.",
+  "constraints": [
+    "1 ≤ n ≤ 200,000",
+    "-1,000,000,000 ≤ each number ≤ 1,000,000,000"
+  ],
+  "examples": [
+    {
+      "input": "6\n4 0 7 0 0 9\n",
+      "output": "4 7 9 0 0 0\n",
+      "explain": "The three empty seats move to the back. The passengers 4, 7 and 9 keep their order."
+    },
+    {
+      "input": "3\n5 -2 8\n",
+      "output": "5 -2 8\n",
+      "explain": "There are no empty seats, so nothing moves."
+    }
+  ],
+  "starter": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Move every 0 to the end of the array. Keep the order of the other numbers. Change the array itself.\n    static void moveZeros(int[] a) {\n        // Write your code here\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        int[] a = new int[n];\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            a[i] = Integer.parseInt(st.nextToken());\n        }\n        moveZeros(a);\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < n; i++) {\n            sb.append(a[i]).append(i + 1 < n ? ' ' : '\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+  "tests": [
+    {
+      "id": "s1",
+      "input": "6\n4 0 7 0 0 9\n",
+      "expected": "4 7 9 0 0 0\n",
+      "hidden": false
+    },
+    {
+      "id": "s2",
+      "input": "3\n5 -2 8\n",
+      "expected": "5 -2 8\n",
+      "hidden": false
+    },
+    {
+      "id": "h1",
+      "input": "1\n0\n",
+      "expected": "0\n",
+      "hidden": true
+    },
+    {
+      "id": "h2",
+      "input": "1\n17\n",
+      "expected": "17\n",
+      "hidden": true
+    },
+    {
+      "id": "h3",
+      "input": "5\n0 0 0 0 0\n",
+      "expected": "0 0 0 0 0\n",
+      "hidden": true
+    },
+    {
+      "id": "h4",
+      "input": "5\n0 0 3 0 1\n",
+      "expected": "3 1 0 0 0\n",
+      "hidden": true
+    },
+    {
+      "id": "h5",
+      "input": "4\n8 6 2 0\n",
+      "expected": "8 6 2 0\n",
+      "hidden": true
+    },
+    {
+      "id": "h6",
+      "input": "6\n-5 0 1000000000 0 -1000000000 0\n",
+      "expected": "-5 1000000000 -1000000000 0 0 0\n",
+      "hidden": true
+    },
+    {
+      "id": "h7",
+      "input": "60\n0 -1 0 5 5 0 2 0 5 0 -6 0 0 -9 5 0 7 4 -9 0 -5 0 -9 6 1 0 0 0 9 -3 -9 0 -8 0 6 0 1 0 0 7 5 -3 0 8 0 0 0 3 6 0 4 2 0 0 0 -8 0 0 0 -8\n",
+      "expected": "-1 5 5 2 5 -6 -9 5 7 4 -9 -5 -9 6 1 9 -3 -9 -8 6 1 7 5 -3 8 3 6 4 2 -8 -8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n",
+      "hidden": true
+    },
+    {
+      "id": "h8",
+      "input": "40\n9 0 0 3 20 24 1 24 5 11 0 21 0 14 0 0 9 0 4 0 19 0 0 0 22 24 13 10 3 0 6 19 13 0 0 29 5 30 2 15\n",
+      "expected": "9 3 20 24 1 24 5 11 21 14 9 4 19 22 24 13 10 3 6 19 13 29 5 30 2 15 0 0 0 0 0 0 0 0 0 0 0 0 0 0\n",
+      "hidden": true
+    }
+  ],
+  "checker": "tokens",
+  "scale": {
+    "generator": "public class Gen {\n    // Prints n numbers; about half of them are 0.\n    public static void main(String[] args) {\n        int n = Integer.parseInt(args[0]);\n        StringBuilder sb = new StringBuilder();\n        sb.append(n).append('\\n');\n        long seed = 12345;\n        for (int i = 0; i < n; i++) {\n            seed = seed * 6364136223846793005L + 1442695040888963407L;\n            long r = seed >>> 33;\n            long v = (r % 2 == 0) ? 0 : (r >>> 4) % 1000 + 1;\n            sb.append(v).append(i + 1 < n ? ' ' : '\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "sizes": [
+      10000,
+      100000,
+      200000
+    ]
+  },
+  "complexity": {
+    "optimal": {
+      "time": "O(n)",
+      "space": "O(1)"
+    },
+    "brute": {
+      "time": "O(n²)",
+      "space": "O(1)"
+    }
+  },
+  "solveMinutes": 15,
+  "reference": {
+    "brute": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Move every 0 to the end of the array. Keep the order of the other numbers. Change the array itself.\n    static void moveZeros(int[] a) {\n        // Find a 0, shift everything after it one place to the left, and put the 0 at the end.\n        int end = a.length;\n        int i = 0;\n        while (i < end) {\n            if (a[i] == 0) {\n                for (int j = i; j + 1 < end; j++) {\n                    a[j] = a[j + 1];\n                }\n                a[end - 1] = 0;\n                end--;\n            } else {\n                i++;\n            }\n        }\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        int[] a = new int[n];\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            a[i] = Integer.parseInt(st.nextToken());\n        }\n        moveZeros(a);\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < n; i++) {\n            sb.append(a[i]).append(i + 1 < n ? ' ' : '\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "optimal": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Move every 0 to the end of the array. Keep the order of the other numbers. Change the array itself.\n    static void moveZeros(int[] a) {\n        // \"next\" is the place where the next passenger goes. Walk once and copy each passenger forward.\n        int next = 0;\n        for (int i = 0; i < a.length; i++) {\n            if (a[i] != 0) {\n                a[next] = a[i];\n                next++;\n            }\n        }\n        while (next < a.length) {\n            a[next] = 0;\n            next++;\n        }\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        int[] a = new int[n];\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            a[i] = Integer.parseInt(st.nextToken());\n        }\n        moveZeros(a);\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < n; i++) {\n            sb.append(a[i]).append(i + 1 < n ? ' ' : '\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "explanation": "Brute force finds each 0 and shifts everything after it one place left. With many zeros this is O(n²). The better way uses two pointers: one walks the array, the other marks the next place for a passenger. Every number that is not 0 is copied to that place, and the place moves forward. At the end, the rest of the array is filled with 0. This is one pass, O(n) time and O(1) extra space."
+  },
+  "mistakes": [
+    "Making a new array, which breaks the \"same array\" rule and uses O(n) extra space.",
+    "Moving zeros with swaps in a way that changes the order of the passengers.",
+    "Removing items from the middle one by one, which makes the work O(n²).",
+    "Forgetting to fill the end with zeros after copying the passengers forward."
+  ],
+  "edgeCases": [
+    "n = 1 with 0",
+    "n = 1 without 0",
+    "all zeros",
+    "no zeros",
+    "zeros only at the end",
+    "negative numbers"
+  ],
+  "followUp": "How would you do the same when the empty seat is marked by some other value, and what if you may use the fewest possible writes to the array?"
+}

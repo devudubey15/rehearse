@@ -1,0 +1,139 @@
+{
+  "v": 1,
+  "id": "anagram-groups",
+  "kind": "coding",
+  "title": "Words made from the same letters",
+  "difficulty": "medium",
+  "topics": [
+    "strings",
+    "hashing",
+    "sorting"
+  ],
+  "exp": [
+    "fresher",
+    "1-3",
+    "3-6"
+  ],
+  "statement": "A word game keeps a list of n words. Two words belong together when one can be made by rearranging the letters of the other, using every letter exactly once. For example, \"tops\" and \"post\" belong together. Put the words into groups so that every word is in exactly one group, and the words in a group all use the same letters. A word that matches no other word makes a group of its own. If the same word appears twice in the list, both copies stay in the group.",
+  "inputFormat": "The first line has n. The second line has the n words, separated by spaces.",
+  "outputFormat": "One line for each group. In a line, write the words of the group in alphabetical order, separated by one space. Write the groups in alphabetical order of their first word.",
+  "constraints": [
+    "1 ≤ n ≤ 100,000",
+    "Each word has 1 to 20 letters, all lower-case a to z"
+  ],
+  "examples": [
+    {
+      "input": "6\nstar rats tops post arts pots\n",
+      "output": "arts rats star\npost pots tops\n",
+      "explain": "\"arts rats star\" use the letters a, r, s, t. \"post pots tops\" use o, p, s, t. Inside each line the words are in alphabetical order, and \"arts\" comes before \"post\"."
+    },
+    {
+      "input": "4\nnet ten tea net\n",
+      "output": "net net ten\ntea\n",
+      "explain": "The two copies of \"net\" and the word \"ten\" use the same letters, so they form one group. \"tea\" has different letters and stands alone."
+    }
+  ],
+  "starter": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return the groups. A group holds the words that use exactly the same letters.\n    // The order inside a group and the order of the groups do not matter here; main sorts them for printing.\n    static List<List<String>> groupWords(String[] words) {\n        // Write your code here\n        return new ArrayList<>();\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        String[] words = new String[n];\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            words[i] = st.nextToken();\n        }\n        List<List<String>> groups = new ArrayList<>();\n        for (List<String> g : groupWords(words)) {\n            List<String> copy = new ArrayList<>(g);\n            Collections.sort(copy);\n            groups.add(copy);\n        }\n        groups.sort((x, y) -> x.get(0).compareTo(y.get(0)));\n        StringBuilder sb = new StringBuilder();\n        for (List<String> g : groups) {\n            sb.append(String.join(\" \", g)).append('\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+  "tests": [
+    {
+      "id": "s1",
+      "input": "6\nstar rats tops post arts pots\n",
+      "expected": "arts rats star\npost pots tops\n",
+      "hidden": false
+    },
+    {
+      "id": "s2",
+      "input": "4\nnet ten tea net\n",
+      "expected": "net net ten\ntea\n",
+      "hidden": false
+    },
+    {
+      "id": "h1",
+      "input": "1\nabc\n",
+      "expected": "abc\n",
+      "hidden": true
+    },
+    {
+      "id": "h2",
+      "input": "3\nabc def ghi\n",
+      "expected": "abc\ndef\nghi\n",
+      "hidden": true
+    },
+    {
+      "id": "h3",
+      "input": "5\nzz zz zz zz zz\n",
+      "expected": "zz zz zz zz zz\n",
+      "hidden": true
+    },
+    {
+      "id": "h4",
+      "input": "4\nab ba aab baa\n",
+      "expected": "aab baa\nab ba\n",
+      "hidden": true
+    },
+    {
+      "id": "h5",
+      "input": "7\nlisten silent enlist google gogole banana nabana\n",
+      "expected": "banana nabana\nenlist listen silent\ngogole google\n",
+      "hidden": true
+    },
+    {
+      "id": "h6",
+      "input": "5\naaa aa a aaaa aa\n",
+      "expected": "a\naa aa\naaa\naaaa\n",
+      "hidden": true
+    },
+    {
+      "id": "h7",
+      "input": "8\nrace care acre cat act tac dog god\n",
+      "expected": "acre care race\nact cat tac\ndog god\n",
+      "hidden": true
+    },
+    {
+      "id": "h8",
+      "input": "6\nabcdefghijklmnopqrst tsrqponmlkjihgfedcba abcdefghijklmnopqrss a b a\n",
+      "expected": "a a\nabcdefghijklmnopqrss\nabcdefghijklmnopqrst tsrqponmlkjihgfedcba\nb\n",
+      "hidden": true
+    }
+  ],
+  "checker": "exact",
+  "scale": {
+    "generator": "public class Gen {\n    // Prints n words of 5 letters. Every odd word is the reverse of the word before it, so there are many anagram pairs.\n    public static void main(String[] args) {\n        int n = Integer.parseInt(args[0]);\n        StringBuilder sb = new StringBuilder();\n        sb.append(n).append('\\n');\n        long seed = 777;\n        String prev = \"\";\n        for (int i = 0; i < n; i++) {\n            String w;\n            if (i % 2 == 1) {\n                w = new StringBuilder(prev).reverse().toString();\n            } else {\n                StringBuilder b = new StringBuilder();\n                for (int j = 0; j < 5; j++) {\n            seed = seed * 6364136223846793005L + 1442695040888963407L;\n                    b.append((char) ('a' + (seed >>> 33) % 26));\n                }\n                w = b.toString();\n            }\n            prev = w;\n            sb.append(w).append(i + 1 < n ? ' ' : '\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "sizes": [
+      2000,
+      20000,
+      60000
+    ]
+  },
+  "complexity": {
+    "optimal": {
+      "time": "O(n · L log L)",
+      "space": "O(n · L)"
+    },
+    "brute": {
+      "time": "O(n² · L log L)",
+      "space": "O(n · L)"
+    }
+  },
+  "solveMinutes": 30,
+  "reference": {
+    "brute": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return the groups. A group holds the words that use exactly the same letters.\n    // The order inside a group and the order of the groups do not matter here; main sorts them for printing.\n    static List<List<String>> groupWords(String[] words) {\n        // Take the first word that is not in a group yet, then compare it with every later word.\n        int n = words.length;\n        boolean[] used = new boolean[n];\n        List<List<String>> groups = new ArrayList<>();\n        for (int i = 0; i < n; i++) {\n            if (used[i]) {\n                continue;\n            }\n            List<String> g = new ArrayList<>();\n            g.add(words[i]);\n            used[i] = true;\n            for (int j = i + 1; j < n; j++) {\n                if (!used[j] && sameLetters(words[i], words[j])) {\n                    g.add(words[j]);\n                    used[j] = true;\n                }\n            }\n            groups.add(g);\n        }\n        return groups;\n    }\n\n    static boolean sameLetters(String a, String b) {\n        char[] x = a.toCharArray();\n        char[] y = b.toCharArray();\n        Arrays.sort(x);\n        Arrays.sort(y);\n        return Arrays.equals(x, y);\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        String[] words = new String[n];\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            words[i] = st.nextToken();\n        }\n        List<List<String>> groups = new ArrayList<>();\n        for (List<String> g : groupWords(words)) {\n            List<String> copy = new ArrayList<>(g);\n            Collections.sort(copy);\n            groups.add(copy);\n        }\n        groups.sort((x, y) -> x.get(0).compareTo(y.get(0)));\n        StringBuilder sb = new StringBuilder();\n        for (List<String> g : groups) {\n            sb.append(String.join(\" \", g)).append('\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "optimal": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // Return the groups. A group holds the words that use exactly the same letters.\n    // The order inside a group and the order of the groups do not matter here; main sorts them for printing.\n    static List<List<String>> groupWords(String[] words) {\n        // Words with the same letters have the same sorted letters. Use the sorted letters as a key.\n        Map<String, List<String>> byKey = new HashMap<>();\n        for (String w : words) {\n            char[] c = w.toCharArray();\n            Arrays.sort(c);\n            byKey.computeIfAbsent(new String(c), k -> new ArrayList<>()).add(w);\n        }\n        return new ArrayList<>(byKey.values());\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        int n = Integer.parseInt(in.readLine().trim());\n        String[] words = new String[n];\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        for (int i = 0; i < n; i++) {\n            words[i] = st.nextToken();\n        }\n        List<List<String>> groups = new ArrayList<>();\n        for (List<String> g : groupWords(words)) {\n            List<String> copy = new ArrayList<>(g);\n            Collections.sort(copy);\n            groups.add(copy);\n        }\n        groups.sort((x, y) -> x.get(0).compareTo(y.get(0)));\n        StringBuilder sb = new StringBuilder();\n        for (List<String> g : groups) {\n            sb.append(String.join(\" \", g)).append('\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "explanation": "Brute force takes each word and compares it with every later word by sorting both, which is O(n² · L log L). The better way notices that two words are anagrams exactly when their letters, sorted, give the same text. Sort the letters of each word once and use the result as a key in a hash map. All words with the same key go into the same list. This is O(n · L log L). Sorting the groups for printing is a small extra cost."
+  },
+  "mistakes": [
+    "Comparing words by their length or their letter sum, which treats \"ad\" and \"bc\" as the same.",
+    "Putting a set of letters in the key, so \"aab\" and \"abb\" look the same.",
+    "Dropping repeated words by using a set, when the copies must stay in the group.",
+    "Forgetting that a word with no partner is still a group of its own.",
+    "Sorting the key letters but printing the sorted letters instead of the original word."
+  ],
+  "edgeCases": [
+    "n = 1",
+    "no two words match",
+    "all words are the same",
+    "words of different lengths such as \"a\" and \"aa\"",
+    "repeated words"
+  ],
+  "followUp": "If the words were very long, sorting the letters of each one is slow. How could you build the key faster, and what is the cost?"
+}

@@ -1,0 +1,146 @@
+{
+  "v": 1,
+  "id": "course-order",
+  "kind": "coding",
+  "title": "Which course first?",
+  "difficulty": "medium",
+  "topics": [
+    "graphs",
+    "topological sort",
+    "heap"
+  ],
+  "exp": [
+    "1-3",
+    "3-6"
+  ],
+  "statement": "A college has n courses, numbered 1 to n. Some courses have a rule of the form \"a b\", which means course a must be finished before course b can start. You will take the courses one at a time, and each course must come after all its required courses. Print an order in which you can take all n courses. If more than one order is possible, print the smallest one: look at the first course of each order and choose the order with the smaller number, and if they are equal, compare the second course, and so on. In other words, at every step take the smallest-numbered course that is allowed. If no order is possible, print IMPOSSIBLE.",
+  "inputFormat": "The first line has n and m, the number of courses and the number of rules. Then m lines follow, each with two numbers a and b.",
+  "outputFormat": "One line with the n course numbers separated by spaces, or the word IMPOSSIBLE.",
+  "constraints": [
+    "1 ≤ n ≤ 100,000",
+    "0 ≤ m ≤ 200,000",
+    "1 ≤ a, b ≤ n",
+    "the same rule can appear more than once, and a can be equal to b"
+  ],
+  "examples": [
+    {
+      "input": "4 3\n1 2\n3 2\n2 4\n",
+      "output": "1 3 2 4\n",
+      "explain": "Courses 1 and 3 have no required course, so 1 goes first. Then 3 is the smallest allowed course, because 2 still waits for 3. After 3 comes 2, and after 2 comes 4."
+    },
+    {
+      "input": "3 3\n1 2\n2 3\n3 1\n",
+      "output": "IMPOSSIBLE\n",
+      "explain": "Course 1 needs 3, course 3 needs 2 and course 2 needs 1. They wait for each other in a circle, so no order is possible."
+    }
+  ],
+  "starter": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // pre[i] = {a, b} means course a must be finished before course b.\n    // Return the order in which to take all the courses (the smallest possible one,\n    // see the statement), or null when there is no valid order.\n    static int[] courseOrder(int n, int[][] pre) {\n        // Write your code here\n        return null;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int n = Integer.parseInt(st.nextToken());\n        int m = Integer.parseInt(st.nextToken());\n        int[][] pre = new int[m][2];\n        for (int i = 0; i < m; i++) {\n            st = new StringTokenizer(in.readLine());\n            pre[i][0] = Integer.parseInt(st.nextToken());\n            pre[i][1] = Integer.parseInt(st.nextToken());\n        }\n        int[] order = courseOrder(n, pre);\n        if (order == null) {\n            System.out.println(\"IMPOSSIBLE\");\n            return;\n        }\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < order.length; i++) {\n            sb.append(order[i]).append(i + 1 < order.length ? \" \" : \"\");\n        }\n        System.out.println(sb);\n    }\n}\n",
+  "tests": [
+    {
+      "id": "s1",
+      "input": "4 3\n1 2\n3 2\n2 4\n",
+      "expected": "1 3 2 4\n",
+      "hidden": false
+    },
+    {
+      "id": "s2",
+      "input": "3 3\n1 2\n2 3\n3 1\n",
+      "expected": "IMPOSSIBLE\n",
+      "hidden": false
+    },
+    {
+      "id": "h1",
+      "input": "1 0\n",
+      "expected": "1\n",
+      "hidden": true
+    },
+    {
+      "id": "h2",
+      "input": "3 1\n2 2\n",
+      "expected": "IMPOSSIBLE\n",
+      "hidden": true
+    },
+    {
+      "id": "h3",
+      "input": "4 2\n1 2\n1 2\n",
+      "expected": "1 2 3 4\n",
+      "hidden": true
+    },
+    {
+      "id": "h4",
+      "input": "4 4\n2 1\n3 2\n4 3\n3 4\n",
+      "expected": "IMPOSSIBLE\n",
+      "hidden": true
+    },
+    {
+      "id": "h5",
+      "input": "6 5\n6 5\n5 4\n4 3\n3 2\n2 1\n",
+      "expected": "6 5 4 3 2 1\n",
+      "hidden": true
+    },
+    {
+      "id": "h6",
+      "input": "6 6\n1 2\n2 3\n3 1\n4 5\n5 6\n6 4\n",
+      "expected": "IMPOSSIBLE\n",
+      "hidden": true
+    },
+    {
+      "id": "h7",
+      "input": "5 4\n5 1\n5 2\n1 3\n2 3\n",
+      "expected": "4 5 1 2 3\n",
+      "hidden": true
+    },
+    {
+      "id": "h8",
+      "input": "7 6\n3 1\n3 5\n1 7\n5 7\n6 2\n2 4\n",
+      "expected": "3 1 5 6 2 4 7\n",
+      "hidden": true
+    },
+    {
+      "id": "h9",
+      "input": "40 50\n22 21\n37 1\n32 27\n2 11\n2 25\n5 29\n20 19\n16 29\n34 3\n18 17\n27 28\n7 25\n10 17\n26 24\n40 16\n3 20\n36 17\n34 35\n19 14\n28 10\n37 16\n39 9\n20 22\n40 1\n40 37\n35 8\n32 28\n21 6\n6 4\n17 8\n22 19\n8 19\n7 25\n32 27\n25 10\n29 33\n40 5\n24 9\n35 20\n7 25\n21 38\n40 37\n6 26\n12 20\n40 1\n16 5\n28 34\n32 27\n13 40\n21 38\n",
+      "expected": "2 7 11 12 13 15 18 23 25 30 31 32 27 28 10 34 3 35 20 22 21 6 4 26 24 36 17 8 19 14 38 39 9 40 37 1 16 5 29 33\n",
+      "hidden": true
+    }
+  ],
+  "checker": "tokens",
+  "scale": {
+    "generator": "public class Gen {\n    // Prints n courses and 2n rules. Each rule joins two courses that are close to each other\n    // in a hidden shuffled order, so a valid order always exists.\n    public static void main(String[] args) {\n        int n = Integer.parseInt(args[0]);\n        int m = 2 * n;\n        int[] perm = new int[n];\n        for (int i = 0; i < n; i++) {\n            perm[i] = i + 1;\n        }\n        long seed = 99;\n        for (int i = n - 1; i > 0; i--) {\n            seed = seed * 6364136223846793005L + 1442695040888963407L;\n            int j = (int) ((seed >>> 33) % (i + 1));\n            int t = perm[i];\n            perm[i] = perm[j];\n            perm[j] = t;\n        }\n        StringBuilder sb = new StringBuilder();\n        sb.append(n).append(' ').append(m).append('\\n');\n        for (int k = 0; k < m; k++) {\n            seed = seed * 6364136223846793005L + 1442695040888963407L;\n            int p = (int) ((seed >>> 33) % (n - 1));\n            seed = seed * 6364136223846793005L + 1442695040888963407L;\n            int q = p + 1 + (int) ((seed >>> 33) % Math.min(10, n - 1 - p));\n            sb.append(perm[p]).append(' ').append(perm[q]).append('\\n');\n        }\n        System.out.print(sb);\n    }\n}\n",
+    "sizes": [
+      3000,
+      20000,
+      100000
+    ]
+  },
+  "complexity": {
+    "optimal": {
+      "time": "O((n + m) log n)",
+      "space": "O(n + m)"
+    },
+    "brute": {
+      "time": "O(n·(n + m))",
+      "space": "O(n)"
+    }
+  },
+  "solveMinutes": 35,
+  "reference": {
+    "brute": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // pre[i] = {a, b} means course a must be finished before course b.\n    // Return the order in which to take all the courses (the smallest possible one,\n    // see the statement), or null when there is no valid order.\n    static int[] courseOrder(int n, int[][] pre) {\n        // Pick the courses one by one. Each time, look at every rule to find the courses\n        // that still wait for an unfinished course, and take the smallest course that does not.\n        boolean[] done = new boolean[n + 1];\n        int[] order = new int[n];\n        for (int step = 0; step < n; step++) {\n            boolean[] blocked = new boolean[n + 1];\n            for (int[] rule : pre) {\n                if (!done[rule[0]]) {\n                    blocked[rule[1]] = true;\n                }\n            }\n            int pick = -1;\n            for (int c = 1; c <= n; c++) {\n                if (!done[c] && !blocked[c]) {\n                    pick = c;\n                    break;\n                }\n            }\n            if (pick == -1) {\n                return null;\n            }\n            done[pick] = true;\n            order[step] = pick;\n        }\n        return order;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int n = Integer.parseInt(st.nextToken());\n        int m = Integer.parseInt(st.nextToken());\n        int[][] pre = new int[m][2];\n        for (int i = 0; i < m; i++) {\n            st = new StringTokenizer(in.readLine());\n            pre[i][0] = Integer.parseInt(st.nextToken());\n            pre[i][1] = Integer.parseInt(st.nextToken());\n        }\n        int[] order = courseOrder(n, pre);\n        if (order == null) {\n            System.out.println(\"IMPOSSIBLE\");\n            return;\n        }\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < order.length; i++) {\n            sb.append(order[i]).append(i + 1 < order.length ? \" \" : \"\");\n        }\n        System.out.println(sb);\n    }\n}\n",
+    "optimal": "import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    // pre[i] = {a, b} means course a must be finished before course b.\n    // Return the order in which to take all the courses (the smallest possible one,\n    // see the statement), or null when there is no valid order.\n    static int[] courseOrder(int n, int[][] pre) {\n        // Count for every course how many rules still wait on it (its \"in-count\"). Courses with\n        // in-count 0 are allowed. Keep the allowed courses in a min-heap, take the smallest,\n        // and lower the in-count of the courses that needed it.\n        int[] head = new int[n + 1];\n        Arrays.fill(head, -1);\n        int[] nxt = new int[pre.length];\n        int[] to = new int[pre.length];\n        int[] inCount = new int[n + 1];\n        for (int i = 0; i < pre.length; i++) {\n            int a = pre[i][0];\n            int b = pre[i][1];\n            to[i] = b;\n            nxt[i] = head[a];\n            head[a] = i;\n            inCount[b]++;\n        }\n        PriorityQueue<Integer> allowed = new PriorityQueue<>();\n        for (int c = 1; c <= n; c++) {\n            if (inCount[c] == 0) {\n                allowed.add(c);\n            }\n        }\n        int[] order = new int[n];\n        int taken = 0;\n        while (!allowed.isEmpty()) {\n            int c = allowed.poll();\n            order[taken++] = c;\n            for (int e = head[c]; e != -1; e = nxt[e]) {\n                if (--inCount[to[e]] == 0) {\n                    allowed.add(to[e]);\n                }\n            }\n        }\n        return taken == n ? order : null;\n    }\n\n    public static void main(String[] args) throws IOException {\n        BufferedReader in = new BufferedReader(new InputStreamReader(System.in));\n        StringTokenizer st = new StringTokenizer(in.readLine());\n        int n = Integer.parseInt(st.nextToken());\n        int m = Integer.parseInt(st.nextToken());\n        int[][] pre = new int[m][2];\n        for (int i = 0; i < m; i++) {\n            st = new StringTokenizer(in.readLine());\n            pre[i][0] = Integer.parseInt(st.nextToken());\n            pre[i][1] = Integer.parseInt(st.nextToken());\n        }\n        int[] order = courseOrder(n, pre);\n        if (order == null) {\n            System.out.println(\"IMPOSSIBLE\");\n            return;\n        }\n        StringBuilder sb = new StringBuilder();\n        for (int i = 0; i < order.length; i++) {\n            sb.append(order[i]).append(i + 1 < order.length ? \" \" : \"\");\n        }\n        System.out.println(sb);\n    }\n}\n",
+    "explanation": "Brute force repeats n times: scan all rules to find the blocked courses, then take the smallest free one. That is O(n·(n + m)). The better way is a topological sort. Count for each course how many rules still wait on it, and put the courses with count 0 in a min-heap. Take the smallest one, then lower the count of every course that needed it, and push those that reach 0. This always takes the smallest allowed course, which gives the smallest order, in O((n + m) log n). If fewer than n courses were taken, the rest wait for each other in a circle, so the answer is IMPOSSIBLE."
+  },
+  "mistakes": [
+    "Using a plain queue instead of a min-heap, which gives a valid order but not the smallest one.",
+    "Forgetting the case where some courses are in a circle and printing a shorter order instead of IMPOSSIBLE.",
+    "Treating a rule \"a a\" (a course that needs itself) as harmless.",
+    "Counting a repeated rule once when adding to the in-count but twice when lowering it (or the other way round).",
+    "Reading the rule the wrong way round, so a and b swap places."
+  ],
+  "edgeCases": [
+    "no rules at all",
+    "a course that needs itself",
+    "a circle that covers only some of the courses",
+    "the same rule written more than once",
+    "rules that force the reverse of the number order"
+  ],
+  "followUp": "How would you print the courses grouped by semester, where every course that can be taken now is taken in the same semester?"
+}

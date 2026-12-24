@@ -1,0 +1,168 @@
+{
+  "v": 1,
+  "id": "cancel-rate",
+  "kind": "sql",
+  "title": "How many bookings get cancelled each day",
+  "difficulty": "medium",
+  "topics": [
+    "aggregates",
+    "case",
+    "dates"
+  ],
+  "exp": [
+    "fresher",
+    "1-3",
+    "3-6"
+  ],
+  "statement": "A bus company keeps one row for every seat booking: the day the booking was made (booked_on) and its status, which is either 'done' or 'cancelled'. Write a query that gives, for every day that has at least one booking, the percentage of that day's bookings that were cancelled, rounded to 2 decimal places. For example, 1 cancelled booking out of 3 is 33.33. Return the columns booked_on and cancel_percent, ordered by booked_on from the oldest day to the newest. A day with no cancelled booking shows 0.",
+  "outputFormat": "Columns: booked_on, cancel_percent. Ordered by booked_on, oldest first.",
+  "schema": "CREATE TABLE booking (\n  id INT PRIMARY KEY,\n  booked_on DATE NOT NULL,\n  status VARCHAR(10) NOT NULL\n);",
+  "tables": [
+    {
+      "name": "booking",
+      "columns": [
+        {
+          "name": "id",
+          "type": "INT",
+          "key": "primary"
+        },
+        {
+          "name": "booked_on",
+          "type": "DATE"
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR(10)"
+        }
+      ],
+      "rows": [
+        [
+          1,
+          "2026-04-01",
+          "done"
+        ],
+        [
+          2,
+          "2026-04-01",
+          "cancelled"
+        ],
+        [
+          3,
+          "2026-04-01",
+          "done"
+        ],
+        [
+          4,
+          "2026-04-02",
+          "done"
+        ],
+        [
+          5,
+          "2026-04-03",
+          "cancelled"
+        ],
+        [
+          6,
+          "2026-04-03",
+          "cancelled"
+        ]
+      ]
+    }
+  ],
+  "datasets": [
+    {
+      "id": "sample",
+      "hidden": false,
+      "covers": [
+        "duplicates"
+      ],
+      "sql": "INSERT INTO booking VALUES (1, '2026-04-01', 'done'), (2, '2026-04-01', 'cancelled'), (3, '2026-04-01', 'done'), (4, '2026-04-02', 'done'), (5, '2026-04-03', 'cancelled'), (6, '2026-04-03', 'cancelled');"
+    },
+    {
+      "id": "no-cancellations",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO booking VALUES (1, '2026-05-01', 'done'), (2, '2026-05-01', 'done'), (3, '2026-05-02', 'done');"
+    },
+    {
+      "id": "all-cancelled",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO booking VALUES (1, '2026-05-01', 'cancelled'), (2, '2026-05-01', 'cancelled');"
+    },
+    {
+      "id": "two-thirds",
+      "hidden": true,
+      "covers": [
+        "ties"
+      ],
+      "sql": "INSERT INTO booking VALUES (1, '2026-06-01', 'cancelled'), (2, '2026-06-01', 'cancelled'), (3, '2026-06-01', 'done'), (4, '2026-06-02', 'done'), (5, '2026-06-02', 'cancelled'), (6, '2026-06-02', 'done');"
+    },
+    {
+      "id": "one-in-eight",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO booking VALUES (1, '2026-07-01', 'cancelled'), (2, '2026-07-01', 'done'), (3, '2026-07-01', 'done'), (4, '2026-07-01', 'done'), (5, '2026-07-01', 'done'), (6, '2026-07-01', 'done'), (7, '2026-07-01', 'done'), (8, '2026-07-01', 'done');"
+    },
+    {
+      "id": "one-booking",
+      "hidden": true,
+      "covers": [],
+      "sql": "INSERT INTO booking VALUES (1, '2026-08-01', 'cancelled');"
+    },
+    {
+      "id": "empty",
+      "hidden": true,
+      "covers": [
+        "empty"
+      ],
+      "sql": ""
+    }
+  ],
+  "examples": [
+    {
+      "dataset": "sample",
+      "columns": [
+        "booked_on",
+        "cancel_percent"
+      ],
+      "rows": [
+        [
+          "2026-04-01",
+          "33.33"
+        ],
+        [
+          "2026-04-02",
+          "0.00"
+        ],
+        [
+          "2026-04-03",
+          "100.00"
+        ]
+      ],
+      "explain": "On 2026-04-01 one of three bookings is cancelled, which is 33.33 percent. On 2026-04-02 nothing is cancelled, so 0. On 2026-04-03 both bookings are cancelled, so 100."
+    }
+  ],
+  "ordered": true,
+  "check": null,
+  "solveMinutes": 12,
+  "reference": {
+    "query": "SELECT booked_on, ROUND(100.0 * SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) / COUNT(*), 2) AS cancel_percent FROM booking GROUP BY booked_on ORDER BY booked_on",
+    "other": "SELECT booked_on, ROUND(100 * AVG(CASE WHEN status = 'cancelled' THEN 1.0 ELSE 0.0 END), 2) AS cancel_percent FROM booking GROUP BY booked_on ORDER BY booked_on",
+    "explanation": "Group by day. Turn each booking into 1 when cancelled and 0 otherwise; the sum divided by the count is the share, and the average of those 0/1 values is the same share. Multiply by 100 and round."
+  },
+  "mistakes": [
+    "Dividing two integers and getting 0 or 1 instead of a fraction, because the division is done before multiplying by 100.0.",
+    "Using WHERE status = 'cancelled', which removes the days with no cancellation and also changes the count that goes in the bottom.",
+    "Forgetting to round, or rounding before the division.",
+    "Missing ORDER BY, so the days come in any order."
+  ],
+  "edgeCases": [
+    "a day with no cancelled booking",
+    "a day where every booking is cancelled",
+    "a share that is not a whole number, like one third",
+    "a day with a single booking",
+    "the booking table is empty"
+  ],
+  "followUp": "How would you show the percentage per month instead, and how would you also show the number of bookings next to it?"
+}
