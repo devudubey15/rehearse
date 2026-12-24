@@ -1,27 +1,27 @@
 # Rehearse
 
-Rehearse is an open-source Linux desktop app for practising job interviews. Add study notes or a resume, practise by speaking or typing with an AI interviewer, and review a scorecard with feedback on your answers and communication.
+Rehearse is an open-source Linux desktop app for practising job interviews. Add study notes or a resume, answer an AI interviewer's questions by speaking or typing, then review a scorecard with feedback on your answers and communication.
 
-The app opens in a Chrome app window. Its Java backend listens on the local computer and serves the page, stores data, connects to configured AI and voice services, reads PDFs, and runs coding and SQL exercises in a sandbox.
+The app opens in a Chrome app window. A Java backend runs on your computer. It serves the page, saves app data, connects to the AI and optional voice services you configure, reads PDFs, and runs coding and SQL exercises in a sandbox.
 
-## Status
+## Current status
 
-Rehearse is in active development and is not yet a finished release. The current app page is in [`frontend-next/`](frontend-next/). Some integrations have only been tested with local fakes, not real provider accounts.
+Rehearse is being developed and is not yet a finished release. The current app page is in [`frontend-next/`](frontend-next/). Some integrations have been tested with local fake services, but not with real provider accounts.
 
-## Requirements
+## What you need
 
 - Linux
 - Java 17 JDK and Maven to build the backend
 - Node.js 22 to build and test the page
-- Google Chrome to use the desktop app and microphone
-- `bubblewrap` (`bwrap`) for the Java coding and SQL exercises; without it, those exercises are unavailable
+- Google Chrome to use the desktop app and its microphone
+- `bubblewrap` (`bwrap`) to run Java coding and SQL exercises. Without it, those exercises are unavailable.
 - An API key for at least one supported AI provider to conduct AI interviews
 
-AI and optional text-to-speech services are configured by the user. Their service terms and data-use policies apply when those services receive prompts or audio-related requests.
+You configure AI and optional text-to-speech services yourself. When those services receive prompts or audio-related requests, their terms and data-use policies apply.
 
 ## Build and run from a checkout
 
-From the repository root:
+Run these commands from the repository root:
 
 ```sh
 node frontend-next/build.mjs
@@ -31,11 +31,11 @@ java -jar backend/target/rehearse.jar \
   --problems-dir "$PWD/problems"
 ```
 
-Open the `http://127.0.0.1:<port>/` address printed by the server in Chrome. The server binds to loopback only. Stop it with `Ctrl+C`.
+The server prints a local address, such as `http://127.0.0.1:<port>/`. Open that address in Chrome. The server accepts connections from this computer only. Stop it by pressing `Ctrl+C` in the terminal.
 
-The `--launch` option is intended for the installed app launcher: it opens the app window and uses the installed app's default paths. For a checkout in another location, use the explicit `--frontend-dir` and `--problems-dir` options as above.
+The `--launch` option is for the installed app launcher. It opens the app window and uses the installed app's default paths. If you are running the app from a checkout in a different location, use the `--frontend-dir` and `--problems-dir` options shown above.
 
-## Tests
+## Run tests
 
 ```sh
 mvn -f backend/pom.xml test
@@ -43,20 +43,20 @@ node frontend-next/build.mjs --check
 node --test frontend-next/tests/*.test.mjs
 ```
 
-The end-to-end browser tests use a scratch data folder and fake AI responses; they do not need a real AI key. See [`frontend-next/README.md`](frontend-next/README.md) for browser-flow tests and test-server instructions.
+The end-to-end browser tests use a scratch data folder and fake AI responses, so they do not need a real AI key. For browser-flow tests and test-server instructions, see [`frontend-next/README.md`](frontend-next/README.md).
 
 ## Data and privacy
 
-The backend stores app data under `$XDG_DATA_HOME/rehearse` (by default `~/.local/share/rehearse`) and provider keys under `$XDG_CONFIG_HOME/rehearse` (by default `~/.config/rehearse`). Keep these personal data and credentials out of the repository.
+The backend stores app data in `$XDG_DATA_HOME/rehearse` (by default, `~/.local/share/rehearse`). It stores provider keys in `$XDG_CONFIG_HOME/rehearse` (by default, `~/.config/rehearse`). Do not put personal data or credentials in the repository.
 
-The new page bundles its fonts and does not load page assets from the internet. AI and optional voice providers are external services; interview content sent to them is subject to their policies. The browser's default speech recognition may use an online service. Review the relevant settings and provider terms before use.
+The new page includes its fonts and does not load page assets from the internet. AI and optional voice providers are external services, so interview content sent to them is subject to their policies. The browser's default speech recognition may use an online service. Check the relevant settings and provider terms before using these services.
 
 ## Project documentation
 
 - [`docs/product/`](docs/product/): product requirements and decisions
-- [`docs/api/`](docs/api/): page-to-backend API design
+- [`docs/api/`](docs/api/): design for communication between the page and backend
 - [`docs/database/`](docs/database/): file-based data layout and write rules
 
 ## License
 
-Rehearse is licensed under the [MIT License](LICENSE). Third-party software and font notices are in [`THIRD-PARTY-NOTICES`](THIRD-PARTY-NOTICES).
+Rehearse is licensed under the [MIT License](LICENSE). Notices for third-party software and fonts are in [`THIRD-PARTY-NOTICES`](THIRD-PARTY-NOTICES).
