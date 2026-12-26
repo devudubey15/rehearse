@@ -323,7 +323,13 @@ Version 1 (before 2026-12-23) was different: a pattern had `examples` (only the 
 
 `ended` (optional, added on 2026-12-23): ids of interviews ended without a scorecard (`INT-37`). The day counts as practised, but the calendar does not count them as interviews. A file without it reads as an empty list.
 
+`study` (optional, added on 2026-12-26): the study minutes of each study timer run on that day, `{"<runId>": 95}`, written by `PUT /api/study/days/{date}`, which keeps the larger number per run (`STUDY-15`). The day counts as practised when they add up to at least 30. A file without it reads as `{}`.
+
 Ids instead of counts make saving the same scorecard again harmless.
+
+## Study timer
+
+`study/setup.json`, `study/run.json` and `study/plans/<planId>.json` (`STUDY-*`): the setup, the running timer and a saved plan (`{"id", "name", "plan", "savedAt"}`) in the shapes of [../api/15-study.md](../api/15-study.md), each with `"v": 2`. A few KB each. `run.json` is written at each block change, Pause, Skip or break, never every second; Reset removes it. A deleted saved plan goes to the trash for Undo (`REL-06`).
 
 ## AI usage
 

@@ -51,3 +51,4 @@ Every requirement has an ID, such as `INT-04`. Designs and code refer to it by t
 | [10-data.md](10-data.md) | Everything the app must remember (the input to the data design) |
 | [11-roadmap.md](11-roadmap.md) | Release plan and later ideas (P2) |
 | [13-daily-practice.md](13-daily-practice.md) | Daily practice: the Home screen, fixing mistakes, revision list and session, explain practice and English patterns, My answers |
+| [14-study-timer.md](14-study-timer.md) | The study session timer: the Study tab, the day's plan, the timer, its bells, and study days on Home |

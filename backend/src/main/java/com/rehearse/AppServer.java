@@ -35,11 +35,13 @@ public final class AppServer {
     /** A fixed port keeps the window's address the same, so Chrome remembers the microphone permission. */
     public static final int BASE_PORT = 41917;
 
-    static final String CSP_RELEASE_1 = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+    static final String CSP_RELEASE_1 = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
             + "font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; "
             + "object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
     private static final Pattern FONT = Pattern.compile("/fonts/[A-Za-z0-9._-]+\\.woff2");
+    /** The page's own scripts and style sheets: /src/<folders>/<name>.js or .css, nothing else from that folder. */
+    private static final Pattern SOURCE = Pattern.compile("/src/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.(js|css)");
     /** How much of an unread request body is read and dropped before an error reply. */
     private static final long DROP_MAX = 64L * 1024 * 1024;
 
@@ -128,6 +130,8 @@ public final class AppServer {
                 sendBytes(ex, Files.readAllBytes(frontendDir.resolve("icon.svg")), "image/svg+xml");
             } else if (method.equals("GET") && FONT.matcher(path).matches()) {
                 sendFont(ex, path.substring("/fonts/".length()));
+            } else if (method.equals("GET") && SOURCE.matcher(path).matches()) {
+                sendSource(ex, path.substring(1));
             } else if (!path.startsWith("/api/")) {
                 sendError(ex, 404, Map.of("code", "not_found", "message", "Not found."));
             } else if (!hasToken(ex) || !originAllowed(ex)) {
@@ -199,6 +203,23 @@ public final class AppServer {
             return;
         }
         sendBytes(ex, Files.readAllBytes(f), "font/woff2");
+    }
+
+    /**
+     * A script or style sheet of the page from frontend/src/ (the page loads them as ES modules). The pattern
+     * already refuses ".." and hidden names; the check below also keeps links from pointing outside src/.
+     */
+    private void sendSource(HttpExchange ex, String rel) throws IOException {
+        Path src = frontendDir.resolve("src").normalize();
+        Path f = frontendDir.resolve(rel).normalize();
+        if (!f.startsWith(src) || !Files.isRegularFile(f) || !f.toRealPath().startsWith(src.toRealPath())) {
+            Json.send(ex, 404, Map.of("code", "not_found", "message", "Not found."));
+            return;
+        }
+        String type = rel.endsWith(".js") ? "text/javascript; charset=utf-8" : "text/css; charset=utf-8";
+        // Always fresh: an updated app must never run a mix of old and new modules.
+        ex.getResponseHeaders().set("Cache-Control", "no-store");
+        sendBytes(ex, Files.readAllBytes(f), type);
     }
 
     /** True when the X-MI-Token header equals our token. */

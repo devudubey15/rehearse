@@ -38,6 +38,37 @@ class SecurityTest extends ApiTestBase {
     }
 
     @Test
+    void thePageScriptsAndStylesAreServedFromSrcOnly() throws Exception {
+        java.nio.file.Path front = tmp.resolve("frontend");
+        Files.createDirectories(front.resolve("src/features/study"));
+        Files.writeString(front.resolve("src/main.js"), "import './features/study/a.js';");
+        Files.writeString(front.resolve("src/features/study/a.js"), "export const a = 1;");
+        Files.writeString(front.resolve("src/features/study/a.css"), "a{color:red}");
+        Files.writeString(front.resolve("src/notes.txt"), "not served");
+        Files.writeString(front.resolve("package.json"), "{}");
+        Files.writeString(tmp.resolve("secret.js"), "outside");
+        Files.createSymbolicLink(front.resolve("src/link.js"), tmp.resolve("secret.js"));
+
+        HttpResponse<String> js = raw("/src/features/study/a.js", null, null);
+        assertEquals(200, js.statusCode());
+        assertEquals("export const a = 1;", js.body());
+        assertEquals("text/javascript; charset=utf-8", js.headers().firstValue("Content-Type").orElse(""));
+        assertEquals("nosniff", js.headers().firstValue("X-Content-Type-Options").orElse(""));
+        assertEquals("text/css; charset=utf-8", raw("/src/features/study/a.css", null, null).headers().firstValue("Content-Type").orElse(""));
+        for (String bad : new String[] {"/src/notes.txt", "/src/../package.json", "/src/%2e%2e/package.json", "/package.json",
+                "/src/link.js", "/src/missing.js", "/src/.hidden.js", "/src/features/../main.js"}) {
+            assertEquals(404, raw(bad, null, null).statusCode(), bad);
+        }
+    }
+
+    @Test
+    void thePageMayRunOnlyItsOwnScriptFiles() throws Exception {
+        String csp = raw("/", null, null).headers().firstValue("Content-Security-Policy").orElse("");
+        assertTrue(csp.contains("script-src 'self';"), csp);
+        assertTrue(!csp.contains("script-src 'self' 'unsafe-inline'"), csp);
+    }
+
+    @Test
     void noTokenWrongTokenOrAForeignOriginIs403() throws Exception {
         assertEquals(403, raw("/api/ping", null, null).statusCode());
         assertEquals(403, raw("/api/ping", "wrong", null).statusCode());

@@ -33,24 +33,24 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * Starts a real server on a free port with a data folder in a temp folder, and gives short helpers
  * to call it. Like httptest.NewServer in Go.
  */
-abstract class ApiTestBase {
+public abstract class ApiTestBase {
 
     /** Lets tests write JSON as {name:'x'} instead of "{\"name\":\"x\"}". */
-    static final ObjectMapper LOOSE = JsonMapper.builder()
+    protected static final ObjectMapper LOOSE = JsonMapper.builder()
             .enable(JsonReadFeature.ALLOW_SINGLE_QUOTES, JsonReadFeature.ALLOW_UNQUOTED_FIELD_NAMES).build();
 
-    static final String WINDOW = "window-aaaaaaaaaaaa1";
+    protected static final String WINDOW = "window-aaaaaaaaaaaa1";
 
     @TempDir
-    Path tmp;
+    protected Path tmp;
 
-    TestClock clock;
-    App app;
-    AppServer server;
-    HttpClient http;
+    protected TestClock clock;
+    protected App app;
+    protected AppServer server;
+    protected HttpClient http;
 
     @BeforeEach
-    void startServer() throws Exception {
+    protected void startServer() throws Exception {
         Path front = tmp.resolve("frontend");
         Files.createDirectories(front.resolve("fonts"));
         Files.writeString(front.resolve("index.html"), "<!doctype html><html><head><title>t</title></head><body></body></html>");
@@ -66,22 +66,22 @@ abstract class ApiTestBase {
     }
 
     /** The endpoints under test. A test class overrides this to give a fake PATH or home folder. */
-    Api api(App app) {
+    protected Api api(App app) {
         return new Api(app);
     }
 
     @AfterEach
-    void stopServer() {
+    protected void stopServer() {
         server.stop();
     }
 
-    static int freePort() throws IOException {
+    protected static int freePort() throws IOException {
         try (ServerSocket s = new ServerSocket(0)) {
             return s.getLocalPort();
         }
     }
 
-    static ObjectNode j(String loose) {
+    protected static ObjectNode j(String loose) {
         try {
             return (ObjectNode) LOOSE.readTree(loose);
         } catch (IOException e) {
@@ -89,13 +89,13 @@ abstract class ApiTestBase {
         }
     }
 
-    record Reply(int status, JsonNode json, String text) {
-        String code() {
+    public record Reply(int status, JsonNode json, String text) {
+        public String code() {
             return json == null ? null : json.path("code").asText();
         }
     }
 
-    Reply call(String method, String path, Object body, String window) throws Exception {
+    protected Reply call(String method, String path, Object body, String window) throws Exception {
         HttpRequest.Builder b = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.port() + path))
                 .header("X-MI-Token", server.token()).timeout(Duration.ofSeconds(20));
         if (window != null) {
@@ -111,46 +111,46 @@ abstract class ApiTestBase {
         return new Reply(r.statusCode(), json, r.body());
     }
 
-    Reply get(String path) throws Exception {
+    protected Reply get(String path) throws Exception {
         return call("GET", path, null, WINDOW);
     }
 
-    Reply post(String path, Object body) throws Exception {
+    protected Reply post(String path, Object body) throws Exception {
         return call("POST", path, body, WINDOW);
     }
 
-    Reply put(String path, Object body) throws Exception {
+    protected Reply put(String path, Object body) throws Exception {
         return call("PUT", path, body, WINDOW);
     }
 
-    Reply patch(String path, Object body) throws Exception {
+    protected Reply patch(String path, Object body) throws Exception {
         return call("PATCH", path, body, WINDOW);
     }
 
-    Reply delete(String path) throws Exception {
+    protected Reply delete(String path) throws Exception {
         return call("DELETE", path, null, WINDOW);
     }
 
     /** Reads a saved file in the data folder as text. */
-    String file(String rel) throws IOException {
+    protected String file(String rel) throws IOException {
         return Files.readString(app.dirs.data().resolve(rel));
     }
 
-    boolean exists(String rel) {
+    protected boolean exists(String rel) {
         return Files.exists(app.dirs.data().resolve(rel));
     }
 
     /** A clock the test can move forward, to see due dates and streaks change. */
-    static final class TestClock extends Clock {
+    protected static final class TestClock extends Clock {
         private Instant now;
         private final ZoneId zone;
 
-        TestClock(Instant now, ZoneId zone) {
+        public TestClock(Instant now, ZoneId zone) {
             this.now = now;
             this.zone = zone;
         }
 
-        void addDays(long days) {
+        public void addDays(long days) {
             now = now.plus(Duration.ofDays(days));
         }
 

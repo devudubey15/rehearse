@@ -1,5 +1,22 @@
 package com.rehearse.api;
 
+import com.rehearse.ai.AiApi;
+import com.rehearse.ai.ChatApi;
+import com.rehearse.daily.DailyApi;
+import com.rehearse.english.EnglishApi;
+import com.rehearse.english.ExplainApi;
+import com.rehearse.interview.InterviewApi;
+import com.rehearse.legacy.LegacyImport;
+import com.rehearse.legacy.LegacyStore;
+import com.rehearse.notes.NotesApi;
+import com.rehearse.notes.PdfApi;
+import com.rehearse.progress.ProgressApi;
+import com.rehearse.run.RunApi;
+import com.rehearse.reports.ScorecardsApi;
+import com.rehearse.study.StudyApi;
+import com.rehearse.system.SystemApi;
+import com.rehearse.ai.TtsApi;
+
 import com.rehearse.Env;
 import com.rehearse.ai.Ai;
 import com.rehearse.ai.Chat;
@@ -62,6 +79,7 @@ public final class Api {
         new EnglishApi(app).register(router);
         new ExplainApi(app).register(router);
         new ProgressApi(app).register(router);
+        new StudyApi(app).register(router);
         ClaudeCode claudeCode = new ClaudeCode(ai.env, app.dirs.claudeCode(), app.clock, ai.chatTimeoutMillis);
         HttpChat httpChat = new HttpChat(ai.upstream, ai.anthropic);
         Chat chat = new Chat(ai, claudeCode, httpChat, usage);

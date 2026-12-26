@@ -221,7 +221,19 @@ One day's explain practice (`DAILY-18`).
 | tries | For each prompt, up to 2 tries: the answer, how long, and the check (explanation score and ticks, the fix, the English corrections with their patterns, the better-told version), or "waiting for the AI check" |
 | status | Not started, in progress, stopped for now, or done |
 
-The calendar is not saved separately. It is built from the dates of scorecards, improvement work, revision tries and explain practice (`DAILY-14`).
+### Study plan and timer
+
+The study timer (`STUDY-01` to `STUDY-17`, added on 2026-12-26).
+
+| Field | Meaning |
+| --- | --- |
+| plan | The plan being edited: its kind (Full day or Single session), the sessions with their study blocks and stretch breaks, the breaks between sessions (countdown or wait for me), start and finish times |
+| sounds | For each of the 8 moments: on or off and its tone; one volume (`STUDY-13`) |
+| saved plans | Each with a name and a copy of a plan (`STUDY-08`) |
+| run | The running timer: the blocks being run, which block, when it started or was paused, the time spent in each, a nap or other break, the last skip (for Previous), bells that were silent during an interview (`STUDY-14`) |
+| study minutes | Per day, how many minutes of study the timer ran (`STUDY-15`) |
+
+The calendar is not saved separately. It is built from the dates of scorecards, improvement work, revision tries, explain practice and study minutes (`DAILY-14`, `STUDY-15`).
 
 ## How the app uses the data
 
@@ -238,6 +250,7 @@ The calendar is not saved separately. It is built from the dates of scorecards, 
 | Reading a few specific sections by id | On every turn | `INT-04` |
 | Reading and writing settings | As soon as a setting changes | `SETUP-12` |
 | Writing the ongoing interview | **After every turn** (the most written data) | `INT-19` |
+| Writing the study timer | At every block change, pause, skip or break, never every second | `STUDY-16` |
 | Reading and deleting the ongoing interview | When the app opens, and when the interview ends | `INT-19` |
 | Saving the scorecard | At the end of the interview | `SCORE-01` |
 | Each topic's last score from past scorecards, and English and filler words | When the scorecard is built | `SCORE-15` |

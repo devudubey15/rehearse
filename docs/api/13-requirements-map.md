@@ -2,7 +2,7 @@
 
 Every Release 1 requirement in [../product/](../product/README.md) is listed here: with the endpoints that serve it, under [Requirements that need no backend](#requirements-that-need-no-backend) (the page, the launcher, `install.sh` or a test script does it all), or in both when the page holds the rules and the backend only stores the result. P2 ideas are not in Release 1 and are not listed, except where the design already leaves room for them (end of this file).
 
-"Page" means `frontend-next/index.html`; all endpoints are under `/api/` unless written otherwise.
+"Page" means the app page in `frontend/` (`index.html` and its modules in `src/`); all endpoints are under `/api/` unless written otherwise.
 
 ## Notes (`NOTE-*`)
 
@@ -145,11 +145,27 @@ Every Release 1 requirement in [../product/](../product/README.md) is listed her
 | DAILY-11 | `GET`, `POST /my-answers`, `GET`, `PUT`, `DELETE /my-answers/{id}`, `GET /resume/sections`, `POST /chat` |
 | DAILY-12 | `POST /my-answers/{id}/practice`, `POST /chat` |
 | DAILY-13 | `POST /chat`, `POST /scorecards` (`stats.englishHelp`, `revision`) |
-| DAILY-14 | `GET /calendar` |
+| DAILY-14 | `GET /calendar` (with `study`, `STUDY-15`) |
 | DAILY-15 | `GET /revision?view=due`, `POST /revision/{id}/attempts`, `POST /revision/results` (`parts` for a story), `GET /revision?view=waiting`, `POST /chat` |
 | DAILY-17 | `POST /scorecards` (`englishPatterns`), `POST /english/checks`, `POST /explain/{date}/tries` (`check.corrections`), `GET /english/patterns` (`level`, `chart`, `sessions`), `GET /english/patterns/{id}` (every sample), `PUT /english/patterns/{id}` |
 | DAILY-18 | `GET /explain`, `GET /explain/{date}`, `PUT /explain/{date}`, `POST /explain/{date}/tries`, `POST /explain/{date}/tries/{prompt}/{n}/check`, `GET /calendar` |
 | DAILY-16 | `GET`, `POST /my-answers` (`kind: "story"`), `GET`, `PUT`, `DELETE /my-answers/{id}`, `POST /my-answers/{id}/practice` (`partsHit`), `POST /chat` |
+
+## Study timer (`STUDY-*`)
+
+| ID | Endpoints |
+| --- | --- |
+| STUDY-01 | `GET /study` |
+| STUDY-02 | `GET /study` (the chip is the page's) |
+| STUDY-03 to STUDY-06 | `PUT /study/setup` (the plan's rules and the fit check are the page's) |
+| STUDY-07 | `GET /study` (`run`) |
+| STUDY-08 | `POST /study/plans`, `GET /study/plans/{id}`, `DELETE /study/plans/{id}`, `POST /undo/{undoId}` |
+| STUDY-09 to STUDY-12 | `PUT /study/run`, `DELETE /study/run` (the timer runs in the page) |
+| STUDY-13 | `PUT /study/setup` (`sounds`; the tones are made in the page) |
+| STUDY-14 | `PUT /study/run` (`missed`) |
+| STUDY-15 | `PUT /study/days/{date}`, `GET /calendar` (`study`), `GET /study` (`studyToday`) |
+| STUDY-16 | `GET /study`, `PUT /study/run` |
+| STUDY-17 | The launcher's Chrome flags (no endpoint) |
 
 ## AI (`AI-*`)
 

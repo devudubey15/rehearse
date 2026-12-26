@@ -1,0 +1,746 @@
+/* Shared components, from the design canvas. Each feature adds its own sheet in features/<name>/. */
+
+/* Buttons: .btn (dark, main action), .ghost (outline), .text (no frame); sizes .sm and .big */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--hit);
+  padding: 0 22px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+  font: 600 var(--fs-15)/1.2 var(--font);
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap
+}
+
+.btn:hover {
+  color: var(--surface)
+}
+
+.btn.ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--line)
+}
+
+.btn.ghost:hover {
+  border-color: var(--ink);
+  background: var(--fill-soft);
+  color: var(--ink)
+}
+
+.btn.text {
+  background: transparent;
+  border-color: transparent;
+  color: var(--ink);
+  padding: 0 12px
+}
+
+.btn.text:hover {
+  background: var(--fill-hover)
+}
+
+.btn.sm {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: var(--fs-14)
+}
+
+.btn.big {
+  min-height: 56px;
+  padding: 0 30px;
+  font-size: var(--fs-17)
+}
+
+.btn.accent {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent)
+}
+
+.btn.danger {
+  background: transparent;
+  color: var(--bad);
+  border-color: var(--line)
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+  opacity: .45;
+  cursor: default;
+  pointer-events: none
+}
+
+/* Round icon button */
+.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--hit);
+  height: var(--hit);
+  border-radius: var(--r-pill);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  text-decoration: none;
+  flex: none
+}
+
+.icon:hover {
+  background: var(--fill-hover);
+  color: var(--ink)
+}
+
+.icon.on {
+  background: var(--ink);
+  color: var(--surface)
+}
+
+/* Tabs in the top bar */
+.tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+  padding: 0 18px;
+  border-radius: var(--r-pill);
+  font-weight: 600;
+  font-size: var(--fs-15);
+  color: var(--text-3);
+  text-decoration: none;
+  white-space: nowrap
+}
+
+.tab:hover {
+  color: var(--ink);
+  background: var(--fill-hover)
+}
+
+.tab.on,
+.tab.on:hover {
+  background: var(--ink);
+  color: var(--surface)
+}
+
+/* Choice pills (one of several) */
+.opt {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+  padding: 0 18px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: 500 var(--fs-15) var(--font);
+  cursor: pointer
+}
+
+.opt:hover {
+  border-color: var(--ink)
+}
+
+.opt.on,
+.opt[aria-pressed="true"],
+.opt[aria-checked="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface)
+}
+
+/* Cards and tiles */
+.card {
+  border: 1px solid var(--line);
+  border-radius: var(--r-16);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--surface);
+  min-width: 0
+}
+
+.card>h2 {
+  font-size: var(--fs-22)
+}
+
+.tile {
+  border: 1px solid var(--line);
+  border-radius: var(--r-16);
+  padding: 18px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: var(--surface)
+}
+
+.tl {
+  cursor: pointer;
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color .15s, box-shadow .15s
+}
+
+.tl:hover {
+  border-color: var(--ink);
+  box-shadow: var(--shadow-hover);
+  color: var(--ink)
+}
+
+.tlabel {
+  display: block;
+  font-size: var(--fs-13);
+  font-weight: 700;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  color: var(--text-2)
+}
+
+.tval {
+  display: block;
+  font-size: var(--fs-34);
+  font-weight: 700;
+  line-height: 1.1;
+  margin-top: 4px
+}
+
+.tval small {
+  font-size: var(--fs-17);
+  font-weight: 600;
+  color: var(--text-3)
+}
+
+/* Chips and tags */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--r-pill);
+  padding: 2px 10px;
+  font-size: var(--fs-12);
+  font-weight: 600;
+  background: var(--fill-tag);
+  color: var(--ink);
+  white-space: nowrap
+}
+
+.chip.dark {
+  background: var(--ink);
+  color: var(--surface)
+}
+
+.chip.line {
+  background: var(--surface);
+  border: 1px solid var(--line)
+}
+
+.chip.accent {
+  background: var(--accent);
+  color: var(--on-accent)
+}
+
+/* Form fields */
+.lbl {
+  display: block;
+  font-size: var(--fs-15);
+  font-weight: 600;
+  margin: 0 0 8px
+}
+
+.field,
+.sel {
+  width: 100%;
+  min-height: var(--hit);
+  border: 1px solid var(--line);
+  border-radius: var(--r-12);
+  padding: 0 14px;
+  font: 400 var(--fs-15) var(--font);
+  background: var(--surface);
+  color: var(--ink)
+}
+
+textarea.field {
+  padding: 12px 14px;
+  line-height: 1.5;
+  resize: vertical;
+  min-height: 120px
+}
+
+.field:hover,
+.sel:hover {
+  border-color: var(--edge)
+}
+
+/* Every <select> looks like the app's own dropdowns (.pop, the AI chip): the same ▾, and the open list in a raised
+   panel with rounded corners and a shadow. Chrome 135+ (customizable select); an older Chrome keeps its own list. */
+@supports (appearance: base-select) {
+
+  .sel,
+  .sel::picker(select) {
+    appearance: base-select
+  }
+
+  .sel {
+    display: flex;
+    align-items: center;
+    padding: 0;
+    cursor: pointer;
+    text-align: left
+  }
+
+  .sel::picker-icon {
+    display: none
+  }
+
+  .sel>.sel-btn {
+    all: unset;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    min-height: calc(var(--hit) - 2px);
+    padding: 0 14px;
+    cursor: inherit
+  }
+
+  .sel selectedcontent {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap
+  }
+
+  .sel:open .chev {
+    transform: rotate(180deg)
+  }
+
+  .sel:open {
+    border-color: var(--edge)
+  }
+
+  .sel:disabled {
+    cursor: not-allowed;
+    color: var(--text-3)
+  }
+
+  .sel::picker(select) {
+    margin: 8px 0;
+    padding: 8px;
+    background: var(--raised);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--r-16);
+    box-shadow: var(--shadow-pop);
+    font: 400 var(--fs-15) var(--font);
+    max-height: min(360px, 60vh);
+    overflow: auto
+  }
+
+  .sel option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 8px 12px;
+    border-radius: var(--r-8);
+    cursor: pointer;
+    white-space: normal
+  }
+
+  .sel option:hover,
+  .sel option:focus-visible {
+    background: var(--fill-hover);
+    outline: none
+  }
+
+  .sel option:checked {
+    font-weight: 600
+  }
+
+  .sel option::checkmark {
+    content: '✓';
+    order: 1;
+    margin-left: auto;
+    font-weight: 600
+  }
+
+  .sel option:disabled {
+    color: var(--text-3);
+    cursor: default
+  }
+}
+
+.help {
+  font-size: var(--fs-14);
+  color: var(--text-3);
+  line-height: 1.45
+}
+
+/* On/off switch: <button class="sw" role="switch" aria-checked="true"><i></i>Label</button> */
+.sw {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--fs-15);
+  font-weight: 500;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 6px 0;
+  min-height: var(--hit);
+  font-family: inherit
+}
+
+.sw>i {
+  width: 44px;
+  height: 26px;
+  border-radius: var(--r-pill);
+  background: var(--track);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  transition: background .2s
+}
+
+.sw>i::after {
+  content: "";
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform .2s var(--ease)
+}
+
+.sw[aria-checked="true"]>i {
+  background: var(--ink)
+}
+
+.sw[aria-checked="true"]>i::after {
+  transform: translateX(18px)
+}
+
+/* Progress bar and step ticks */
+.bar {
+  display: block;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--fill);
+  overflow: hidden
+}
+
+.bar>span {
+  display: block;
+  height: 100%;
+  background: var(--ink)
+}
+
+.st {
+  display: inline-flex;
+  gap: 4px;
+  flex: none
+}
+
+.st i {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--r-pill);
+  border: 1.5px solid var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 700 11px/1 var(--font);
+  font-style: normal;
+  color: var(--surface)
+}
+
+.st i.ok {
+  background: var(--ink)
+}
+
+/* Waiting: a small ring spinner and skeleton lines */
+.ring {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--r-pill);
+  border: 2.5px solid var(--track);
+  border-top-color: var(--ink);
+  flex: none;
+  animation: spin .9s linear infinite
+}
+
+.sk {
+  display: block;
+  height: 12px;
+  border-radius: var(--r-pill);
+  background: var(--fill)
+}
+
+/* Banner: a message inside the page (errors, waiting, offline) */
+.banner {
+  background: var(--fill-soft);
+  border-radius: var(--r-12);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-left: 4px solid var(--ink)
+}
+
+.banner strong {
+  font-size: 16px
+}
+
+.banner.bad {
+  border-left-color: var(--bad)
+}
+
+/* Tooltip on hover or focus: <span class="has-tip">…<span class="tip">Text</span></span> */
+.tip {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 61;
+  background: var(--tip-bg);
+  color: var(--tip-fg);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  line-height: 1.3;
+  padding: 5px 10px;
+  border-radius: var(--r-8);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s
+}
+
+:hover>.tip,
+:focus-visible>.tip {
+  opacity: 1
+}
+
+/* Dropdown: <details class="dd"><summary>…</summary><div class="pop">…</div></details> */
+.dd {
+  position: relative
+}
+
+.dd>summary {
+  list-style: none;
+  cursor: pointer
+}
+
+.dd>summary::-webkit-details-marker {
+  display: none
+}
+
+.pop {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 10px);
+  z-index: 60;
+  min-width: 240px;
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: var(--r-16);
+  box-shadow: var(--shadow-pop);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--ink);
+  white-space: normal;
+  text-align: left;
+  font-weight: 400;
+  font-size: var(--fs-15)
+}
+
+.pop.right {
+  left: auto;
+  right: 0
+}
+
+.chev {
+  font-size: 11px;
+  transition: transform .15s
+}
+
+details[open]>summary .chev {
+  transform: rotate(180deg)
+}
+
+/* Windows (dialogs): built by ui.openWindow() */
+.win-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 88px 40px 40px;
+  overscroll-behavior: contain
+}
+
+.win-layer>.scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(var(--shade), .45);
+  touch-action: none
+}
+
+.win {
+  position: relative;
+  width: min(980px, 100%);
+  max-height: min(780px, calc(100vh - 128px));
+  background: var(--raised);
+  border-radius: var(--r-20);
+  box-shadow: var(--shadow-win);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden
+}
+
+.win.small {
+  width: min(520px, 100%)
+}
+
+.win.mid {
+  width: min(660px, 100%)
+}
+
+.win-head {
+  flex: none;
+  padding: 22px 28px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  border-bottom: 1px solid var(--hairline)
+}
+
+.win-head h2 {
+  font-size: var(--fs-22)
+}
+
+.win-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 20px 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  scrollbar-gutter: stable;
+  overscroll-behavior: contain
+}
+
+.win-foot {
+  flex: none;
+  padding: 16px 28px 22px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap
+}
+
+html.win-open,
+html.win-open body {
+  overflow: hidden
+}
+
+/* Toasts: bottom centre, built by ui.toast() */
+.toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  width: max-content;
+  max-width: calc(100vw - 32px)
+}
+
+.toast {
+  pointer-events: auto;
+  background: var(--ink);
+  color: var(--surface);
+  border-radius: 14px;
+  padding: 10px 10px 10px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: var(--shadow-toast);
+  font-size: var(--fs-15);
+  min-height: 52px;
+  max-width: 640px
+}
+
+.toast.plain {
+  padding-right: 16px
+}
+
+.toast .tbtn {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--surface);
+  background: transparent;
+  color: var(--surface);
+  font: 700 var(--fs-14) var(--font);
+  cursor: pointer;
+  flex: none
+}
+
+.toast .tbtn:hover {
+  background: rgba(127, 127, 127, .25)
+}
+
+.toast .tbtn:focus-visible {
+  outline-color: var(--surface)
+}
+
+.toast .tx {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-pill);
+  border: 0;
+  background: transparent;
+  color: var(--surface);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center
+}
+
+/* Empty state */
+.empty {
+  border: 1px dashed var(--dashed);
+  border-radius: var(--r-16);
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+  color: var(--text-2)
+}
+
+.empty strong {
+  color: var(--ink);
+  font-size: var(--fs-19)
+}

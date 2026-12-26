@@ -1,0 +1,132 @@
+/* Design tokens (APP-15). Every colour has a light and a dark value; use only these names.
+   Values come from the design canvas (every board shares them). Text on --accent is always --on-accent (dark). */
+:root {
+  --ink: #141413;
+  --surface: #ffffff;
+  --text-1: #2f2f2c;
+  --text-2: #4a4a46;
+  --text-3: #5d5d58;
+  --text-4: #71716b;
+  --line: #cdcdc8;
+  --hairline: #e3e3df;
+  --hairline-2: #ececea;
+  --fill: #e8e8e4;
+  --fill-hover: #ecece8;
+  --fill-tag: #ebebe7;
+  --fill-soft: #f6f6f4;
+  --fill-well: #f2f2ef;
+  --fill-cell: #f1f1ee;
+  --code-bg: #fbfbf9;
+  --plane: #d8d8d4;
+  --track: #dcdcd7;
+  --edge: #adada7;
+  --dashed: #b5b5b0;
+  --grip: #85857f;
+  --accent: #ffe600;
+  --accent-soft: #fffbd1;
+  --mark: #fff3a3;
+  --accent-line: #ece6a8;
+  --accent-glow: #fff6a6;
+  --on-accent: #141413;
+  --bad: #b42318;
+  --good: #1a7f37;
+  --raised: #ffffff;
+  --shade: 20, 20, 19;
+  --chart: #141413;
+  --chart-ring: #141413;
+  --tip-bg: #141413;
+  --tip-fg: #ffffff;
+  --tip-sub: #e8e8e4;
+  --cal-on: #141413;
+  --cal-on-fg: #ffffff;
+  --step-done: #141413;
+  --calm: #1f6a80;
+  --calm-soft: #e8f3f6;
+  --calm-line: #b9dbe4;
+  --late: #9a3412;
+  color-scheme: light;
+
+  /* Type */
+  --font: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-15: 15px;
+  --fs-17: 17px;
+  --fs-19: 19px;
+  --fs-22: 22px;
+  --fs-26: 26px;
+  --fs-34: 34px;
+  --fs-40: 40px;
+
+  /* Space, radius, shadow */
+  --sp-4: 4px;
+  --sp-8: 8px;
+  --sp-12: 12px;
+  --sp-16: 16px;
+  --sp-24: 24px;
+  --sp-32: 32px;
+  --sp-40: 40px;
+  --r-8: 8px;
+  --r-12: 12px;
+  --r-16: 16px;
+  --r-20: 20px;
+  --r-pill: 999px;
+  --shadow-pop: 0 12px 32px rgba(var(--shade), .16);
+  --shadow-win: 0 20px 48px rgba(var(--shade), .25);
+  --shadow-toast: 0 10px 24px rgba(var(--shade), .2);
+  --shadow-hover: 0 4px 14px rgba(var(--shade), .08);
+
+  /* Motion (APP-16): only move, grow, fade or uncover */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --page-w: 1240px;
+  --page-pad: 40px;
+  --hit: 44px;
+}
+
+:root.th-dark {
+  --ink: #efeee8;
+  --surface: #1c1c1a;
+  --text-1: #dcdbd4;
+  --text-2: #c2c1ba;
+  --text-3: #a8a7a0;
+  --text-4: #8e8d86;
+  --line: #4a4944;
+  --hairline: #353430;
+  --hairline-2: #302f2c;
+  --fill: #33322e;
+  --fill-hover: #2c2c29;
+  --fill-tag: #2f2e2b;
+  --fill-soft: #242422;
+  --fill-well: #232321;
+  --fill-cell: #2a2a27;
+  --code-bg: #191917;
+  --plane: #121211;
+  --track: #3e3d39;
+  --edge: #63625c;
+  --dashed: #5c5b55;
+  --grip: #7a7973;
+  --accent: #ffe600;
+  --accent-soft: #2f2b12;
+  --mark: #574f12;
+  --accent-line: #4d4822;
+  --accent-glow: #5c5310;
+  --on-accent: #141413;
+  --bad: #ff8e80;
+  --good: #6bd48a;
+  --raised: #252523;
+  --shade: 0, 0, 0;
+  --chart: #ffe600;
+  --chart-ring: #1c1c1a;
+  --tip-bg: #3a3935;
+  --tip-fg: #efeee8;
+  --tip-sub: #c2c1ba;
+  --cal-on: #6b6a64;
+  --cal-on-fg: #efeee8;
+  --step-done: #8e8d86;
+  --calm: #7cc8dc;
+  --calm-soft: #17282d;
+  --calm-line: #2c4b54;
+  --late: #fdba74;
+  color-scheme: dark;
+}

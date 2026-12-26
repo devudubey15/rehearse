@@ -1,0 +1,11 @@
+{
+  "name": "rehearse-frontend",
+  "private": true,
+  "description": "The Rehearse app page: plain ES modules served by the Java backend. No dependencies, no build step.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/unit/*.test.mjs",
+    "test:e2e": "bash tests/e2e/all-flows.sh"
+  }
+}

@@ -54,6 +54,10 @@ $XDG_DATA_HOME/rehearse/                      folder mode 700
 │   ├── my-answers/<answerId>.json            one prepared answer with its practice tries (DAILY-11)
 │   ├── activity/<YYYY-MM-DD>.json            what was practised that day, for the calendar (DAILY-14)
 │   ├── ai-usage/<account>.json               calls and tokens per day, pauses, the user's limits (AI-17, AI-32)
+│   ├── study/                                the study timer (STUDY-*)
+│   │   ├── setup.json                        the plan being edited and the sounds
+│   │   ├── run.json                          the running timer, at most one
+│   │   └── plans/<planId>.json               one saved plan (STUDY-08)
 │   └── meta/ notes/ chunks/ reports/ rindex/ today's generic store, only until the one-time import
 ├── backups/                                  copies of data/ made before a migration, the last 3 (REL-07)
 │   └── 2026-12-21_09-30-00-v1/

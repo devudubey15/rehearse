@@ -31,6 +31,7 @@ The interview engine stays in the page (decided 2026-12-19): the plan, the moves
 | [12-system.md](12-system.md) | Status, System check, the data folder, backups and migration, the single writer, Undo, save errors |
 | [13-requirements-map.md](13-requirements-map.md) | Every requirement ID → its endpoints, and the requirements that need no backend |
 | [14-migration.md](14-migration.md) | Historical record of moving the page from `/api/store` to this API |
+| [15-study.md](15-study.md) | The study timer: its plan and sounds, the running timer, saved plans, study minutes on the calendar |
 
 ## Conventions
 
@@ -43,10 +44,11 @@ The interview engine stays in the page (decided 2026-12-19): the plan, the moves
 
 | Request | Reply |
 | --- | --- |
-| `GET /` and `GET /index.html` | `frontend-next/index.html` with `<meta name="mi-token" content="…">` and `<link rel="icon" href="/icon.svg" type="image/svg+xml">` inserted right after `<head>`, plus the security headers below |
+| `GET /` and `GET /index.html` | `frontend/index.html` with `<meta name="mi-token" content="…">` and `<link rel="icon" href="/icon.svg" type="image/svg+xml">` inserted right after `<head>`, plus the security headers below |
 | `GET /health` | `{"app":"rehearse","ok":true}` (the launcher uses it to find a running server, `APP-02`) |
 | `GET /icon.svg` | the app icon, `image/svg+xml` |
-| `GET /fonts/<name>.woff2` | a font file from `frontend-next/fonts/`, `font/woff2` (`PRIV-06`). The name must match `[A-Za-z0-9._-]+\.woff2`; anything else is 404. |
+| `GET /fonts/<name>.woff2` | a font file from `frontend/fonts/`, `font/woff2` (`PRIV-06`). The name must match `[A-Za-z0-9._-]+\.woff2`; anything else is 404. |
+| `GET /src/<path>.js`, `GET /src/<path>.css` | the page's ES modules and style sheets from `frontend/src/`, `text/javascript` or `text/css` with `Cache-Control: no-store`. Each folder name must match `[A-Za-z0-9_-]+` (so no `..` and no hidden names), and the file must really be inside `frontend/src/` (a link pointing outside is 404). Other file types are 404. |
 
 Anything else outside `/api/` is 404 `not_found`.
 
@@ -55,12 +57,12 @@ Anything else outside `/api/` is 404 `not_found`.
 **CSP in Release 1** (nothing from the internet, `PRIV-06`):
 
 ```
-default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self';
+default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self';
 img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:;
 object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 ```
 
-The current page bundles its scripts and styles, serves its fonts locally, and loads no page assets from the internet.
+The page runs only its own script files (`script-src 'self'`, no inline scripts): `index.html` loads `/src/theme-early.js`, `/src/styles/index.css` and the module `/src/main.js`, which imports the rest. Styles still allow `'unsafe-inline'` for `style` attributes. Nothing is loaded from the internet.
 
 ### Security checks on every request
 

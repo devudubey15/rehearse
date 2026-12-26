@@ -3,7 +3,7 @@ package com.rehearse;
 import com.rehearse.ai.Ai;
 import com.rehearse.api.Api;
 import com.rehearse.api.App;
-import com.rehearse.api.EnglishV2;
+import com.rehearse.english.EnglishV2;
 import com.rehearse.pdf.PdfJobs;
 import com.rehearse.run.JavaRuns;
 import com.rehearse.store.DataDir;
@@ -33,7 +33,7 @@ import java.util.concurrent.TimeUnit;
  * --launch        open the app window, starting the server in the background if none is running
  *                 (what the menu entry runs, see {@link Launcher})
  * --port          port to listen on (default: the first free one from 41917)
- * --frontend-dir  folder holding index.html and icon.svg (default: ~/rehearse/frontend-next)
+ * --frontend-dir  folder holding index.html, src/, fonts/ and icon.svg (default: ~/rehearse/frontend)
  * --problems-dir  the problem bank (default: problems/ next to the frontend folder, else
  *                 ~/.local/share/rehearse/app/problems)
  * --idle          stop after this many seconds without requests (default 900, APP-03)
@@ -51,7 +51,7 @@ public final class Main {
 
     public static void main(String[] args) throws Exception {
         int port = 0;
-        Path frontendDir = Path.of(System.getProperty("user.home"), "rehearse", "frontend-next");
+        Path frontendDir = Path.of(System.getProperty("user.home"), "rehearse", "frontend");
         Path problemsDir = null;
         int idleSeconds = 900;
         boolean launch = false;

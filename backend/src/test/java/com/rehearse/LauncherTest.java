@@ -122,6 +122,11 @@ class LauncherTest {
         assertTrue(lines.contains("--app=http://127.0.0.1:" + port + "/"), args);
         assertTrue(lines.contains("--user-data-dir=" + dirs.profile()), args);
         assertTrue(lines.contains("--class=Rehearse"), args);
+        // The study timer's bells and clock keep going in a hidden window, without a click first (STUDY-13, STUDY-17).
+        for (String flag : List.of("--autoplay-policy=no-user-gesture-required", "--disable-background-timer-throttling",
+                "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows")) {
+            assertTrue(lines.contains(flag), flag + ": " + args);
+        }
         assertFalse(lines.contains("--enable-speech-dispatcher"), "no robotic computer voices and no Chrome warning bar (VOICE-10, dropped): " + args);
         assertTrue(Files.isDirectory(dirs.profile()));
 

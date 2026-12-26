@@ -156,7 +156,7 @@ Reply 200 `{"undo": "<undoId>"}`. Errors: 404, 409 `not_writer`, 507.
 
 ## English patterns (`DAILY-17`)
 
-One small file per pattern. The pattern names come from a fixed list in the page (`ENGLISH_PATTERNS` in core `70-score.js`, draft: 20); the server checks only their form (`id`: lowercase letters, digits and `_`, at most 40), so the list can change without a server change. The page asks the AI for ids from that list only, and drops any other id before sending (`ENG-02`).
+One small file per pattern. The pattern names come from a fixed list in the page (`ENGLISH_PATTERNS` in core `features/reports/score.logic.js`, draft: 20); the server checks only their form (`id`: lowercase letters, digits and `_`, at most 40), so the list can change without a server change. The page asks the AI for ids from that list only, and drops any other id before sending (`ENG-02`).
 
 Changed on 2026-12-23, after the first real interviews: **a mistake becomes a pattern only with 5 samples**, every sample is stored and shown, and there is **no "Learned"**: a pattern only counts how often the wrong form came up in each session. Old files are converted at start (data version 2, [../database/02-write-rules.md](../database/02-write-rules.md#version-2-english-patterns-2026-12-23)).
 
@@ -390,14 +390,15 @@ Query: `from=YYYY-MM-DD&to=YYYY-MM-DD` (at most 400 days; default: the current m
   "today": "2026-12-21",
   "days": {
     "2026-12-19": {"interviews": 1, "fix": true, "revision": 0, "explain": false},
-    "2026-12-20": {"interviews": 0, "fix": false, "revision": 8, "explain": true}
+    "2026-12-20": {"interviews": 0, "fix": false, "revision": 8, "explain": true, "study": 220}
   },
   "streak": {"current": 3, "thisWeek": ["2026-12-15", "2026-12-16", "2026-12-19", "2026-12-20"]}
 }
 ```
 
-- A day counts as practised when it has an interview, one ended without a scorecard (`INT-37`, [02-interview.md](02-interview.md)), improvement work ("Fix my mistakes"), a revision try or explain practice (`DAILY-14`, [../product/10-data.md](../product/10-data.md#my-answer)).
+- A day counts as practised when it has an interview, one ended without a scorecard (`INT-37`, [02-interview.md](02-interview.md)), improvement work ("Fix my mistakes"), a revision try, explain practice (`DAILY-14`, [../product/10-data.md](../product/10-data.md#my-answer)), or at least 30 minutes of study with the study timer (`STUDY-15`, [15-study.md](15-study.md#put-apistudydaysdate)).
+- `study`: the day's study minutes, also when under 30 (then the day is listed only if it counts for another reason).
 - `streak.current`: days in a row ending today, or ending yesterday if today has nothing yet, so the streak does not drop in the morning. A missed day starts it again from 0, without scolding.
 - `thisWeek`: practised days from Monday to today, for the Streak tile (`DAILY-01`).
 
-The server keeps one small file per day with activity, updated by the scorecard, Fix my mistakes, revision and explain practice endpoints, so the calendar never reads the scorecards ([../product/10-data.md](../product/10-data.md#what-to-decide-in-phase-3)).
+The server keeps one small file per day with activity, updated by the scorecard, Fix my mistakes, revision, explain practice and study timer endpoints, so the calendar never reads the scorecards ([../product/10-data.md](../product/10-data.md#what-to-decide-in-phase-3)).

@@ -22,12 +22,13 @@ Everything today's app does (all P0 and P1) is rebuilt on the new API design, th
 - hands-on tasks: only in a notes interview, small practical tasks on important topics, with their own timer (`HANDS-01` to `HANDS-05`, `SETUP-15`, `SCORE-19`);
 - SQL queries: writing a query in Technical and Mixed rounds, tables on screen, and the query checked by running it on a small database in the sandbox (`SQL-01` to `SQL-07`, `SCORE-13`);
 - trust: "Are you sure?" and Undo on delete, a data version and a copy on app updates, a single window, a message when a save fails, no broken interview when the laptop sleeps or the internet goes, and big or damaged PDFs (`REL-06` to `REL-10`, `INT-35`, `AI-35`, `NOTE-22`);
-- daily practice: the Home screen (what needs work, and how far you have come), "Fix my mistakes" (Learn, Explain it again), the revision list and the revision session, explain practice and English patterns, My answers, "How do I say this in English?" and the calendar (`DAILY-01` to `DAILY-18`).
+- daily practice: the Home screen (what needs work, and how far you have come), "Fix my mistakes" (Learn, Explain it again), the revision list and the revision session, explain practice and English patterns, My answers, "How do I say this in English?" and the calendar (`DAILY-01` to `DAILY-18`);
+- the study session timer, brought in from the user's own timer app: a Study tab, the day's plan, bells, and study days on Home (`STUDY-01` to `STUDY-17`, added on 2026-12-26).
 
 **Release 1 counts as done when:**
 
 - every P0 and P1 requirement works;
-- the end-to-end test (`tests/drive.mjs`) passes against the Java backend;
+- the end-to-end test (`frontend/tests/e2e/drive.mjs`) passes against the Java backend;
 - the security checks (token, Host, Origin) pass;
 - every problem bank problem's reference solution passes all its tests, and no statement is copied from another site (`CODE-11`, `CODE-12`);
 - every SQL problem's reference query runs without error on all data, and the other way gives the same result too (`SQL-06`);
@@ -55,6 +56,8 @@ Decided on 2026-12-20. Nothing is removed from Release 1; only the order of buil
 5. **Special rounds:** Coding, SQL, hands-on tasks and System design, with the sandbox and problem bank (`CODE-01` to `CODE-13`, `SQL-01` to `SQL-07`, `HANDS-01` to `HANDS-05`, `SD-01` to `SD-05`).
 6. **Big notes and Progress:** folder import, topic tree, coverage, big PDFs, and progress on the Home screen (`NOTE-13` to `NOTE-22`, `PROG-01` to `PROG-10`).
 7. **Release:** `install.sh`, System check, the rest of the privacy work, license notices, and all tests (`APP-13`, `APP-14`, `PRIV-05` to `PRIV-09`).
+
+The study timer (`STUDY-01` to `STUDY-17`) was added on 2026-12-26, after milestones 1 to 3 were in daily use; it is built at once, because it needs nothing from the later milestones.
 
 If one milestone needs something from another (for example, Prepare's weak-topic window needs the topic ratings, `PROG-04`), that part is built first.
 

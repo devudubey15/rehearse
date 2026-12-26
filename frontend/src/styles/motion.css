@@ -1,0 +1,197 @@
+/* Calm motion (APP-16): things move, grow, fade or uncover; no per-element colour fading, no layout change while moving.
+   All of it is off when the computer asks for reduced motion. */
+
+/* The theme spreads from the button in a circle (a view transition of .th-page only) */
+:root {
+   view-transition-name: none
+}
+
+.th-page {
+   view-transition-name: th-page
+}
+
+::view-transition-group(th-page),
+::view-transition-old(th-page),
+::view-transition-new(th-page) {
+   animation: none;
+   mix-blend-mode: normal
+}
+
+.th-switching :is(.btn, .tab, .gear, .themebtn, .aichip>summary, button, .tl, a, .opt, .sw>i, .sw>i::after) {
+   transition: none !important
+}
+
+@keyframes th-enter {
+   from {
+      opacity: .6;
+      transform: translateY(6px)
+   }
+}
+
+@keyframes th-fade {
+   from {
+      opacity: 0
+   }
+}
+
+@keyframes th-pop {
+   from {
+      opacity: 0;
+      transform: translateY(-6px) scale(.98)
+   }
+}
+
+@keyframes th-rise {
+   from {
+      opacity: 0;
+      transform: translateY(16px) scale(.98)
+   }
+}
+
+@keyframes th-ring {
+   from {
+      stroke-dashoffset: var(--arc)
+   }
+}
+
+@keyframes th-draw {
+   from {
+      stroke-dashoffset: 1
+   }
+}
+
+@keyframes th-grow {
+   from {
+      transform: scaleX(0)
+   }
+}
+
+@keyframes th-pulse {
+   from {
+      transform: scale(1);
+      opacity: 1
+   }
+
+   to {
+      transform: scale(1.45);
+      opacity: 0
+   }
+}
+
+@keyframes th-dot {
+   50% {
+      opacity: .35
+   }
+}
+
+@keyframes th-toast {
+   from {
+      opacity: 0;
+      transform: translateY(12px)
+   }
+}
+
+@keyframes spin {
+   to {
+      transform: rotate(360deg)
+   }
+}
+
+/* A screen settles in; the old one stays until the new one is ready, so the page is never blank */
+.view>.enter {
+   animation: th-enter .28s var(--ease)
+}
+
+details[open]>summary~* {
+   animation: th-pop .18s var(--ease)
+}
+
+@supports (appearance: base-select) {
+   .sel:open::picker(select) {
+      animation: th-pop .18s var(--ease)
+   }
+}
+
+.win-layer,
+.elsewhere {
+   animation: th-fade .2s ease-out
+}
+
+.win-layer>.win {
+   animation: th-rise .28s var(--ease)
+}
+
+.win-layer.closing {
+   animation: th-fade .16s ease-in reverse forwards
+}
+
+.toast {
+   animation: th-toast .22s var(--ease)
+}
+
+.btn,
+.tab,
+.gear,
+.themebtn,
+.aichip>summary,
+button,
+.opt {
+   transition: background-color .15s, border-color .15s, color .15s, transform .12s
+}
+
+.btn:active,
+.tab:active,
+.gear:active,
+.themebtn:active,
+.aichip>summary:active,
+button:active,
+.opt:active {
+   transform: scale(.97)
+}
+
+.ac-fill {
+   animation: th-ring .9s var(--ease) .2s both
+}
+
+.draw {
+   stroke-dasharray: 1;
+   animation: th-draw 1s cubic-bezier(.4, 0, .2, 1) .25s both
+}
+
+.bar>span,
+.grow {
+   transform-origin: left;
+   animation: th-grow .8s var(--ease) .15s both
+}
+
+.settled .bar>span {
+   animation: none
+}
+
+.live {
+   position: relative
+}
+
+.live::after {
+   content: "";
+   position: absolute;
+   inset: 0;
+   border-radius: 50%;
+   box-shadow: 0 0 0 4px rgba(255, 230, 0, .55);
+   pointer-events: none;
+   animation: th-pulse 1.6s ease-out infinite
+}
+
+.livedot {
+   animation: th-dot 1.4s ease-in-out infinite
+}
+
+@media (prefers-reduced-motion:reduce) {
+
+   *,
+   *::before,
+   *::after {
+      animation: none !important;
+      transition: none !important
+   }
+}

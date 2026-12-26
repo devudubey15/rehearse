@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Rehearse</title>
+<!-- The server inserts the page token and the icon right after <head> (AppServer.sendPage). -->
+<style>html.th-early{background:#ffffff;color-scheme:light}html.th-early.th-dark{background:#1c1c1a;color-scheme:dark}</style>
+<script src="/src/theme-early.js"></script>
+<link rel="stylesheet" href="/src/styles/index.css">
+<script type="module" src="/src/main.js"></script>
+</head>
+<body>
+<div class="th-page" id="page">
+<header class="top" id="top"></header>
+<main class="view" id="view" tabindex="-1"></main>
+</div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div id="windows"></div>
+</body>
+</html>
