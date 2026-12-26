@@ -124,17 +124,19 @@ try {
     await ev(`(document.querySelector('[data-row=mic-deepgram]') || {}).innerText`));
   check('the mic now uses Deepgram', (await cfg()).use === 'deepgram' && await waitFor(`document.body.innerText.includes('Now: Deepgram turns your voice into text.')`));
   check('the on-device switch is for Chrome only', !(await ev(`!!document.querySelector('[data-act=ondevice]')`)));
-  // VOICE-13: the same key gives Deepgram's voice in Your voices, below the browser voice until moved up
+  // VOICE-13: the same key gives Deepgram's voice: a chip with "key saved" in Add a voice service until added
   const vrow = `document.querySelector('.vlist [data-row=deepgram]')`;
-  check('Deepgram is in Your voices with the same key, not used until moved up', await waitFor(`!!${vrow} && !/Needs a key/.test(${vrow}.innerText) && /below the browser voice/.test(${vrow}.innerText)`),
-    await ev(`(${vrow} || {}).innerText`));
+  check('Deepgram waits in Add a voice service with the same key', await waitFor(`!${vrow} && /key saved/.test((document.querySelector('[data-vadd] [data-act=vadd][data-id=deepgram]') || {}).textContent || '')`),
+    await ev(`(document.querySelector('[data-vadd]') || {}).innerText`));
+  await ev(`(document.querySelector('[data-act=vadd][data-id=deepgram]').click(), true)`);
+  check('added: Deepgram is in Your voices with the mic\'s key, closed', await waitFor(`!!${vrow} && !/Needs a key/.test(${vrow}.innerText) && !${vrow}.querySelector('.vdet')`), await ev(`(${vrow} || {}).innerText`));
   await ev(`(document.querySelector('[data-act=vtoggle][data-id=deepgram]').click(), true)`);
   check('its voices are English with their accent, British first, Pandora chosen', await waitFor(`/Pandora · British · female/.test((document.querySelector('[data-f=svoice][data-id=deepgram] option:checked') || {}).textContent || '')`),
     await ev(`(document.querySelector('[data-f=svoice][data-id=deepgram] option:checked') || {}).textContent`));
   check('its note says: no Indian accent, the mic\'s key', await ev(`/no Indian accent/.test(${vrow}.innerText) && /same key as Deepgram in Your mic/.test(${vrow}.innerText)`));
   check('its voices are grouped by accent, British first', await ev(`[...document.querySelectorAll('[data-f=svoice][data-id=deepgram] optgroup')].map(g => g.label).join(',')`) === 'British,Australian,Filipino,American',
     await ev(`[...document.querySelectorAll('[data-f=svoice][data-id=deepgram] optgroup')].map(g => g.label).join(',')`));
-  check('its row shows the one Deepgram credit bar, also below the browser voice', await ev(`!!${vrow}.querySelector('.vbar') && /shared by the mic and the voice/.test(${vrow}.innerText)`),
+  check('its row shows the one Deepgram credit bar', await ev(`!!${vrow}.querySelector('.vbar') && /shared by the mic and the voice/.test(${vrow}.innerText)`),
     await ev(`${vrow}.innerText`));
   await shot('your-voices-deepgram.png');
   await ev(`(document.querySelector('[data-act=vtoggle][data-id=deepgram]').click(), true)`);

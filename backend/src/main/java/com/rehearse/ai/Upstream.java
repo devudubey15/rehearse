@@ -456,6 +456,12 @@ public final class Upstream {
         if (j.isArray() && j.size() > 0) {
             j = j.get(0);
         }
+        if (j.isObject() && j.path("detail").isObject() && !j.path("detail").path("message").asText("").isEmpty()) {
+            // FastAPI style (ElevenLabs): {"detail": {"status": "missing_permissions", "message": "..."}}
+            JsonNode d = j.path("detail");
+            String st = d.path("status").asText("");
+            return clip((st.isEmpty() ? "" : st + ": ") + d.path("message").asText(), 300);
+        }
         if (j.isObject()) {
             JsonNode e = j.has("error") ? j.get("error") : j;
             if (e.isObject()) {
@@ -477,7 +483,8 @@ public final class Upstream {
     public static AiError httpError(int status, String msg, String who, HttpHeaders headers, String raw) {
         String low = msg.toLowerCase(Locale.ROOT);
         if (status == 401 || status == 403) {
-            return new AiError("bad_key", who + " did not accept the API key (" + status + "). Check it in AI settings.", 502, status, null);
+            // the provider's own words are kept: some say "quota exceeded" with a 401 (ElevenLabs), which is not a wrong key
+            return new AiError("bad_key", who + " did not accept the API key (" + status + "). Check it in AI settings.", 502, status, null).said(msg);
         }
         if (status == 429) {
             AiError e = new AiError("rate_limited", who + " says there are too many requests or the quota is used up: " + msg, 429, status,

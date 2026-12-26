@@ -457,6 +457,12 @@ public final class Config {
         v.put("check", checkState(pc));
         v.put("free", p.free());
         v.put("freeNote", p.freeNote());
+        String every = Providers.LIMIT_EVERY.get(p.id());
+        if (every == null) {
+            v.putNull("limitEvery");
+        } else {
+            v.put("limitEvery", every);
+        }
         v.put("keyUrl", p.keyUrl());
         v.putNull("training"); // PRIV-08: filled in once each provider's policy has been checked
         return v;

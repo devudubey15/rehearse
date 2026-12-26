@@ -28,7 +28,7 @@ const fake = http.createServer((req, res) => {
   let body = '';
   req.on('data', d => { body += d; });
   req.on('end', () => {
-    seen.push({path: req.url, headers: req.headers, body});
+    seen.push({path: req.url, headers: req.headers, body, at: Date.now()});
     res.setHeader('Content-Type', 'application/json');
     const good = req.headers['x-goog-api-key'] === 'GOOGLE-KEY-OK';
     if (req.url === '/text-to-speech') res.end(JSON.stringify({audios: [wav.toString('base64')]}));
@@ -86,9 +86,13 @@ try {
   const cfgNow = () => fetch(URL_ + 'api/tts/config', {headers: {'X-MI-Token': T}}).then(r => r.json());
   const rowsNow = `[...document.querySelectorAll('.vlist [data-row]')].map(x => x.dataset.row).join()`;
   const statOf = id => `(document.querySelector('[data-row=${id}] .stat') || {}).textContent || ''`;
-  check('one list: browser voice first, the services need a key, Deepgram last (VOICE-08, VOICE-13)', await ev(`${rowsNow} === 'browser,google,azure,sarvam,deepgram' && /Needs a key/.test(${statOf('google')})`));
+  const chipsNow = `[...document.querySelectorAll('[data-vadd] [data-act=vadd]')].map(x => x.dataset.id).join()`;
+  check('Your voices has only the browser voice, speaking now; the four services wait in Add a voice service (VOICE-08, VOICE-13)', await ev(`${rowsNow} === 'browser' && /Speaks now/.test(document.querySelector('[data-row=browser]').innerText)`) && await ev(chipsNow) === 'google,azure,cartesia,elevenlabs,gemini,sarvam,deepgram,speechmatics,gnani,smallest,vartaloop'
+    && await ev(`[...document.querySelectorAll('[data-vadd] .addg-h')].map(x => x.textContent).join() === 'Free every day or month,Free credit, once,Paid'`), await ev(chipsNow));
+  check('AI-42: chips and rows say when the free amount comes back; All your voices together ends with the browser voice', await ev(`(document.querySelector('[data-vadd] [data-id=gemini] .ltag-s') || {}).textContent === 'daily'
+    && (document.querySelector('[data-vadd] [data-id=gnani] .ltag-s') || {}).textContent === 'one-time' && document.querySelector('[data-row=browser] .ltag').textContent === 'No limit'
+    && /Only the browser voice/.test(document.querySelector('[data-vcap]').textContent) && !!document.querySelector('[data-vcap-row=browser]')`));
   const toneOf = id => ev(`[...document.querySelector('[data-row=${id}] .stat').classList].filter(c => c !== 'stat').join()`);
-  check('status kinds look different: Needs a key is a dashed "to do"', await toneOf('google') === 'todo' && await toneOf('browser') === 'ok');
   check('the browser voice line counts English and Hindi voices (Hindi reads English with an Indian accent)', await ev(`/3 English and 1 Hindi voices in this browser/.test(document.querySelector('[data-row=browser]').innerText)`), await ev(`document.querySelector('[data-row=browser]').innerText`));
   check('Automatic speaks with the Hindi voice, not a British one', await ev(`/Google हिन्दी/.test(document.querySelector('[data-now]').textContent)`), await ev(`document.querySelector('[data-now]').textContent`));
   await click('[data-act=vtoggle][data-id=browser]'); await sleep(200);
@@ -96,13 +100,17 @@ try {
   await shot('browser-row-light.png');
   await click('[data-act=vtoggle][data-id=browser]'); await sleep(200);
 
-  // Google: key, then it moves above the browser voice and is checked by itself
-  await click('[data-act=vtoggle][data-id=google]'); await sleep(200);
+  // Google: added from the chips (it opens, as it needs a key), then its key, and it is checked by itself
+  await click('[data-act=vadd][data-id=google]');
+  check('Add puts Google just above the browser voice, open, and leaves the chips', await waitFor(`${rowsNow} === 'google,browser' && !!document.querySelector('[data-row=google] .vdet')`) && await ev(chipsNow) === 'azure,cartesia,elevenlabs,gemini,sarvam,deepgram,speechmatics,gnani,smallest,vartaloop');
+  check('Smallest.ai is under Paid, and its chip says it costs money (VOICE-14)', await ev(`(() => { const b = document.querySelector('[data-act=vadd][data-id=smallest]'); return b.closest('.addg').querySelector('.addg-h').textContent === 'Paid' && /No free plan/.test(b.title); })()`));
+  check('status kinds look different: Needs a key is a dashed "to do"', /Needs a key/.test(await ev(statOf('google'))) && await toneOf('google') === 'todo' && await toneOf('browser') === 'ok');
+  check('a first voice that is not ready is said, like the AI list', await ev(`/Google is first in your voices, but it is not ready \\(needs a key\\)/.test(document.querySelector('#view .warnbox').textContent)`), await ev(`(document.querySelector('#view .warnbox') || {}).textContent`));
   await click('[data-act=svc-save][data-id=google]');
   check('missing key is said', await waitFor(`document.body.innerText.includes('Paste the key first')`));
   await setVal('[data-f=key][data-id=google]', 'GOOGLE-KEY-OK');
   await click('[data-act=svc-save][data-id=google]');
-  check('saved, moved above the browser voice and checked: Ready', await waitFor(`${rowsNow}.startsWith('google,browser') && /^Ready/.test(${statOf('google')})`, 10000), await ev(statOf('google')));
+  check('saved and checked: Ready, speaking now, no warning', await waitFor(`${rowsNow}.startsWith('google,browser') && /^Ready/.test(${statOf('google')}) && /Speaks now/.test(document.querySelector('[data-row=google]').innerText) && !document.querySelector('#view .warnbox')`, 10000), await ev(statOf('google')));
   check('Ready is a green tick', await toneOf('google') === 'ok');
   check('the check says the key works', await ev(`/The key works/.test(document.querySelector('[data-row=google] .chk').textContent)`));
   check('voices loaded from Google, Gemini-TTS left out', await waitFor(`document.querySelectorAll('[data-f=svoice][data-id=google] option').length === 6 && !document.querySelector('[data-f=svoice] option[value=Kore]')`));
@@ -119,6 +127,14 @@ try {
   await click('[data-act=hear]');
   check('hear: Google was asked with the key', await (async () => { await sleep(600); const r = seen.slice(before).find(x => x.path.startsWith('/v1/text:synthesize')); return !!r && r.headers['x-goog-api-key'] === 'GOOGLE-KEY-OK' && /proud/.test(r.body); })());
   check('hear: plays and ends without the browser voice', await waitFor(`!Rehearse.Voice.speaking`, 6000) && await ev(`__browser.length === 0 && !Rehearse.Voice.fellBack`));
+  // A long line: every piece is asked for, at least 1.1 s apart, while earlier pieces play (VOICE-08)
+  before = seen.length;
+  await ev(`Rehearse.Voice.speak('${'This sentence is here only to make the line long enough to be cut into pieces. '.repeat(8).trim()}', {quiet: true}), true`);
+  check('a long line: all pieces asked for, at least 1.1 s apart, and played to the end', await waitFor(`!Rehearse.Voice.speaking`, 20000) && await (async () => {
+    const asks = seen.slice(before).filter(x => x.path.startsWith('/v1/text:synthesize'));
+    const gaps = asks.slice(1).map((x, i) => x.at - asks[i].at);
+    return asks.length >= 3 && gaps.every(g => g >= 1000) && await ev(`!Rehearse.Voice.fellBack && __browser.length === 0`);
+  })(), JSON.stringify(seen.slice(before).map(x => x.at)));
   check('the month count shows under the row', await waitFor(`/Google this month: [1-9].* of 1 million free characters/.test(document.querySelector('[data-row=google]').innerText)`));
   before = seen.length;
   await click('[data-act=hear-one][data-id=google]');
@@ -144,26 +160,35 @@ try {
   googleDown = false;
 
   // Azure needs a region
-  await click('[data-act=vtoggle][data-id=azure]'); await sleep(200);
+  await click('[data-act=vadd][data-id=azure]'); await waitFor(`!!document.querySelector('[data-row=azure] .vdet')`);
   await setVal('[data-f=key][data-id=azure]', 'AZURE-KEY');
   await click('[data-act=svc-save][data-id=azure]');
   check('azure without region is refused', await waitFor(`document.body.innerText.includes('Azure needs a region')`));
 
   // Sarvam: saved and checked, then moved to the top
-  await click('[data-act=vtoggle][data-id=sarvam]'); await sleep(200);
+  await click('[data-act=vadd][data-id=sarvam]'); await waitFor(`!!document.querySelector('[data-row=sarvam] .vdet')`);
   await setVal('[data-f=key][data-id=sarvam]', 'SARVAM-SECRET-123');
   await click('[data-act=svc-save][data-id=sarvam]');
-  check('Sarvam saved and Ready, above the browser voice', await waitFor(`${rowsNow} === 'google,sarvam,browser,azure,deepgram' && /^Ready/.test(${statOf('sarvam')})`, 10000), await ev(rowsNow));
+  check('Sarvam saved and Ready, above the browser voice', await waitFor(`${rowsNow} === 'google,azure,sarvam,browser' && /^Ready/.test(${statOf('sarvam')})`, 10000), await ev(rowsNow));
   check('Sarvam shows its one-time ₹100 credit, what is left and a link to the exact balance', await ev(`(() => { const r = document.querySelector('[data-row=sarvam]'); return /of about 33,333 characters \\(₹100 free credit, one time\\)/.test(r.innerText) && /about [\\d,]+ left/.test(r.innerText) && /more 20-minute interviews/.test(r.innerText) && !!r.querySelector('a[href*="sarvam"]') && !!r.querySelector('.vbar'); })()`), await ev(`document.querySelector('[data-row=sarvam]').innerText`));
   await ev(`document.querySelector('[data-row=sarvam]').scrollIntoView({block: 'center'}), true`); await sleep(300);
   await send('Page.captureScreenshot', {format: 'png'}).then(x => fs.writeFileSync(path.join(OUT, 'sarvam-credit-light.png'), Buffer.from(x.data, 'base64')));
+  check('the browser voice has ↑ (↓ is off, nothing is below it), and the voice above it can go below it (it then leaves the list)', await ev(`!document.querySelector('[data-act=vup][data-id=browser]').disabled && document.querySelector('[data-act=vdown][data-id=browser]').disabled && !document.querySelector('[data-act=vdown][data-id=sarvam]').disabled`));
+  await click('[data-act=vup][data-id=sarvam]'); await waitFor(`${rowsNow} === 'google,sarvam,azure,browser'`);
   await click('[data-act=vup][data-id=sarvam]');
   check('moved up: Sarvam speaks first', await waitFor(`${rowsNow}.startsWith('sarvam,google')`) && (await cfgNow()).selected === 'sarvam');
-  // the browser voice to the top: no service is used
-  await click('[data-act=vup][data-id=browser]'); await sleep(400);
-  await click('[data-act=vup][data-id=browser]');
-  check('browser voice first: no service speaks', await waitFor(`${rowsNow}.startsWith('browser')`) && (await cfgNow()).selected === null && await waitFor(`/^Browser voice/.test(document.querySelector('[data-now]').textContent) && Rehearse.Voice.service === null`));
-  check('services below it say they are not used', await ev(`/below the browser voice/.test(document.querySelector('[data-row=sarvam]').innerText)`));
+  // Remove from list: it goes back to the chips, with its key kept
+  await click('[data-act=vremove][data-id=sarvam]');
+  check('Remove from list: Sarvam is a chip again, its key kept', await waitFor(`${rowsNow} === 'google,azure,browser'`) && /key saved/.test(await ev(`document.querySelector('[data-act=vadd][data-id=sarvam]').textContent`)) && (await cfgNow()).services.find(x => x.id === 'sarvam').hasKey && (await cfgNow()).selected === 'google');
+  // every service removed: the browser voice speaks
+  await click('[data-act=vremove][data-id=google]'); await waitFor(`${rowsNow} === 'azure,browser'`);
+  await click('[data-act=vremove][data-id=azure]');
+  check('only the browser voice left: no service speaks', await waitFor(`${rowsNow} === 'browser'`) && (await cfgNow()).selected === null && await waitFor(`/^Browser voice/.test(document.querySelector('[data-now]').textContent) && Rehearse.Voice.service === null`));
+  // added back with its key: it is not opened, and it speaks again
+  await click('[data-act=vadd][data-id=google]');
+  check('Google added back with its key: closed, key kept, speaking', await waitFor(`${rowsNow} === 'google,browser' && !document.querySelector('[data-row=google] .vdet') && !/Needs a key/.test(${statOf('google')}) && /Speaks now/.test(document.querySelector('[data-row=google]').innerText)`) && (await cfgNow()).selected === 'google',
+    await ev(statOf('google')));
+  await click('[data-act=vtoggle][data-id=google]'); await waitFor(`!!document.querySelector('[data-row=google] .vdet')`);
 
   // a wrong key: "Key does not work"
   await click('[data-act=svc-replace][data-id=google]'); await sleep(100);
@@ -172,6 +197,20 @@ try {
   check('a wrong key: Key does not work', await waitFor(`/Key does not work/.test(${statOf('google')})`, 10000), await ev(statOf('google')));
   check('Key does not work is red', await toneOf('google') === 'bad');
 
+  // ---- drag and drop, and the browser voice's arrows (VOICE-08, 2026-12-26)
+  const dnd = (src, dst) => ev(`(() => { const s = document.querySelector(${JSON.stringify(src)}), d = document.querySelector(${JSON.stringify(dst)}); if (!s || !d) return false; const dt = new DataTransfer();
+    const f = (el, t) => el.dispatchEvent(new DragEvent(t, {bubbles: true, cancelable: true, dataTransfer: dt})); f(s, 'dragstart'); f(d, 'dragover'); f(d, 'drop'); f(s, 'dragend'); return true; })()`);
+  check('the browser voice has a grip and ↑; ↓ only where nothing is below', await ev(`!!document.querySelector('[data-row=browser] [data-vgrip]') && !document.querySelector('[data-act=vup][data-id=browser]').disabled && document.querySelector('[data-act=vdown][data-id=browser]').disabled`));
+  check('the grip has a larger area to grab', await ev(`(() => { const g = document.querySelector('[data-row=browser] .grip').getBoundingClientRect(); return g.width >= 32 && g.height >= 40; })()`));
+  await dnd('[data-vadd] [data-act=vadd][data-id=azure]', '[data-row=browser]');
+  check('a chip dropped on the browser voice joins the list just above it', await waitFor(`${rowsNow}.endsWith('azure,browser')`), await ev(rowsNow));
+  await click('[data-act=vup][data-id=browser]');
+  check('the browser voice up: the voice that falls below it goes back to the chips, and the note says so', await waitFor(`!${rowsNow}.includes('azure') && !!document.querySelector('[data-vadd] [data-id=azure]')`)
+    && await ev(`/Azure is below the browser voice, so it went back to Add a voice service/.test(document.body.innerText)`), await ev(rowsNow));
+  await dnd('[data-vadd] [data-act=vadd][data-id=azure]', '[data-vlist] .pbox-head');
+  check('a chip dropped on the list box joins just above the browser voice', await waitFor(`${rowsNow}.endsWith('azure,browser')`), await ev(rowsNow));
+  await dnd('[data-row=azure] [data-vgrip]', '[data-vadd]');
+  check('a row dropped on Add a voice service leaves the list', await waitFor(`!${rowsNow}.includes('azure') && /Azure removed from Your voices/.test(document.body.innerText)`), await ev(rowsNow));
   check('the wrong key message points to Settings › Voice', await ev(`/Settings › Voice/.test(document.querySelector('[data-row=google] .chk').textContent)`));
   await ev(`([...document.querySelectorAll('[data-act=vtoggle][aria-expanded=true]')].forEach(b => b.click()), true)`); await sleep(300);
   await ev(`(document.querySelector('.vlist').scrollIntoView({block: 'start'}), true)`); await sleep(100);

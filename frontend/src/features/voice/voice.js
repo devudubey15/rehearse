@@ -99,7 +99,11 @@ export const Voice = (() => {
     });
   }
 
-  /** The service speaks line by line; the next piece is fetched while this one plays. */
+  /**
+   * The service speaks piece by piece. Up to AHEAD pieces are asked for while one plays, at least SPACING ms apart
+   * (some services allow one request a second), so a slow voice leaves short gaps (VOICE-08).
+   */
+  const AHEAD = 3, SPACING = 1100;
   function speakService(chunks, o, my, done) {
     const h = live = {ctl: new AbortController(), audio: null, stop: null};
     const rate = C.clampRate(o.rate);
@@ -110,13 +114,22 @@ export const Voice = (() => {
       p.catch(() => {});
       return p;
     };
+    const asked = [];
+    let lastAt = 0;
+    const want = i => {
+      if (i >= chunks.length || asked[i]) return;
+      const wait = Math.max(0, lastAt + SPACING - Date.now());
+      lastAt = Date.now() + wait;
+      asked[i] = (wait ? new Promise(r => setTimeout(r, wait)) : Promise.resolve())
+        .then(() => (my !== gen || h.ctl.signal.aborted ? Promise.reject(new Error('cancelled')) : get(i)));
+      asked[i].catch(() => {});
+    };
     (async () => {
-      let next = get(0);
       for (let i = 0; i < chunks.length; i++) {
         try {
-          const blob = await next;
+          for (let k = i; k < i + AHEAD; k++) want(k);
+          const blob = await asked[i];
           if (my !== gen) return;
-          next = i + 1 < chunks.length ? get(i + 1) : null;
           const w = wakeLeft();
           if (w) { await new Promise(r => setTimeout(r, w)); if (my !== gen) return; }
           await playBlob(blob, h);

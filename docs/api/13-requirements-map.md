@@ -48,6 +48,7 @@ Every Release 1 requirement in [../product/](../product/README.md) is listed her
 | VOICE-11 | — (the page only) |
 | VOICE-12 | `GET`, `POST /stt/config`, `DELETE /stt/config/deepgram/key`, `POST /stt/check/deepgram`, `POST /stt/streams`, `POST /stt/streams/{id}/audio`, `GET /stt/streams/{id}/words`, `DELETE /stt/streams/{id}` |
 | VOICE-13 | `GET`, `POST /tts/config` (`deepgram`, the mic's key), `GET /tts/voices?service=deepgram`, `POST /tts`, `POST /tts/check/deepgram` |
+| VOICE-14 | `GET`, `POST /tts/config`, `GET /tts/voices`, `POST /tts`, `POST /tts/check/{service}` (`cartesia`, `elevenlabs`, `smallest`, `speechmatics`, `gemini`, `gnani`, `vartaloop`) |
 
 ## Live interview (`INT-*`)
 
@@ -205,6 +206,7 @@ Every Release 1 requirement in [../product/](../product/README.md) is listed her
 | AI-38 | `POST /ai/test/{account}`, `GET /config` (`checked`, `limitsUrl`), `GET /models` (`info.free`) |
 | AI-39 | `POST /chat` (the next working model of the same account, `X-Rehearse-Model`) |
 | AI-41 | `GET /ai/usage` (`limit.source: "learned"` with `limit.samples`; samples kept in `ai-usage/<account>.json`), shown in AI settings and the top bar's ring |
+| AI-42 | `GET /api/config` (`limitEvery` per provider), `GET /api/tts/config` (`limitEvery` per voice service) |
 | AI-40 | `POST /config` (Cloudflare's `base` must be the Workers AI address with a 32-character account ID, else 400), `GET /config` (`notReady: "no_base"` until then) |
 
 ## App, privacy, security, reliability

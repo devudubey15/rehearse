@@ -102,3 +102,58 @@ test('Sarvam AI: a one-time credit, its status and what is left', () => {
   assert.equal(C.creditLeft({...u, creditGone: true}).interviews, 0);
   assert.equal(C.ttsWarn({...u, chars: 25000}), true);
 });
+
+test('limitTag: when the free amount comes back (AI-42)', () => {
+  assert.deepEqual(C.limitTag('day'), {word: 'Daily limit', short: 'daily'});
+  assert.equal(C.limitTag('month').word, 'Monthly limit');
+  assert.equal(C.limitTag('once').word, 'One-time credit');
+  assert.equal(C.limitTag('none').word, 'No limit');
+  assert.equal(C.limitTag(null), null);
+  assert.equal(C.limitTag('weird'), null);
+});
+
+test('voicesTogether: interviews left per voice and in all (VOICE-08)', () => {
+  const sv = [
+    {id: 'sarvam', name: 'Sarvam AI', hasKey: true, limitEvery: 'once', usage: {period: 'once', chars: 3000, free: 33333, stopAt: 29999}},
+    {id: 'cartesia', name: 'Cartesia', hasKey: true, limitEvery: 'month', usage: {period: 'month', chars: 9000, free: 20000, stopAt: 18000}},
+    {id: 'gemini', name: 'Gemini', hasKey: true, limitEvery: 'day', usage: {free: null, chars: 10}},
+    {id: 'vartaloop', name: 'Vartaloop', hasKey: true, limitEvery: 'paid', usage: {period: 'prepaid', balanceChars: 9500}},
+    {id: 'smallest', name: 'Smallest.ai', hasKey: true, limitEvery: 'paid', usage: {period: 'paid', chars: 0}},
+    {id: 'google', name: 'Google', hasKey: false, limitEvery: 'month', usage: {period: 'month', chars: 0, free: 1e6, stopAt: 9e5}},
+  ];
+  const t = C.voicesTogether(sv, ['sarvam', 'cartesia', 'gemini', 'vartaloop', 'smallest', 'google']);
+  assert.deepEqual(t.rows.map(r => [r.id, r.left]), [['sarvam', 8], ['cartesia', 3], ['gemini', null], ['vartaloop', 3], ['smallest', null]]);
+  assert.equal(t.total, 14);
+  assert.equal(t.rows[2].from, 'daily limit not published');
+  assert.equal(C.voicesTogether([{...sv[1], usage: {...sv[1].usage, creditGone: true}}], ['cartesia']).rows[0].left, 0);
+  assert.equal(C.voicesTogether(sv, []).known, false);
+  assert.equal(C.voicesTogether([{...sv[0], check: 'bad_key'}], ['sarvam']).rows[0].left, null);
+});
+
+test('a voice at its limit: Limit reached, none left in All your voices together; Gemini: lines a day (VOICE-08, VOICE-14)', () => {
+  const c = {id: 'gemini', name: 'Gemini', hasKey: true, check: 'ok', limitEvery: 'day', usage: {period: 'day', perDay: 10, linesToday: 3}};
+  assert.equal(C.ttsStatus(c), '✓ Ready');
+  assert.equal(C.ttsStatus({...c, limitedUntil: Date.now() + 60000}), 'Limit reached');
+  assert.equal(C.statusTone('Limit reached'), 'wait');
+  assert.equal(C.ttsStatus({...c, limitedUntil: Date.now() - 1}), '✓ Ready');
+  const t = C.voicesTogether([c], ['gemini']);
+  assert.equal(t.rows[0].left, 0);
+  assert.match(t.rows[0].from, /10 lines a day/);
+  assert.match(C.voicesTogether([{...c, limitedUntil: Date.now() + 60000}], ['gemini']).rows[0].from, /^limit reached until /);
+});
+
+test('placeVoice: rows, chips and the browser voice moved by drag or arrows (VOICE-08)', () => {
+  const o = ['sarvam', 'gemini', 'browser', 'google', 'azure'];
+  assert.deepEqual(C.voiceRows(o), ['sarvam', 'gemini', 'browser']);
+  assert.deepEqual(C.voiceRows(['google']), ['google', 'browser']);
+  // arrows: gemini up; gemini down goes below the browser voice, so it leaves the list
+  assert.deepEqual(C.placeVoice(o, 'gemini', 0).order, ['gemini', 'sarvam', 'browser', 'google', 'azure']);
+  assert.deepEqual(C.placeVoice(o, 'gemini', 2), {order: ['sarvam', 'browser', 'gemini', 'google', 'azure'], out: ['gemini']});
+  // the browser voice up one: the service above it leaves; to the top: every service leaves
+  assert.deepEqual(C.placeVoice(o, 'browser', 1), {order: ['sarvam', 'browser', 'gemini', 'google', 'azure'], out: ['gemini']});
+  assert.deepEqual(C.placeVoice(o, 'browser', 0).out, ['sarvam', 'gemini']);
+  // a chip dropped on a row goes where that row was; dropped below the browser voice it stays a chip
+  assert.deepEqual(C.placeVoice(o, 'google', 1).order, ['sarvam', 'google', 'gemini', 'browser', 'azure']);
+  assert.deepEqual(C.placeVoice(o, 'google', 2).order, ['sarvam', 'gemini', 'google', 'browser', 'azure']);
+  assert.deepEqual(C.placeVoice(o, 'azure', 9), {order: ['sarvam', 'gemini', 'browser', 'azure', 'google'], out: ['azure']});
+});

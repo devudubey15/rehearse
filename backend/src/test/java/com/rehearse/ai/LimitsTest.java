@@ -35,6 +35,11 @@ class LimitsTest {
     @Test
     void retryAfterInSecondsOrAsADate() {
         assertEquals(NOW + 30_000, Limits.retryAt(headers("retry-after", "30"), null, NOW));
+        // Google's words in a 429 (Gemini TTS, 2026-12-26)
+        assertEquals(NOW + (15 * 3600 + 26 * 60 + 45) * 1000L, Limits.retryAt(null, "Please retry in 15h26m45s or upgrade your tier", NOW));
+        assertEquals(NOW + 41_200, Limits.retryAt(null, "Please retry in 41.2s.", NOW));
+        assertEquals(NOW + 120_000, Limits.retryAt(null, "retry in 2m", NOW));
+        assertEquals(0, Limits.retryAt(null, "retry in a while", NOW));
         assertEquals(Instant.parse("2026-12-21T10:05:00Z").toEpochMilli(),
                 Limits.retryAt(headers("retry-after", "Mon, 21 Dec 2026 10:05:00 GMT"), null, NOW));
     }

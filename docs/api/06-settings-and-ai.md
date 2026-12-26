@@ -102,6 +102,7 @@ Today's contract (the one `server.py` and the page use) stays; new fields are on
 | `limitNote` | One line on where this AI's limit comes from, with its published free limit (read on 2026-12-24), or `null` (`AI-32`) |
 | `free` | `yes`, `no`, `some`, `trial` or `depends`, from the providers table (`AI-33`) |
 | `freeNote` | One line for the "Free?" column |
+| `limitEvery` | When the free amount comes back (`AI-42`): `day`, `month`, `once`, `minute`, `paid`, `subscription` or `none` (on this computer); `null` for an AI the user added |
 | `keyUrl` | Where to get a key, for the Free setup links (`AI-33`) |
 | `training` | One line on whether the free tier may use data for training (`PRIV-08`). `null` until each provider's policy has been checked during the build. |
 | `chain` | The backup list: the first ready one is the main AI, the rest are backups (`AI-12`, `SETUP-10`). Empty until the user saves one; the page then uses the first ready provider. |

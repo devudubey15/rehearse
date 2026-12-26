@@ -48,6 +48,7 @@ function ttsStatus(c) {
   if (c.needsRegion && !c.region) return 'Needs a region';
   const u = c.usage;
   if (u && u.creditGone) return 'Credit used up';
+  if (c.limitedUntil && c.limitedUntil > Date.now()) return 'Limit reached';   // VOICE-08: the service said so (429)
   if (u && u.free != null && u.stopAt != null && Number(u.chars) >= u.stopAt) return u.period === 'once' ? 'Free credit used' : 'Free amount used';
   return {ok: '✓ Ready', not_checked: 'Not checked yet', bad_key: 'Key does not work', failed: 'Not working'}[c.check] || 'Not checked yet';
 }
@@ -65,6 +66,67 @@ function creditLeft(u) {
   const left = Math.max(0, (Number(u && u.free) || 0) - chars);
   const toStop = Math.max(0, (Number(u && u.stopAt) || 0) - chars);
   return {left, interviews: u && u.creditGone ? 0 : Math.floor(toStop / CHARS_PER_INTERVIEW)};
+}
+
+/**
+ * AI-42: when an AI's or a voice's free amount comes back, as a tag. every: the backend's limitEvery.
+ * Returns {word, short} ("Daily limit", "daily"), or null for no tag.
+ */
+const LIMIT_WORDS = {day: ['Daily limit', 'daily'], month: ['Monthly limit', 'monthly'], once: ['One-time credit', 'one-time'],
+  minute: ['Per-minute limit', 'per minute'], paid: ['Paid', 'paid'], subscription: ['Subscription', 'subscription'], none: ['No limit', 'no limit']};
+function limitTag(every) {
+  const w = LIMIT_WORDS[every];
+  return w ? {word: w[0], short: w[1]} : null;
+}
+
+/**
+ * "All your voices together" (VOICE-08, 2026-12-26): each service in Your voices that has a key, about how many
+ * 20-minute interviews its free amount, credit or balance still gives (left: null when not known), and the total.
+ * services: GET /api/tts/config services; used: the ids above the browser voice, in order.
+ */
+function voicesTogether(services, used) {
+  const rows = [];
+  let total = 0;
+  for (const id of used || []) {
+    const c = (services || []).find(x => x.id === id);
+    if (!c || !c.hasKey) continue;
+    const u = c.usage || {};
+    let left = null, from;
+    if (c.check === 'bad_key') from = 'the key does not work';
+    else if (c.limitedUntil && c.limitedUntil > Date.now()) { left = 0; from = 'limit reached until ' + new Date(c.limitedUntil).toLocaleTimeString('en-IN', {hour: 'numeric', minute: '2-digit'}); }
+    else if (u.period === 'day' && u.perDay) { left = 0; from = `${u.perDay} lines a day: not enough for an interview`; }
+    else if (u.creditGone) { left = 0; from = 'used up'; }
+    else if (u.period === 'once') { left = creditLeft(u).interviews; from = 'one-time credit'; }
+    else if (u.period === 'month' && u.stopAt != null) { left = Math.floor(Math.max(0, u.stopAt - (Number(u.chars) || 0)) / CHARS_PER_INTERVIEW); from = 'this month'; }
+    else if (u.period === 'prepaid') {
+      if (u.balanceChars != null) { left = Math.floor(Math.max(0, u.balanceChars) / CHARS_PER_INTERVIEW); from = 'prepaid balance'; } else from = 'balance not read yet: press Check';
+    } else if (u.period === 'paid') from = 'paid for each line, no stop';
+    else if (c.limitEvery === 'day') from = 'daily limit not published';
+    else from = 'not known: the app only counts';
+    if (left != null) total += left;
+    rows.push({id, name: c.name, left, from, every: c.limitEvery});
+  }
+  return {total, rows, known: rows.some(r => r.left != null)};
+}
+
+/** Your voices as the list shows them: the services above "browser", then "browser". order: the saved order. */
+function voiceRows(order) {
+  const o = (order || []).slice(), b = o.indexOf('browser');
+  return b < 0 ? o.concat('browser') : o.slice(0, b + 1);
+}
+
+/**
+ * VOICE-08 (2026-12-26): the saved order after `id` (a row, a chip or "browser") is put at row `at` of Your voices
+ * (0 = the top). As in moveInChain, it lands where that row was. Services that end up below the browser voice never
+ * speak, so they leave the list and wait among the chips. Returns {order, out: the ids that left}.
+ */
+function placeVoice(order, id, at) {
+  const rows = voiceRows(order).filter(x => x !== id);
+  const rest = (order || []).filter(x => !rows.includes(x) && x !== id && x !== 'browser');
+  rows.splice(Math.max(0, Math.min(at, rows.length)), 0, id);
+  const b = rows.indexOf('browser');
+  const out = rows.slice(b + 1);
+  return {order: rows.slice(0, b + 1).concat(out, rest), out};
 }
 
 /** Words for one voice option in Settings › Voice: "Heera · en-IN · this computer" or "… · (online)" (PRIV-05). */
@@ -142,6 +204,6 @@ function systemView(items) {
 }
 
 export {
-  creditLeft, statusTone, ttsStatus, browserVoiceStatus, ttsWarn, TTS_WARN_TEXT, micTest, MIC_PHRASE,
+  creditLeft, limitTag, voicesTogether, voiceRows, placeVoice, statusTone, ttsStatus, browserVoiceStatus, ttsWarn, TTS_WARN_TEXT, micTest, MIC_PHRASE,
   MIC_TEXTS, voiceOption, dataTiles, shortPath, apartRows, homeOf, systemView,
 };

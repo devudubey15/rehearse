@@ -24,6 +24,8 @@ import java.util.regex.Pattern;
 public final class Limits {
 
     private static final Pattern DURATION_PART = Pattern.compile("(\\d+(?:\\.\\d+)?)(ms|h|m|s)");
+    /** Google's words: "Please retry in 15h26m45s" or "retry in 41.2s". */
+    private static final Pattern RETRY_IN = Pattern.compile("(?i)retry in\\s+(?:(\\d+)h)?(?:(\\d+)m(?!s))?(?:(\\d+(?:\\.\\d+)?)s)?");
     private static final Pattern RETRY_DELAY = Pattern.compile("\"retryDelay\"\\s*:\\s*\"(\\d+(?:\\.\\d+)?)s\"");
 
     private Limits() {
@@ -174,6 +176,12 @@ public final class Limits {
         Matcher m = body == null ? null : RETRY_DELAY.matcher(body);
         if (m != null && m.find()) {
             return now + Math.round(Double.parseDouble(m.group(1)) * 1000);
+        }
+        Matcher in = body == null ? null : RETRY_IN.matcher(body);
+        if (in != null && in.find() && (in.group(1) != null || in.group(2) != null || in.group(3) != null)) {
+            double secs = (in.group(1) == null ? 0 : Long.parseLong(in.group(1)) * 3600) + (in.group(2) == null ? 0 : Long.parseLong(in.group(2)) * 60)
+                    + (in.group(3) == null ? 0 : Double.parseDouble(in.group(3)));
+            return now + Math.round(secs * 1000);
         }
         return 0;
     }

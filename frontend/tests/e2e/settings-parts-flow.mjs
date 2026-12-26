@@ -50,10 +50,10 @@ try {
   // fake speech so nothing is played
   await ev(`(() => { window.__said = []; Rehearse.Voice.speak = (t, o) => { window.__said.push([t, o.rate, o.voice]); setTimeout(() => o.onEnd && o.onEnd(), 50); return true; }; return true; })()`);
   check('voice: title and sections', await ev(`document.querySelector('#v-h').textContent === 'Voice' && !!document.querySelector('#iv-h') && !!document.querySelector('#mic-h')`));
-  check('voice: one list like Settings › AI, the browser voice first and ready, services need a key (VOICE-08)', await ev(`(() => { const r = [...document.querySelectorAll('.vlist [data-row]')]; return r.map(x => x.dataset.row).join() === 'browser,google,azure,sarvam,deepgram' && /Ready/.test(r[0].querySelector('.stat').textContent) && /Needs a key/.test(r[1].querySelector('.stat').textContent) && /below the browser voice/.test(r[1].textContent); })()`));
+  check('voice: like Settings › AI, Your voices has the browser voice, ready; the services are chips in Add a voice service (VOICE-08)', await ev(`(() => { const r = [...document.querySelectorAll('.vlist [data-row]')]; return r.map(x => x.dataset.row).join() === 'browser' && /Ready/.test(r[0].querySelector('.stat').textContent) && [...document.querySelectorAll('[data-vadd] [data-act=vadd]')].map(x => x.dataset.id).join() === 'google,azure,cartesia,elevenlabs,gemini,sarvam,deepgram,speechmatics,gnani,smallest,vartaloop'; })()`));
+  await click('[data-act=vadd][data-id=google]'); await sleep(400);
   check('voice: Speaking now names the browser voice', await ev(`/Browser voice/.test(document.querySelector('[data-now]').textContent)`));
   check('voice: no yellow boxes (VOICE-08)', await ev(`!document.querySelector('#iv-h').closest('.scard').parentElement.querySelector('.note-hl')`));
-  await click('[data-act=vtoggle][data-id=google]'); await sleep(200);
   check('voice: Open shows the steps Key, Voice, Hear it with the billing note', await ev(`(() => { const t = document.querySelector('[data-row=google] .vdet').innerText; return ['Key', 'Voice', 'Hear it'].every(w => t.includes(w)) && /billing account/.test(t); })()`));
   await click('[data-act=vtoggle][data-id=google]'); await sleep(200);
   check('voice: the mic line says where the voice goes now (PRIV-05)', await ev(`/Now: Google's online service/.test(document.querySelector('#mic-h').closest('.scard').innerText)`));

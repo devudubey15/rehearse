@@ -18,7 +18,7 @@ export const AiSettings = (() => {
     const state = await api.get('/api/app-state').catch(() => ({}));
     const S = {
       config: AI.config, usage: AI.usage, app: state || {}, open: {}, draft: {}, replacing: {}, confirmKey: {}, confirmRemove: {},
-      loading: {}, models: {}, msg: '', drag: null, over: null, err: {}, busy: {}, freeOpen: null, checking: {},
+      loading: {}, models: {}, msg: '', drag: null, dragAdd: null, over: null, err: {}, busy: {}, freeOpen: null, checking: {},
       typed: {}, info: {}, check: {}, picked: {}, about: {}, confirmAccount: null, own: {name: '', base: '', open: false, err: '', busy: false},
     };
     return S;
@@ -248,6 +248,7 @@ export const AiSettings = (() => {
     <strong style="font-size:17px">${p.name}</strong>
     ${i === 0 ? html`<span class="chip dark">Main</span>` : ''}
     <span class="stat ${state}"><span class="si" aria-hidden="true"></span>${status.replace('✓ ', '')}</span>
+    ${limitTagHtml(p.limitEvery)}
     <div class="row-end">
       <button type="button" class="mv" data-act="up" data-id="${id}" aria-label="Move ${p.name} up" ${i === 0 || id === 'ollama' ? raw('disabled') : ''}>↑</button>
       <button type="button" class="mv" data-act="down" data-id="${id}" aria-label="Move ${p.name} down" ${i === n - 1 || chainOf(S)[i + 1] === 'ollama' ? raw('disabled') : ''}>↓</button>
@@ -277,6 +278,10 @@ export const AiSettings = (() => {
   </div>` : ''}
 </div>`;
   }
+
+  /** AI-42: when the free amount comes back: "Daily limit" on rows, "daily" on the Add chips. */
+  const limitTagHtml = every => { const t = C.limitTag(every); return t ? html`<span class="${cls('ltag', 'ltag-' + every)}" title="When the free amount comes back">${t.word}</span>` : ''; };
+  const limitTagSmall = every => { const t = C.limitTag(every); return t ? html`<small class="ltag-s">${t.short}</small>` : ''; };
 
   // ---------- Add an AI: groups ----------
   const ADD_GROUPS = [
@@ -321,15 +326,15 @@ export const AiSettings = (() => {
   ${first && firstStatus !== '✓ Ready' ? html`<div class="warnbox">${first.name} is first in the list, but it is not ready (${firstStatus.replace('✓ ', '').toLowerCase()}). The next ready AI runs everything until then.</div>` : ''}
   ${!n ? html`<div class="warnbox">No AI is in your list yet. Add one below, or use the Free setup.</div>` : ''}
   ${capHtml(S)}
-  <div class="pbox">
-    <div class="pbox-head"><h3>Your AIs</h3><span class="tiny muted">Drag or use the arrows to change the order</span></div>
+  <div class="pbox" data-ailist>
+    <div class="pbox-head"><h3>Your AIs</h3><span class="tiny muted">Drag the rows or use the arrows to change the order. Drag a name from below to add it.</span></div>
     <div data-rows>${ids.map((id, i) => rowHtml(S, id, i, n))}</div>
   </div>
 </section>
-<section aria-labelledby="add-h" class="pbox">
-  <div class="pbox-head"><h3 id="add-h">Add an AI</h3><span class="tiny muted">Hover a name to see what it is</span></div>
+<section aria-labelledby="add-h" class="pbox" data-aiadd>
+  <div class="pbox-head"><h3 id="add-h">Add an AI</h3><span class="tiny muted">Hover a name to see what it is. Drag an AI here to remove it.</span></div>
   <div class="addgroups">
-  ${ADD_GROUPS.map(([label, test]) => { const g = avail.filter(test); return g.length ? html`<div class="addg"><div class="addg-h">${label}</div><div class="addg-list">${g.map(p => html`<button type="button" class="addchip" data-act="add" data-id="${C.aiKey(p)}" title="${C.providerDesc(p)}" aria-label="Add ${p.name} to the list">${p.name}<span aria-hidden="true">+</span></button>`)}</div></div>` : ''; })}
+  ${ADD_GROUPS.map(([label, test]) => { const g = avail.filter(test); return g.length ? html`<div class="addg"><div class="addg-h">${label}</div><div class="addg-list">${g.map(p => html`<button type="button" class="addchip" draggable="true" data-act="add" data-id="${C.aiKey(p)}" title="${C.providerDesc(p)}" aria-label="Add ${p.name} to the list">${p.name}${limitTagSmall(p.limitEvery)}<span aria-hidden="true">+</span></button>`)}</div></div>` : ''; })}
   ${ownHtml(S)}
   </div>
 </section>
@@ -663,21 +668,59 @@ export const AiSettings = (() => {
       if (row) setTimeout(() => row.classList.add('drag'), 0);
     }));
     offs.push(on(el, 'dragend', '.grip', () => { S.drag = null; S.over = null; paint(); }));
-    offs.push(on(el, 'dragover', '.prow', (e, row) => {
-      if (!S.drag) return;
-      e.preventDefault();
-      if (S.over !== row.dataset.row) { S.over = row.dataset.row; $$('.prow', el).forEach(r => r.classList.toggle('over', r === row && r.dataset.row !== S.drag)); }
+    // AI-12 (2026-12-26): a chip of Add an AI dragged into the list joins it where it is dropped
+    offs.push(on(el, 'dragstart', '.addchip[data-act="add"]', (e, c) => {
+      S.dragAdd = c.dataset.id;
+      try { e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('text/plain', S.dragAdd); } catch (x) { /* ignore */ }
     }));
-    offs.push(on(el, 'drop', '.prow', done(S, async (e, row) => {
+    offs.push(on(el, 'dragend', '.addchip[data-act="add"]', () => { S.dragAdd = null; S.over = null; paint(); }));
+    const zone = (box, on2) => box.classList.toggle('dz-over', on2);
+    offs.push(on(el, 'dragover', '[data-ailist]', (e, box) => {
+      if (!S.drag && !S.dragAdd) return;
       e.preventDefault();
-      const from = S.drag, to = row.dataset.row;
-      S.drag = null; S.over = null;
-      if (!from || from === to) return;
+      const row = e.target.closest('.prow');
+      const at = row ? row.dataset.row : null;
+      zone(box, !!S.dragAdd && !row);
+      if (S.over !== at) { S.over = at; $$('.prow', el).forEach(r => r.classList.toggle('over', r === row && r.dataset.row !== S.drag)); }
+    }));
+    offs.push(on(el, 'dragleave', '[data-ailist]', (e, box) => { if (!box.contains(e.relatedTarget)) zone(box, false); }));
+    offs.push(on(el, 'drop', '[data-ailist]', done(S, async (e, box) => {
+      e.preventDefault();
+      zone(box, false);
+      const row = e.target.closest('.prow'), to = row ? row.dataset.row : null;
+      const from = S.drag, add = S.dragAdd;
+      S.drag = null; S.dragAdd = null; S.over = null;
+      if (add) {
+        const o = chainOf(S).filter(x => x !== add);
+        o.splice(to ? o.indexOf(to) : o.length, 0, add);
+        const n = C.ollamaLast(o);
+        await saveChain(S, n); await reload(S);
+        const p = byId(S, add); S.open[add] = true;
+        say(S, `${p.name} is number ${n.indexOf(add) + 1} in the list.` + (p.needsKey ? ' Enter its key to use it.' : (p.editableBase ? ' Check its address.' : '')));
+        return;
+      }
+      if (!from || !to || from === to) { paint(); return; }
       const o = chainOf(S), n = C.moveInChain(o, from, o.indexOf(to));
       await saveChain(S, n);
       say(S, `${byId(S, from).name} is now number ${n.indexOf(from) + 1}.`);
       await reload(S);
     })));
+    // a row dragged onto Add an AI: the usual "Remove from list" confirm, in its row
+    offs.push(on(el, 'dragover', '[data-aiadd]', (e, box) => { if (!S.drag) return; e.preventDefault(); zone(box, true); }));
+    offs.push(on(el, 'dragleave', '[data-aiadd]', (e, box) => { if (!box.contains(e.relatedTarget)) zone(box, false); }));
+    offs.push(on(el, 'drop', '[data-aiadd]', (e, box) => {
+      e.preventDefault();
+      zone(box, false);
+      const id = S.drag;
+      S.drag = null; S.over = null;
+      if (!id) return;
+      if (chainOf(S).length < 2) { say(S, 'Keep at least one AI in the list.'); paint(); return; }
+      S.open[id] = true; S.confirmRemove[id] = true;
+      say(S, `Remove ${byId(S, id).name}? Confirm in its row.`);
+      paint();
+      const r = $(`[data-row="${id}"]`, el);
+      if (r) r.scrollIntoView({block: 'center', behavior: 'smooth'});
+    }));
     // AI-10 (decided on 2026-12-24): an AI with a key that was never checked is checked once, by itself, when
     // AI settings open, so "Ready" only shows for AIs that answered
     let gone = false;

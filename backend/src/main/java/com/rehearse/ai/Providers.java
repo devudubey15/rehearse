@@ -266,6 +266,18 @@ public final class Providers {
         public static final String FREE_MAIN = "gemini";
         public static final List<String> FREE_BACKUPS = List.of("groq", "openrouter", "ollama");
 
+        /**
+         * When each provider's free amount comes back (AI-42): day, month, once, minute, paid, subscription or none.
+         * From the providers table and their pricing pages (2026-12-26); an AI the user added has none.
+         */
+        public static final Map<String, String> LIMIT_EVERY = Map.ofEntries(
+                        Map.entry("claude-code", "subscription"), Map.entry("anthropic", "paid"), Map.entry("openai", "paid"),
+                        Map.entry("gemini", "day"), Map.entry("groq", "day"), Map.entry("openrouter", "day"), Map.entry("sambanova", "day"),
+                        Map.entry("cloudflare", "day"), Map.entry("mistral", "month"), Map.entry("cohere", "month"),
+                        Map.entry("huggingface", "month"), Map.entry("cerebras", "once"), Map.entry("qwen", "once"),
+                        Map.entry("nvidia", "minute"), Map.entry("deepseek", "paid"), Map.entry("perplexity", "paid"),
+                        Map.entry("ollama", "none"));
+
         /** Where a provider shows its limits, for the ones that do not report them in replies (AI-38). */
         public static final Map<String, String> LIMITS_URL = Map.of(
                         "gemini", "https://ai.google.dev/gemini-api/docs/rate-limits",

@@ -68,7 +68,7 @@ class TtsApiTest extends ApiTestBase {
     @Test
     void settingsAreSavedWithoutEverShowingTheKey() throws Exception {
         JsonNode first = get("/api/tts/config").json();
-        assertEquals(4, first.path("services").size(), "Google, Azure, Sarvam AI and Deepgram (VOICE-13)");
+        assertEquals(11, first.path("services").size(), "Google, Azure, Sarvam AI, Deepgram (VOICE-13), Cartesia, ElevenLabs, Smallest.ai, Speechmatics, Gemini, Gnani and Vartaloop (VOICE-14)");
         assertTrue(first.path("selected").isNull());
         assertFalse(service(first, "google").path("hasKey").asBoolean());
 
@@ -254,7 +254,11 @@ class TtsApiTest extends ApiTestBase {
         assertEquals("not_checked", get("/api/tts/config").json().path("services").get(0).path("check").asText());
 
         assertEquals("rate_limited", post("/api/tts", j("{text:'Hi'}")).code());
-        assertEquals("upstream_error", post("/api/tts", j("{text:'Hi'}")).code());
+        // VOICE-08: after a 429 the service is left alone (an hour, as Google gave no time), so nothing above the browser voice is left
+        assertTrue(get("/api/tts/config").json().path("services").get(0).path("limitedUntil").asLong() > System.currentTimeMillis() + 3_500_000L);
+        assertEquals("setup", post("/api/tts", j("{text:'Hi'}")).code());
+        // Check asks again: the 500 comes back
+        assertEquals("failed", post("/api/tts/check/google", j("{}")).json().path("state").asText());
     }
 
     @Test
@@ -298,7 +302,7 @@ class TtsApiTest extends ApiTestBase {
         assertEquals(200, post("/api/tts/config", j("{order:['google','sarvam','browser','azure']}")).status());
         c = get("/api/tts/config").json();
         assertEquals("google", c.path("selected").asText());
-        assertEquals("[\"google\",\"sarvam\",\"browser\",\"azure\",\"deepgram\"]", c.path("order").toString(), "a service not in the saved order comes last");
+        assertEquals("[\"google\",\"sarvam\",\"browser\",\"azure\",\"deepgram\",\"cartesia\",\"elevenlabs\",\"smallest\",\"speechmatics\",\"gemini\",\"gnani\",\"vartaloop\"]", c.path("order").toString(), "a service not in the saved order comes last");
         assertEquals(400, post("/api/tts/config", j("{order:['nope']}")).status());
 
         // Google fails with a server error: Sarvam speaks instead, and Google is marked

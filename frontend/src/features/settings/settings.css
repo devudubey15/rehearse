@@ -17,7 +17,12 @@
 .row-end{margin-left:auto;display:flex;gap:6px;align-items:center}
 .row-b{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:var(--r-pill);background:var(--ink);color:var(--surface);font-weight:700;font-size:var(--fs-14);flex:none}
-.grip{color:var(--grip);font-size:18px;letter-spacing:-3px;cursor:grab;flex:none;user-select:none}
+/* a larger area to grab (2026-12-26: "grip ka area thoda bada kar dena") */
+.grip{color:var(--grip);font-size:18px;letter-spacing:-3px;cursor:grab;flex:none;user-select:none;display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:40px;margin:-8px -4px -8px -10px;padding:0 6px 0 3px;border-radius:var(--r-8, 8px)}
+.grip:hover{background:var(--fill-hover);color:var(--ink)}
+.grip:active{cursor:grabbing}
+.grip[draggable=false]{cursor:default}
+.addchip[draggable=true]{cursor:grab}
 .mv{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:var(--r-pill);border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:15px;cursor:pointer}
 .mv:hover:not([disabled]){background:var(--fill-hover)}
 .mv[disabled]{opacity:.35;cursor:default}
@@ -161,7 +166,6 @@
 .vpriv{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 @media (prefers-reduced-motion:reduce){.vfold .chv{transition:none}}
 .vlist{border:1px solid var(--line);border-radius:var(--r-16, 16px);overflow:hidden;background:var(--surface)}
-.vlist-h{gap:12px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--fill-soft)}
 .pad48{padding-left:40px}
 .prow.below{background:var(--fill-soft)}
 .prow.below strong{color:var(--text-2)}
@@ -219,3 +223,10 @@
 .cap-name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cap-v{font-variant-numeric:tabular-nums;white-space:nowrap}
 @media (max-width:720px){.cap-row{grid-template-columns:1fr auto}.cap-row .bar{grid-column:1/-1;order:3}.cap-from{grid-column:1/-1;order:4}}
+/* Add a voice service (decided on 2026-12-26: like "Add an AI") */
+.addchip small{font-weight:500}
+/* AI-42: when the free amount comes back, on AI and voice rows (ltag) and on Add chips (ltag-s) */
+.ltag{display:inline-flex;align-items:center;padding:3px 10px;border-radius:var(--r-pill);border:1px solid var(--line);font-size:var(--fs-13,13px);font-weight:600;color:var(--text-2);white-space:nowrap}
+.addchip .ltag-s{padding:1px 7px;border-radius:var(--r-pill);background:var(--fill-soft);font-size:12px;font-weight:600;color:var(--text-2)}
+/* drag and drop: a box that takes a dropped chip or row */
+.pbox.dz-over{outline:2px dashed var(--ink);outline-offset:-4px}

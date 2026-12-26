@@ -122,6 +122,13 @@ class AiApiTest extends ApiTestBase {
         assertFalse(gemini.path("ready").asBoolean());
         assertEquals("no_key", gemini.path("notReady").asText());
         assertEquals("yes", gemini.path("free").asText());
+        assertEquals("day", gemini.path("limitEvery").asText());
+        assertEquals("month", provider(r.json(), "mistral").path("limitEvery").asText());
+        assertEquals("once", provider(r.json(), "qwen").path("limitEvery").asText());
+        assertEquals("none", provider(r.json(), "ollama").path("limitEvery").asText());
+        for (Provider p : Providers.ALL) {
+            assertTrue(p.id().equals("custom") || Providers.LIMIT_EVERY.containsKey(p.id()), "AI-42: a tag for " + p.id());
+        }
         assertTrue(gemini.path("keyUrl").asText().startsWith("https://"));
         assertTrue(gemini.has("training") && gemini.path("training").isNull());
         assertEquals("cli_missing", provider(r.json(), "claude-code").path("notReady").asText());

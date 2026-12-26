@@ -1,7 +1,7 @@
 // Settings › Voice, Data folder, System check (F13). Pure parts: features/settings/system.logic.js. Each part has
 // html(S) and mount(el, S) → destroy(); S is the state the part keeps while the screen is open.
 import * as C from '../../logic.js';
-import {setHtml, on, sleep, html, raw, cls} from '../../shared/util.js';
+import {$$, setHtml, on, sleep, html, raw, cls} from '../../shared/util.js';
 import {api} from '../../shared/api.js';
 import {toast, confirmWindow} from '../../shared/ui.js';
 import {Voice} from '../voice/voice.js';
@@ -57,22 +57,50 @@ export const SettingsParts = (() => {
       const share = Math.min(1, u.chars / u.free), warn = C.ttsWarn(u) || u.creditGone;
       const est = C.creditLeft(u);
       return html`<div class="${cls('stack vuse', {warn})}" style="gap:6px"><div class="vbar" aria-hidden="true"><span style="width:${Math.max(share > 0 ? 1 : 0, Math.round(share * 100))}%"></span><i style="left:90%"></i></div>
-      <div class="help">Used <strong>${fmt(u.chars)}</strong> of about ${fmt(u.free)} characters (₹${u.creditInr} free credit, one time) · about ${fmt(est.left)} left${est.interviews > 0 ? html` · about ${est.interviews} more 20-minute ${est.interviews === 1 ? 'interview' : 'interviews'}` : ''}</div>
-      <div class="tiny muted">The app's own count: at 90% it switches to the browser voice by itself, so it never costs money. <a class="tiny muted" href="${c.keyUrl}" target="_blank" rel="noopener noreferrer" style="white-space:nowrap">See the exact balance on Sarvam AI</a></div>
-      ${u.creditGone ? html`<div class="help vwarn" role="status">Sarvam AI says the credit is used up, so the browser voice speaks. Add credit on Sarvam AI and press Check, or save another account's key.</div>`
+      <div class="help">Used <strong>${fmt(u.chars)}</strong> of about ${fmt(u.free)} characters (${u.creditInr ? '₹' + u.creditInr : '$' + u.creditUsd} free credit, one time) · about ${fmt(est.left)} left${est.interviews > 0 ? html` · about ${fmt(est.interviews)} more 20-minute ${est.interviews === 1 ? 'interview' : 'interviews'}` : ''}</div>
+      <div class="tiny muted">The app's own count: at 90% it switches to the next voice by itself, so it never costs money. <a class="tiny muted" href="${c.keyUrl}" target="_blank" rel="noopener noreferrer" style="white-space:nowrap">See the exact balance on ${shortName(c.name)}</a></div>
+      ${u.creditGone ? html`<div class="help vwarn" role="status">${shortName(c.name)} says the credit is used up, so the next voice speaks. Add credit on ${shortName(c.name)} and press Check, or save another account's key.</div>`
         : warn ? html`<div class="help vwarn" role="status">${C.TTS_WARN_TEXT}</div>` : ''}</div>`;
+    }
+    if (u.period === 'paid') {
+      // VOICE-14: Smallest.ai has no free plan; it costs money from the first line and the app does not stop it
+      const usd = Math.round((Number(u.chars) || 0) / 1000 * (u.usdPer1000 || 0) * 100) / 100;
+      return html`<div class="stack" style="gap:6px"><div class="help">This month: <strong>${fmt(u.chars)}</strong> characters spoken · about <strong>$${usd.toFixed(2)}</strong> (about $${u.usdPer1000} per 1,000 characters).</div>
+      <div class="tiny muted">Paid: every line costs money, and the app does not stop it. <a class="tiny muted" href="${c.keyUrl}" target="_blank" rel="noopener noreferrer" style="white-space:nowrap">See the spend on ${shortName(c.name)}</a></div>
+      ${u.creditGone ? html`<div class="help vwarn" role="status">${shortName(c.name)} says the credit is used up, so the next voice speaks. Add credit and press Check.</div>` : ''}</div>`;
+    }
+    if (u.period === 'day' && u.perDay) {
+      // VOICE-14: Gemini's free tier, 10 requests (lines) a day
+      const n = Number(u.linesToday) || 0, share = Math.min(1, n / u.perDay);
+      return html`<div class="${cls('stack vuse', {warn: n >= u.perDay})}" style="gap:6px"><div class="vbar" aria-hidden="true"><span style="width:${Math.max(n ? 1 : 0, Math.round(share * 100))}%"></span></div>
+      <div class="help">Today: <strong>${n}</strong> of ${u.perDay} free lines (Google's limit, one request a line). Each line takes about 6 seconds, so ${shortName(c.name)} cannot voice a whole interview; keep it below a faster voice.</div></div>`;
+    }
+    if (u.period === 'prepaid') {
+      // VOICE-14: Vartaloop is prepaid; the balance comes from Vartaloop itself
+      const inr = Math.round((Number(u.chars) || 0) / 1000 * (u.inrPer1000 || 0) * 100) / 100, low = u.balanceChars != null && u.balanceChars < 2000;
+      return html`<div class="${cls('stack vuse', {warn: low || u.creditGone})}" style="gap:6px"><div class="help">This month: <strong>${fmt(u.chars)}</strong> characters spoken · about <strong>₹${inr.toFixed(2)}</strong> (${u.inrPer1000 * 100} paise per 1,000 characters, plus GST).${u.balanceChars != null ? html` Balance: <strong>${fmt(u.balanceChars)}</strong> characters.` : ''}</div>
+      <div class="tiny muted">Prepaid: it speaks only while the balance lasts, so it never bills you more.${u.balanceAt ? ' The balance is from Vartaloop, ' + new Date(u.balanceAt).toLocaleString('en-IN', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'}) + '.' : ''} <a class="tiny muted" href="${c.keyUrl}" target="_blank" rel="noopener noreferrer" style="white-space:nowrap">Add credit on ${shortName(c.name)}</a></div>
+      ${u.creditGone || low ? html`<div class="help vwarn" role="status">${u.creditGone ? shortName(c.name) + ' says the balance is used up, so the next voice speaks. Add credit and press Check.' : 'The balance is nearly used up. Add credit on ' + shortName(c.name) + ' and press Check.'}</div>` : ''}</div>`;
     }
     if (u.free == null) return html`<div class="small soft">This month: ${fmt(u.chars)} characters spoken · ${shortName(c.name)} does not say its free amount, so the app only counts.</div>`;
     const share = u.free ? Math.min(1, u.chars / u.free) : 1, warn = C.ttsWarn(u);
     return html`<div class="${cls('stack vuse', {warn})}" style="gap:6px"><div class="vbar" aria-hidden="true"><span style="width:${Math.round(share * 100)}%"></span><i style="left:90%"></i></div>
-      <div class="help">${shortName(c.name)} this month: <strong>${fmt(u.chars)}</strong> of ${mWord(u.free)} free characters${type} (${Math.round(share * 100)}%). At ${mWord(u.stopAt)} it stops until next month and the browser voice speaks, so it never costs money.</div>
-      ${warn ? html`<div class="help vwarn" role="status">${C.TTS_WARN_TEXT}</div>` : ''}</div>`;
+      <div class="help">${shortName(c.name)} this month: <strong>${fmt(u.chars)}</strong> of ${mWord(u.free)} free characters${type} (${Math.round(share * 100)}%). At ${mWord(u.stopAt)} it stops until ${u.resetAt ? new Date(u.resetAt).toLocaleDateString('en-IN', {day: 'numeric', month: 'short'}) : 'next month'} and the next voice speaks, so it never costs money.${u.exact ? ' The count comes from ' + shortName(c.name) + '.' : ''}</div>
+      ${u.creditGone ? html`<div class="help vwarn" role="status">${shortName(c.name)} says this month's free characters are used up, so the next voice speaks until they come back. Press Check to try again.</div>`
+        : warn ? html`<div class="help vwarn" role="status">${C.TTS_WARN_TEXT}</div>` : ''}</div>`;
   };
 
   const SVC_NOTE = {
     google: 'Google asks for a billing account (a card). Each month some characters are free; the app stops before they run out.',
     azure: 'Azure needs the key and the region of your Speech resource, such as centralindia.',
     sarvam: 'Sarvam AI gives ₹100 of credit once, at sign-up (₹3 per 1,000 characters). It has no way for apps to read the balance, so the app counts every character spoken with this key.',
+    cartesia: 'Cartesia has Indian English and Hindi voices. Its free plan gives 20,000 characters a month (about 6 interviews); the app counts them and stops at 90%, so it never costs money.',
+    elevenlabs: 'ElevenLabs speaks Hindi too. Its free plan gives about 10,000 characters a month (2 or 3 interviews), and only its default voices work with a free key, so an Indian accent may be missing. The app reads the exact count from ElevenLabs.',
+    speechmatics: 'Speechmatics\' voices are still a preview: English only, with 4 voices (Sarah and Theo British, Megan and Jack American), no Indian accent and no Hindi, so Hindi lines go to the next voice. The speed cannot be changed. Its $100 sign-up credit is shared with its speech-to-text; the app counts every character and stops at 90%.',
+    smallest: 'Smallest.ai has Indian voices that mix English and Hindi. It has no free plan: every line costs money (about $0.02 per 1,000 characters, about ₹6 an interview), and the app does not stop it.',
+    gemini: 'Gemini 3.8 Flash TTS: free with a Gemini key, and it uses the Gemini key of Settings › AI unless you save another key here. 30 voices that speak English and Hindi; none is Indian, so the app asks for an Indian English accent. The free tier allows only 10 lines a day, and each line takes about 6 seconds, so it cannot voice a whole interview: keep it below a faster voice. On the free tier Google may use the text to improve its products.',
+    gnani: 'Gnani is an Indian company: 34 Indian voices that speak Indian English and Hindi. ₹5,000 of credit once, at sign-up (₹18 per 10,000 characters, about 27 lakh characters); the app counts every character and stops at 90%. The speed is only slow, normal or fast.',
+    vartaloop: 'Vartaloop is an Indian company with Hinglish and Indian English voices. Prepaid: 10 paise per 1,000 characters plus GST (about 30 paise an interview); the first 1,000 sign-ups get 10,000 characters free. The app reads the exact balance from Vartaloop.',
     deepgram: 'Uses the same key as Deepgram in Your mic. English voices only (British, Australian, American, Filipino): no Indian accent and no Hindi, so Hindi lines go to the next voice. Deepgram does not say whether its $200 credit covers voices, so the app only counts the characters.',
   };
   const stepNo = (n, title, body) => html`<div class="stp"><span class="stp-n" aria-hidden="true">${n}</span><div class="stack" style="gap:10px;min-width:0"><h4 class="stp-h">${title}</h4>${body}</div></div>`;
@@ -90,9 +118,60 @@ export const SettingsParts = (() => {
     return own;
   };
   const svcOf = (S, id) => ((S.tts && S.tts.services) || []).find(x => x.id === id) || null;
-  const orderOf = S => (S.tts && Array.isArray(S.tts.order) && S.tts.order.length ? S.tts.order : ['browser', 'google', 'azure', 'sarvam']);
+  const orderOf = S => (S.tts && Array.isArray(S.tts.order) && S.tts.order.length ? S.tts.order : ['browser', 'google', 'azure', 'sarvam', 'deepgram', 'cartesia', 'elevenlabs', 'smallest', 'speechmatics', 'gemini', 'gnani', 'vartaloop']);
   /** A voice's own name from the service list, else its id ("Shubh", "Neural2-A · female"). */
   const voiceName = (S, c) => { const v = (S.svcVoices[c.id] || []).find(x => x.id === c.voice); return v ? [v.name, v.gender].filter(Boolean).join(' · ') : c.voice; };
+
+  /** "Add a voice service" (decided on 2026-12-26: like "Add an AI"): the services not in Your voices, as chips. */
+  const ADD_VOICE_GROUPS = [
+    ['Free every day or month', id => ['google', 'azure', 'cartesia', 'elevenlabs', 'gemini'].includes(id)],
+    ['Free credit, once', id => ['sarvam', 'deepgram', 'speechmatics', 'gnani'].includes(id)],
+    ['Paid', id => ['smallest', 'vartaloop'].includes(id)],
+    ['Other', id => !['google', 'azure', 'cartesia', 'elevenlabs', 'gemini', 'sarvam', 'deepgram', 'speechmatics', 'gnani', 'smallest', 'vartaloop'].includes(id)],
+  ];
+  const VOICE_DESC = {
+    google: 'Indian English and Hindi voices. Free characters every month; Google asks for a card.',
+    azure: 'Indian English and Hindi voices. 500,000 free characters every month.',
+    sarvam: 'Indian voices, Hindi too. ₹100 of credit once.',
+    deepgram: 'English only, with a British, Australian, American or Filipino accent. Uses the mic\'s Deepgram key.',
+    cartesia: 'Indian English and Hindi voices. 20,000 free characters every month.',
+    elevenlabs: 'Very natural voices, Hindi too. About 10,000 free characters every month; free keys get only its default voices.',
+    smallest: 'Indian voices that mix English and Hindi. No free plan: it costs money from the first line.',
+    gemini: 'Google\'s Gemini voices, English and Hindi, with the Gemini key of Settings › AI. Free, but only 10 lines a day and about 6 seconds a line: too few and too slow for an interview.',
+    gnani: 'An Indian company: Indian English and Hindi voices. ₹5,000 of credit once, at sign-up.',
+    vartaloop: 'An Indian company: Hinglish voices. Prepaid, very cheap: about 30 paise an interview.',
+    speechmatics: 'A preview with 4 English voices (British and American), no Hindi. $100 of credit once, at sign-up.',
+  };
+  /** AI-42: the tag that says when the free amount comes back ("Daily limit"), on rows; tagSmall is the chip's short word. */
+  const tagHtml = every => { const t = C.limitTag(every); return t ? html`<span class="${cls('ltag', 'ltag-' + every)}" title="When the free amount comes back">${t.word}</span>` : ''; };
+  const tagSmall = every => { const t = C.limitTag(every); return t ? html`<small class="ltag-s">${t.short}</small>` : ''; };
+  /** "All your voices together" (VOICE-08): how many 20-minute interviews each voice in use still gives. */
+  function togetherHtml(S, used, off) {
+    const d = C.voicesTogether((S.tts && S.tts.services) || [], used);
+    const max = Math.max(1, ...d.rows.map(r => r.left || 0));
+    const val = r => (r.left == null ? '—' : r.left === 0 ? 'none' : 'about ' + r.left);
+    return html`<section class="${cls('pbox capbox', {'off-body': off})}" data-vcap aria-labelledby="vcap-h">
+    <div class="pbox-head"><h3 id="vcap-h">All your voices together</h3><span class="tiny muted">20-minute interviews left, from each voice's free amount, credit or balance</span></div>
+    <div class="cap-body">
+      <div class="cap-hero">${d.known ? html`<strong class="cap-n">${d.total > 0 ? 'About ' + d.total : 'None'}</strong> <span>interview${d.total === 1 ? '' : 's'} left with your voice services, then the browser voice</span>`
+        : html`<strong class="cap-n cap-none">${d.rows.length ? 'Not known yet' : 'Only the browser voice'}</strong> <span>${d.rows.length ? 'no voice in use tells its free amount' : 'add a voice service below for a more natural voice'}</span>`}</div>
+      <div class="cap-rows" role="list">${d.rows.map(r => html`<div class="cap-row" role="listitem" data-vcap-row="${r.id}">
+        <span class="cap-name">${shortName(r.name)}</span>
+        ${r.left != null ? html`<span class="bar" aria-hidden="true"><span style="width:${r.left ? Math.max(3, Math.round(r.left / max * 100)) : 0}%"></span></span>` : html`<span aria-hidden="true"></span>`}
+        <span class="cap-v">${val(r)}</span>
+        <span class="tiny muted cap-from">${r.from}</span></div>`)}
+        <div class="cap-row" role="listitem" data-vcap-row="browser"><span class="cap-name">Browser voice</span><span aria-hidden="true"></span><span class="cap-v">no limit</span><span class="tiny muted cap-from">always free, always last</span></div></div>
+    </div>
+  </section>`;
+  }
+  function addVoiceHtml(S, unused) {
+    const off = !S.s.voiceOn;
+    return html`<section class="${cls('pbox vadd', {'off-body': off})}" data-vadd aria-labelledby="av-h">
+    <div class="pbox-head"><h3 id="av-h">Add a voice service</h3><span class="tiny muted">Hover a name to see what it is. Drag a voice here to take it out of the list.</span></div>
+    ${unused.length ? html`<div class="addgroups">${ADD_VOICE_GROUPS.map(([label, test]) => { const g = unused.filter(test).map(id => svcOf(S, id)).filter(Boolean); return g.length ? html`<div class="addg"><div class="addg-h">${label}</div><div class="addg-list">${g.map(c => html`<button type="button" class="addchip" draggable="${off ? 'false' : 'true'}" data-act="vadd" data-id="${c.id}" title="${VOICE_DESC[c.id] || c.name}" aria-label="Add ${shortName(c.name)} to Your voices" ${off ? raw('disabled') : ''}>${shortName(c.name)}${tagSmall(c.limitEvery)}${c.hasKey ? html`<small class="tiny muted">key saved</small>` : ''}<span aria-hidden="true">+</span></button>`)}</div></div>` : ''; })}</div>`
+      : html`<div class="addgroups small soft">Every voice service is in your list.</div>`}
+  </section>`;
+  }
 
   /** One row of the voice list (VOICE-08, decided on 2026-12-24: set up like the AIs in Settings › AI). */
   function rowHtml(S, id, i, n, below) {
@@ -105,9 +184,9 @@ export const SettingsParts = (() => {
     const status = browser ? C.browserVoiceStatus(list.length) : S.checking[id] ? 'Checking…' : C.ttsStatus(c);
     const state = C.statusTone(status);
     const name = browser ? 'Browser voice' : shortName(c.name);
+    const speaking = browser ? !(S.tts && S.tts.selected) : !!(S.tts && S.tts.selected === id);
     const dgU = id === 'deepgram' ? ((((S.stt && S.stt.services) || []).find(x => x.id === 'deepgram')) || {}).usage : null;
-    const sub = below ? `Not used: it is below the browser voice. Move it up to use it.`
-      : browser ? (list.length ? `${countText(vs)} · always free` : `${countText(vs)}, so it cannot speak. The questions still show on the screen.`)
+    const sub = browser ? (list.length ? `${countText(vs)} · always free` : `${countText(vs)}, so it cannot speak. The questions still show on the screen.`)
       : !c.hasKey ? 'Needs a key: open it to set it up.' : '';
     let body = '';
     if (open && browser) {
@@ -126,7 +205,7 @@ export const SettingsParts = (() => {
         <span class="small soft">${SVC_NOTE[id] || ''}</span>
         ${stepNo('①', 'Key', html`
           ${c.needsRegion ? html`<input class="field" type="text" autocomplete="off" placeholder="Region, such as centralindia" aria-label="Region for ${c.name}" data-f="region" data-id="${id}" value="${S.draftRegion[id] != null ? S.draftRegion[id] : c.region}" ${off ? raw('disabled') : ''}>` : ''}
-          ${keyShown ? html`<div class="row-c keyline"><div class="field keysaved">Key saved · never shown</div>
+          ${keyShown ? html`<div class="row-c keyline"><div class="field keysaved">${c.fromAi ? 'Uses the Gemini key of Settings › AI' : 'Key saved · never shown'}</div>
               <button type="button" class="btn sm" data-act="svc-check" data-id="${id}" ${off || S.checking[id] ? raw('disabled') : ''}>${S.checking[id] ? 'Checking…' : 'Check'}</button>
               <button type="button" class="btn ghost sm" data-act="svc-replace" data-id="${id}">Replace</button></div>`
             : html`<div class="row-c keyline"><input class="field" style="flex:1 1 160px;width:auto" type="password" autocomplete="off" aria-label="Key for ${c.name}" placeholder="Paste the key here" data-f="key" data-id="${id}" value="${S.draftKey[id] || ''}" ${off ? raw('disabled') : ''}>
@@ -136,25 +215,30 @@ export const SettingsParts = (() => {
           <a class="tiny muted" href="${c.keyUrl}" target="_blank" rel="noopener noreferrer">Where do I get a key?</a>`)}
         ${stepNo('②', 'Voice', !c.ready ? html`<span class="small soft">The voices load after the key.</span>`
           : voices == null ? html`<span class="small soft">Loading the voices…</span>`
-          : !voices.length ? html`<span class="small soft">No voice came back. Check the key.</span>`
+          : !voices.length ? html`<span class="small soft">${ck && ck.state !== 'ok' ? 'The voices load once the key works.' : 'No voice came back. Check the key.'}</span>`
           : html`<select class="sel" data-f="svoice" data-id="${id}" aria-label="${name} voice" ${off ? raw('disabled') : ''}><button type="button" class="sel-btn"><selectedcontent></selectedcontent><span class="chev" aria-hidden="true">▾</span></button>
               ${voiceOptions(id, voices, c.voice)}</select>
             <span class="tiny muted">${voices.length} voice${voices.length === 1 ? '' : 's'} loaded from ${name}.</span>`)}
-        ${stepNo('③', 'Hear it', html`<div><button type="button" class="btn ghost sm" data-act="hear-one" data-id="${id}" ${off || !c.ready ? raw('disabled') : ''}>${S.hearing === id ? 'Stop' : 'Hear this voice'}</button></div>`)}`;
+        ${stepNo('③', 'Hear it', html`<div><button type="button" class="btn ghost sm" data-act="hear-one" data-id="${id}" ${off || !c.ready ? raw('disabled') : ''}>${S.hearing === id ? 'Stop' : 'Hear this voice'}</button></div>`)}
+        <div class="det-foot"><span class="tiny muted">${c.hasKey ? 'The key stays saved, so you can add it back any time.' : ''}</span>
+          <button type="button" class="btn ghost sm" style="margin-left:auto" data-act="vremove" data-id="${id}" ${off ? raw('disabled') : ''}>Remove from list</button></div>`;
     }
-    return html`<div class="${cls('prow', {last: i === n - 1, open, below})}" data-row="${id}">
+    return html`<div class="${cls('prow', {last: i === n - 1, open, below, drag: S.drag === id})}" data-row="${id}">
   <div class="row-c" style="gap:12px">
-    <span class="num">${i + 1}</span>
+    <span class="grip" draggable="${off ? 'false' : 'true'}" data-vgrip="${id}" title="Drag to change the order, or onto Add a voice service to remove it" aria-hidden="true">⋮⋮</span><span class="num">${i + 1}</span>
     <strong style="font-size:17px">${name}</strong>
+    ${speaking ? html`<span class="chip dark">Speaks now</span>` : ''}
     <span class="stat ${state}"><span class="si" aria-hidden="true"></span>${status.replace('✓ ', '')}</span>
+    ${tagHtml(browser ? 'none' : c.limitEvery)}
     <div class="row-end">
       <button type="button" class="mv" data-act="vup" data-id="${id}" aria-label="Move ${name} up" ${i === 0 || off ? raw('disabled') : ''}>↑</button>
-      <button type="button" class="mv" data-act="vdown" data-id="${id}" aria-label="Move ${name} down" ${i === n - 1 || off ? raw('disabled') : ''}>↓</button>
+      <button type="button" class="mv" data-act="vdown" data-id="${id}" aria-label="Move ${name} down${!browser && i === n - 2 ? ' (below the browser voice it leaves the list)' : ''}" ${i === n - 1 || off ? raw('disabled') : ''}>↓</button>
       <button type="button" class="btn ghost sm" data-act="vtoggle" data-id="${id}" aria-expanded="${open ? 'true' : 'false'}">${open ? 'Close' : 'Open'}</button>
     </div>
   </div>
-  ${dgU && c.hasKey ? html`${sub ? html`<div class="pad48 small soft">${sub}</div>` : ''}<div class="pad48">${dgCreditHtml(dgU, c.keyUrl)}</div>`
-    : !browser && c.hasKey && !below ? html`<div class="pad48">${usageHtml(c)}</div>` : sub ? html`<div class="pad48 small soft">${sub}</div>` : ''}
+  ${!browser && c.limitedUntil && c.limitedUntil > Date.now() ? html`<div class="pad48 help vwarn" role="status">${name} said its limit is reached, so the next voice speaks until ${new Date(c.limitedUntil).toLocaleString('en-IN', {day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'})}. Check tries it again.</div>` : ''}
+  ${dgU && c.hasKey ? html`<div class="pad48">${dgCreditHtml(dgU, c.keyUrl)}</div>`
+    : !browser && c.hasKey ? html`<div class="pad48">${usageHtml(c)}</div>` : sub ? html`<div class="pad48 small soft">${sub}</div>` : ''}
   ${open ? html`<div class="det2 vdet">${body}</div>` : ''}
 </div>`;
   }
@@ -195,14 +279,18 @@ export const SettingsParts = (() => {
       const stt = await api.find('/api/stt/config').catch(() => null);
       return {s: saved, voices: Voice.voices, note: '', hearing: '', mic: 'idle', level: 0, heard: '', tts, privOpen: false,
         stt, sttOpen: !!(stt && stt.use === 'deepgram'), sttKey: '', sttBusy: false, sttChecking: false, sttRes: null, sttErr: '', sttReplacing: false,
-        open: {}, checking: {}, checkRes: {}, svcErr: {}, svcVoices: {}, draftKey: {}, draftRegion: {}, replacing: {}, busy: false};
+        open: {}, drag: null, dragAdd: null, checking: {}, checkRes: {}, svcErr: {}, svcVoices: {}, draftKey: {}, draftRegion: {}, replacing: {}, busy: false};
     },
     html(S) {
       const s = S.s, off = !s.voiceOn;
       const cur = Voice.current(s.voice);
       const canLocal = Voice.mic.canOnDevice;
       const micShow = S.mic !== 'idle';
-      const ord = orderOf(S), bi = ord.indexOf('browser');
+      const ord0 = orderOf(S), bi0 = ord0.indexOf('browser');
+      // Your voices: the services above the browser voice, then the browser voice; the rest wait in "Add a voice service"
+      const used = (bi0 < 0 ? ord0 : ord0.slice(0, bi0)).filter(id => svcOf(S, id)), unused = bi0 < 0 ? [] : ord0.slice(bi0 + 1).filter(id => svcOf(S, id));
+      const ord = used.concat('browser');
+      const top = used.length ? svcOf(S, used[0]) : null, topStatus = top ? C.ttsStatus(top) : '';
       const first = S.tts && S.tts.selected ? svcOf(S, S.tts.selected) : null;
       const hasBrowser = C.voiceList(S.voices).length > 0;
       const now = first ? `${shortName(first.name)} · ${voiceName(S, first)}` : hasBrowser ? `Browser voice · ${cur ? C.voiceLabel(cur) : 'Automatic'}` : 'Nothing can speak: no voice is ready. The questions show on the screen.';
@@ -229,12 +317,15 @@ export const SettingsParts = (() => {
       <span class="help">"${SAMPLE}"</span>
     </div>
     ${S.note ? html`<div class="help saved-note" role="status">${S.note}</div>` : ''}
-    ${S.tts ? html`<div class="vlist">
-      <div class="row-c vlist-h"><strong>Your voices</strong><span class="tiny muted">The first ready voice speaks; if it fails, the next one does. Voices below the browser voice are not used.</span></div>
-      ${ord.map((id, i) => rowHtml(S, id, i, ord.length, bi >= 0 && i > bi))}
-    </div>` : ''}
   </div>
 </section>
+${S.tts ? html`${top && topStatus !== '✓ Ready' ? html`<div class="warnbox">${shortName(top.name)} is first in your voices, but it is not ready (${topStatus.replace('✓ ', '').toLowerCase()}). The next ready voice speaks until then.</div>` : ''}
+${togetherHtml(S, used, off)}
+<section class="${cls('pbox vlist', {'off-body': off})}" data-vlist aria-labelledby="yv-h">
+  <div class="pbox-head"><h3 id="yv-h">Your voices</h3><span class="tiny muted">The first ready voice speaks; if it fails, the next one does. Voices below the browser voice never speak, so they go back to the list below. Drag rows or names, or use the arrows.</span></div>
+  <div data-rows>${ord.map((id, i) => rowHtml(S, id, i, ord.length, false))}</div>
+</section>
+${addVoiceHtml(S, unused)}` : ''}
 <section class="scard" aria-labelledby="mic-h">
   <div class="sc-h"><h3 id="mic-h">Your mic</h3><button type="button" class="btn ghost sm" data-act="mic">${S.mic === 'asking' || S.mic === 'listening' || S.mic === 'writing' ? 'Stop the test' : 'Test the mic'}</button></div>
   <div class="sc-b">
@@ -295,20 +386,85 @@ export const SettingsParts = (() => {
         S.checking[id] = false;
         await reloadTts().catch(() => {});
         if (S.checkRes[id] && S.checkRes[id].state === 'ok') { S.svcVoices[id] = null; loadVoices(id); }
+        else if (S.svcVoices[id] == null) S.svcVoices[id] = [];   // a failed check: the voices wait for a key that works
         paint();
       };
-      const move = async (id, by) => {
-        const o = orderOf(S).slice(), i = o.indexOf(id), j = i + by;
-        if (i < 0 || j < 0 || j >= o.length) return;
-        [o[i], o[j]] = [o[j], o[i]];
-        try { await api.post('/api/tts/config', {order: o}); await reloadTts(); S.note = 'Order saved.'; }
-        catch (e) { S.note = e.message || 'The order could not be saved.'; }
+      /** VOICE-08: puts a row, a chip or the browser voice at row `at`; what ends up below the browser voice goes back to the chips. */
+      const placeAt = async (id, at) => {
+        const was = C.voiceRows(orderOf(S)).includes(id), r = C.placeVoice(orderOf(S), id, at);
+        const nameOf = x => (x === 'browser' ? 'Browser voice' : shortName((svcOf(S, x) || {name: x}).name));
+        try {
+          await api.post('/api/tts/config', {order: r.order}); await reloadTts();
+          r.out.forEach(x => { S.open[x] = false; });
+          const added = !was && !r.out.includes(id);
+          if (added) S.open[id] = !(svcOf(S, id) || {}).hasKey;
+          S.note = (added ? `${nameOf(id)} added to Your voices.` : 'Order saved.')
+            + (r.out.length && !(r.out.length === 1 && r.out[0] === id && !was) ? ` ${r.out.map(nameOf).join(', ')} ${r.out.length === 1 ? 'is' : 'are'} below the browser voice, so ${r.out.length === 1 ? 'it' : 'they'} went back to Add a voice service. ${r.out.length === 1 ? 'Its key stays' : 'Their keys stay'} saved.` : '');
+          if (added && S.open[id]) loadVoices(id);
+        } catch (e) { S.note = e.message || 'The order could not be saved.'; }
         paint();
       };
+      const move = (id, by) => { const i = C.voiceRows(orderOf(S)).indexOf(id); if (i >= 0) placeAt(id, i + by); };
+      // drag and drop: rows by their grip, chips into the list, rows onto Add a voice service
+      const zone = (box, v) => box.classList.toggle('dz-over', v);
+      const clearDrag = () => { S.drag = null; S.dragAdd = null; $$('.prow.over', el).forEach(r => r.classList.remove('over')); $$('.dz-over', el).forEach(b => zone(b, false)); };
+      offs.push(on(el, 'dragstart', '[data-vgrip]', (e, g) => {
+        S.drag = g.dataset.vgrip;
+        try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', S.drag); } catch (x) { /* ignore */ }
+        const row = g.closest('.prow');
+        if (row) setTimeout(() => row.classList.add('drag'), 0);
+      }));
+      offs.push(on(el, 'dragstart', '.addchip[data-act="vadd"]', (e, c) => {
+        S.dragAdd = c.dataset.id;
+        try { e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('text/plain', S.dragAdd); } catch (x) { /* ignore */ }
+      }));
+      offs.push(on(el, 'dragend', '[data-vgrip], .addchip[data-act="vadd"]', () => { clearDrag(); paint(); }));
+      offs.push(on(el, 'dragover', '[data-vlist]', (e, box) => {
+        if (!S.drag && !S.dragAdd) return;
+        e.preventDefault();
+        const row = e.target.closest('.prow');
+        zone(box, !!S.dragAdd && !row);
+        $$('.prow', el).forEach(r => r.classList.toggle('over', r === row && r.dataset.row !== S.drag));
+      }));
+      offs.push(on(el, 'dragleave', '[data-vlist]', (e, box) => { if (!box.contains(e.relatedTarget)) zone(box, false); }));
+      offs.push(on(el, 'drop', '[data-vlist]', (e) => {
+        e.preventDefault();
+        const id = S.drag || S.dragAdd, row = e.target.closest('.prow');
+        clearDrag();
+        if (!id) return;
+        const rows = C.voiceRows(orderOf(S));
+        if (!row) { if (rows.includes(id)) { paint(); return; } placeAt(id, rows.indexOf('browser')); return; }   // a chip on the box: just above the browser voice
+        if (row.dataset.row === id) { paint(); return; }
+        placeAt(id, rows.indexOf(row.dataset.row));
+      }));
+      offs.push(on(el, 'dragover', '[data-vadd]', (e, box) => { if (!S.drag || S.drag === 'browser') return; e.preventDefault(); zone(box, true); }));
+      offs.push(on(el, 'dragleave', '[data-vadd]', (e, box) => { if (!box.contains(e.relatedTarget)) zone(box, false); }));
+      offs.push(on(el, 'drop', '[data-vadd]', (e) => {
+        e.preventDefault();
+        const id = S.drag;
+        clearDrag();
+        if (id && id !== 'browser') place(id, false); else paint();
+      }));
       offs.push(on(el, 'click', '[data-act="speaks"]', () => { S.s.voiceOn = !S.s.voiceOn; if (!S.s.voiceOn) Voice.cancel(); S.hearing = ''; save(); paint(); }));
       offs.push(on(el, 'click', '[data-act="ondevice"]', () => { S.s.micOnDevice = !S.s.micOnDevice; save(); paint(); }));
       offs.push(on(el, 'click', '[data-act="priv-open"]', () => { S.privOpen = !S.privOpen; paint(); }));
       offs.push(on(el, 'click', '[data-act="vtoggle"]', (e, t) => { const id = t.dataset.id; S.open[id] = !S.open[id]; paint(); if (S.open[id] && id !== 'browser') loadVoices(id); }));
+      // add: just above the browser voice; remove: just below it (the key stays saved)
+      const place = async (id, use) => {
+        const o = orderOf(S).filter(x => x !== id), b = o.indexOf('browser');
+        o.splice(use ? b : b + 1, 0, id);
+        const name = shortName((svcOf(S, id) || {name: id}).name);
+        try {
+          await api.post('/api/tts/config', {order: o}); await reloadTts();
+          if (use) S.open[id] = !(svcOf(S, id) || {}).hasKey;
+          else S.open[id] = false;
+          S.note = use ? `${name} added to Your voices.` : `${name} removed from Your voices. Its key stays saved.`;
+        } catch (e) { S.note = e.message || 'The list could not be saved.'; }
+        paint();
+        if (use && S.open[id]) loadVoices(id);
+      };
+      offs.push(on(el, 'click', '[data-act="vadd"]', (e, t) => place(t.dataset.id, true)));
+      offs.push(on(el, 'click', '[data-act="vremove"]', (e, t) => place(t.dataset.id, false)));
       offs.push(on(el, 'click', '[data-act="vup"]', (e, t) => move(t.dataset.id, -1)));
       offs.push(on(el, 'click', '[data-act="vdown"]', (e, t) => move(t.dataset.id, 1)));
       offs.push(on(el, 'change', '[data-f="bvoice"]', (e, t) => { S.s.voice = t.value; save(); S.note = 'Browser voice saved.'; paint(); }));

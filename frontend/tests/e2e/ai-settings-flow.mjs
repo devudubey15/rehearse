@@ -113,6 +113,18 @@ try {
   ok(JSON.stringify(await rows()) === '["claude-code","ollama"]', 'Ollama added at the end', await rows());
   ok(JSON.stringify((await getJson('api/config')).chain) === '["claude-code","ollama"]', 'chain saved on the server');
   ok(!(await ev(`!!document.querySelector('[data-act=add][data-id="custom"]')`)), 'Other is not offered: Your own AI does its job');
+  ok(await ev(`(document.querySelector('[data-act=add][data-id="mistral"] .ltag-s') || {}).textContent === 'monthly' && (document.querySelector('[data-act=add][data-id="cerebras"] .ltag-s') || {}).textContent === 'one-time'`),
+    'AI-42: each Add chip says when its free amount comes back (Mistral monthly, Cerebras one-time)');
+  ok(await ev(`(document.querySelector('[data-row="ollama"] .ltag') || {}).textContent === 'No limit'`), 'AI-42: a row in Your AIs shows its tag (Ollama: No limit)');
+  // ---- drag and drop (AI-12, 2026-12-26): a chip into the list, a row onto Add an AI
+  const dnd = (src, dst) => ev(`(() => { const s = document.querySelector(${q(src)}), d = document.querySelector(${q(dst)}); if (!s || !d) return false; const dt = new DataTransfer();
+    const f = (el, t) => el.dispatchEvent(new DragEvent(t, {bubbles: true, cancelable: true, dataTransfer: dt})); f(s, 'dragstart'); f(d, 'dragover'); f(d, 'drop'); f(s, 'dragend'); return true; })()`);
+  ok(await ev(`(() => { const g = document.querySelector('[data-row="ollama"] .grip').getBoundingClientRect(); return g.width >= 32 && g.height >= 40; })()`), 'the grip has a larger area to grab');
+  ok(await dnd('[data-act=add][data-id="groq"]', '[data-row="ollama"]') && await waitFor(`JSON.stringify([...document.querySelectorAll('[data-rows] .prow')].map(r => r.dataset.row)) === '["claude-code","groq","ollama"]'`),
+    'a chip dropped on a row joins the list there', await rows());
+  ok(await dnd('[data-row="groq"] .grip', '[data-aiadd]') && await waitFor(`!!document.querySelector('[data-row="groq"] [data-act=do-remove]')`), 'a row dropped on Add an AI asks the usual confirm');
+  await click('[data-row="groq"] [data-act=do-remove]'); await sleep(600);
+  ok(JSON.stringify(await rows()) === '["claude-code","ollama"]', 'confirmed: out of the list', await rows());
   await click('[data-act=own-open]'); await sleep(200);
   ok(await ev(`document.querySelector('[data-act=own-add]').disabled`), 'Add is off without a name and an address');
   await setVal('[data-own-field=name]', 'Fake AI', ['input']);
