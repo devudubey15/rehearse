@@ -223,15 +223,21 @@ function backFromInterrupt(run, now) {
   return run;
 }
 
-/** Cuts minutes off the end of the plan, never the block now running (STUDY-06). */
+/**
+ * Cuts `min` minutes off the end of the plan, so it ends at the finish time (STUDY-06), never the block now
+ * running. A break left after the last study goes too, and its minutes count as cut, so no more study is cut
+ * than needed. The plan never ends on a break.
+ */
 function trimTail(run, min) {
   const b = run.blocks; let need = min;
-  for (let k = b.length - 1; k > run.i && need > 0; k--) {
-    if (b[k].k !== 's') continue;
-    const cut = Math.min(need, b[k].m); b[k].m -= cut; need -= cut;
-    if (b[k].m <= 0) { b.splice(k, 1); if (run.spent) run.spent.splice(k, 1); }
+  const drop = () => { b.pop(); if (run.spent) run.spent.pop(); };
+  while (need > 0 && b.length - 1 > run.i) {
+    const last = b[b.length - 1];
+    if (last.k !== 's') { need -= last.m; drop(); continue; }
+    const cut = Math.min(need, last.m); last.m -= cut; need -= cut;
+    if (last.m <= 0) drop();
   }
-  while (b.length - 1 > run.i && b[b.length - 1].k !== 's') { b.pop(); if (run.spent) run.spent.pop(); }
+  while (b.length - 1 > run.i && b[b.length - 1].k !== 's') drop();
   return run;
 }
 

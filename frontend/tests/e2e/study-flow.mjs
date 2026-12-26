@@ -18,10 +18,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const problems = [], checks = [];
 const ok = (cond, what, extra) => { checks.push((cond ? 'ok   ' : 'FAIL ') + what + (cond || extra === undefined ? '' : ' → ' + JSON.stringify(extra))); if (!cond) problems.push('check failed: ' + what); };
 
-// The page's clock can be moved on: Date.now() and new Date() follow window.__shift.
+// The page's clock can be moved on: Date.now() and new Date() follow window.__shift. It starts at 9:00 AM today
+// whatever the real time is: a Full day waits for its start time (8:00 AM unless chosen, STUDY-06), so before 8:00
+// Start would wait instead of run, and late in the evening the flow would cross midnight.
 const SHIFT = `(() => {
   const RealDate = Date, realNow = RealDate.now.bind(RealDate);
-  window.__shift = 0;
+  window.__shift = new RealDate(realNow()).setHours(9, 0, 0, 0) - realNow();
   class D extends RealDate { constructor(...a) { if (a.length) super(...a); else super(realNow() + window.__shift); } static now() { return realNow() + window.__shift; } }
   window.Date = D;
 })();`;

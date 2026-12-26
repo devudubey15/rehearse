@@ -172,6 +172,23 @@ test('finish time: 15 minutes left, then the day ends; a cut trims the last stud
   assert.equal(C.studyView({plan}, r2, at(13)).phase, "Time's up");
 });
 
+test('Cut from the end: the plan then ends at the finish time, and the breaks cut count as cut', () => {
+  const plan = C.studyDefaults().plan;
+  plan.deadline = '13:00';
+  const t0 = at(11, 7);
+  const r = C.newRun(plan, t0, 'r1');
+  const cut = C.studyMeta({plan}, r, t0).cut;
+  assert.ok(cut > 0, 'the full day runs past 1:00 PM');
+  const studyBefore = C.sumMin(r.blocks.filter(b => b.k === 's'));
+  C.trimTail(r, cut);
+  const left = C.remainingMs(r, t0) / MIN;
+  // Ends at 1:00 PM, at most one break early (the plan never ends on a break).
+  assert.ok(left <= 113 && left >= 113 - 10, `the plan has ${left} minutes left, not about 113`);
+  assert.equal(r.blocks[r.blocks.length - 1].k, 's');
+  assert.equal(C.studyMeta({plan}, r, t0).ok, true);
+  assert.ok(studyBefore - C.sumMin(r.blocks.filter(b => b.k === 's')) <= cut, 'no more study is cut than asked');
+});
+
 test('bells to come while running, paused and waiting', () => {
   const plan = C.studyDefaults().plan; plan.mode = 'single';
   const t0 = at(8);
