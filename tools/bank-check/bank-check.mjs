@@ -6,13 +6,13 @@
 //
 // Coding: the fields of ProblemBankTest.CODING_FIELDS (in the bank's order), v, difficulty, checker,
 // sample and hidden tests, every example is a sample test; the starter, both references and the size
-// generator compile (with the same javac options as JavaRuns); brute and optimal pass every test with
+// generator compile (with the same javac options as JavaRunService); brute and optimal pass every test with
 // the comparison of Checker.java, each test under 2 s (the sandbox's limit per test), killed at 10 s;
 // the optimal one runs under 2 s at every `scale` size (the fastest of several runs, like the
 // harness), and the brute one is timed at the same sizes for comparison. Times are printed.
 // SQL: the fields of ProblemBankTest.SQL_FIELDS, data set ids, covers, sample rows; schema + data set +
 // both reference queries run in H2 (MySQL mode, the settings of SqlHarness), compared like
-// SqlRuns.same; every example equals the reference's result, and the `tables` rows equal the sample data.
+// SqlChecker.same; every example equals the reference's result, and the `tables` rows equal the sample data.
 //
 // --fill    write the outputs from the references into the file first: coding tests' `expected` and
 //           examples' `output` from the optimal solution (only when brute agrees on every test); SQL
@@ -51,11 +51,11 @@ const TOPICS = ['arrays', 'strings', 'hashing', 'two pointers', 'sliding window'
   'prefix sums', 'recursion', 'bit manipulation', 'math', 'design', 'topological sort'];
 const ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
 const MAX_DATASETS = 20;
-const TEST_LIMIT_MS = 2000; // JavaRuns' default timeMs, which ProblemBankTest uses
+const TEST_LIMIT_MS = 2000; // JavaRunRequest's default timeMs, which ProblemBankTest uses
 const KILL_MS = 10_000;
 const SCALE_LIMIT_MS = 2000; // the plan's bar for the optimal solution at every size
 const BRUTE_SCALE_MS = 3000;
-const SQL_LIMIT_MS = 2000; // SqlRuns' default timeMs
+const SQL_LIMIT_MS = 2000; // SqlRunRequest's default timeMs
 const MINUTES = { coding: { easy: [15, 20], medium: [25, 35], hard: [40, 50] }, sql: { easy: [8, 10], medium: [12, 15], hard: [18, 20] } };
 const MARK = '@@BANK@@';
 
@@ -215,7 +215,7 @@ function sameOutput(checker, expected, actual) {
   }
 }
 
-// ---------- SqlRuns.same and canonical, ported ----------
+// ---------- SqlChecker.same and canonical, ported ----------
 
 /** A number as its value (BigDecimal, 6 decimal places HALF_UP, no trailing zeros); other text as it is. */
 function canonical(v) {
@@ -271,7 +271,7 @@ function sameResult(yours, expected, ordered) {
   return isDeepStrictEqual(a, b);
 }
 
-/** SqlRuns.oneStatement: the statement without its closing semicolon, or null when there are two. */
+/** SqlRunRequest.oneStatement: the statement without its closing semicolon, or null when there are two. */
 function oneStatement(sql) {
   const n = sql.length;
   let i = 0;

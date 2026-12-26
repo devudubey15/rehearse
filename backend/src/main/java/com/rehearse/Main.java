@@ -1,16 +1,20 @@
 package com.rehearse;
 
-import com.rehearse.ai.Ai;
-import com.rehearse.api.Api;
-import com.rehearse.api.App;
-import com.rehearse.english.EnglishV2;
-import com.rehearse.pdf.PdfJobs;
-import com.rehearse.run.JavaRuns;
-import com.rehearse.store.DataDir;
-import com.rehearse.store.Migration;
-import com.rehearse.store.ServerLock;
-import com.rehearse.store.Store;
-import com.rehearse.store.WriterGate;
+import com.rehearse.app.AppServer;
+import com.rehearse.app.Launcher;
+import com.rehearse.common.env.Env;
+import com.rehearse.common.log.Log;
+import com.rehearse.features.ai.Ai;
+import com.rehearse.app.Api;
+import com.rehearse.app.AppContext;
+import com.rehearse.features.english.EnglishV2;
+import com.rehearse.features.pdf.PdfJobService;
+import com.rehearse.features.run.JavaRunService;
+import com.rehearse.storage.DataDir;
+import com.rehearse.storage.Migration;
+import com.rehearse.storage.ServerLock;
+import com.rehearse.storage.Store;
+import com.rehearse.storage.WriterGate;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -18,7 +22,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -84,7 +87,7 @@ public final class Main {
         }
 
         Log.catchUncaught();
-        App app = openData(dirs);
+        AppContext app = openData(dirs);
         Log.toFile(dirs.serverLog());
         try {
             start(app, port, frontendDir, problemsDir, Duration.ofSeconds(idleSeconds));
@@ -108,14 +111,14 @@ public final class Main {
         return 0;
     }
 
-    private static void start(App app, int port, Path frontendDir, Path problemsDir, Duration idle) throws Exception {
+    private static void start(AppContext app, int port, Path frontendDir, Path problemsDir, Duration idle) throws Exception {
         if (problemsDir == null) {
             // Next to the page in the project (~/rehearse/problems), else where install.sh puts it.
             Path inProject = frontendDir.toAbsolutePath().getParent().resolve("problems");
             problemsDir = Files.isDirectory(inProject) ? inProject : app.dirs.root().resolve("app").resolve("problems");
         }
-        Api api = new Api(app, new Ai(Env.system(), app.dirs.configFile()), PdfJobs.Settings.defaults(), problemsDir,
-                JavaRuns.Limits.defaults());
+        Api api = new Api(app, new Ai(Env.system(), app.dirs.configFile()), PdfJobService.Settings.defaults(), problemsDir,
+                JavaRunService.Limits.defaults());
         AppServer server = AppServer.start(frontendDir, port, api);
 
         // server.json tells the launcher where this server is (APP-02); it goes away when the server stops.
@@ -149,7 +152,7 @@ public final class Main {
      * Opens the data folder before any request is accepted: takes the one-server lock, cleans up after
      * a crash, converts old data (with a backup first), and starts emptying old trash every few minutes.
      */
-    static App openData(DataDir dirs) throws Exception {
+    static AppContext openData(DataDir dirs) throws Exception {
         dirs.create();
         lock = ServerLock.tryLock(dirs.serverLock());
         if (lock == null) {
@@ -165,7 +168,7 @@ public final class Main {
             return t;
         });
         chores.scheduleWithFixedDelay(() -> store.purgeTrash(System.currentTimeMillis()), 2, 2, TimeUnit.MINUTES);
-        return new App(dirs, store, new WriterGate(), Clock.systemDefaultZone(), migration);
+        return new AppContext(dirs, store, new WriterGate(), Clock.systemDefaultZone(), migration);
     }
 
     private static void fail(String message) {

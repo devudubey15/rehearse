@@ -28,7 +28,7 @@ import javax.tools.ToolProvider;
 /**
  * The Java side of tools/bank-check/bank-check.mjs: it checks the problem bank without the bwrap sandbox, so it
  * runs only the bank's own reference code, never a user's code. It copies what the sandbox harness
- * does (backend/src/main/java/com/rehearse/run/Harness.java and SqlHarness.java): each run in a
+ * does (backend/src/main/java/com/rehearse/features/run/harness/Harness.java and SqlHarness.java): each run in a
  * fresh class loader, in a thread with a 64 MB stack, with a time limit; for sizes, the fastest of
  * several runs. One JSON line per result goes to standard output, starting with MARK.
  *
@@ -80,7 +80,7 @@ public final class BankRun {
             String[] p = line.split("\t");
             Files.createDirectories(Path.of(p[1]));
             ByteArrayOutputStream err = new ByteArrayOutputStream();
-            // The same options as JavaRuns.compile.
+            // The same options as JavaRunService.compile.
             int code = javac.run(null, null, err, "-encoding", "UTF-8", "-proc:none", "-g", "-nowarn", "-Xlint:none",
                     "-Xmaxerrs", "50", "-d", p[1], p[0]);
             String text = err.toString(StandardCharsets.UTF_8);
