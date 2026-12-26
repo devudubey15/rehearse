@@ -367,9 +367,12 @@ Ids instead of counts make saving the same scorecard again harmless.
   "added": {"my-together": {"name": "Together"}},
   "chain": ["gemini", "groq", "ollama"],
   "tts": {"selected": "azure", "order": ["azure", "browser", "google", "sarvam"], "services": {"azure": {"key": "…", "region": "centralindia", "voice": "en-IN-NeerjaNeural", "checked": {"state": "ok", "code": null, "engine": "azure", "at": 1797847800000}}},
-          "used": {"azure": {"2026-12": {"neural": 12400}}}}
+          "used": {"azure": {"2026-12": {"neural": 12400}}}},
+  "stt": {"use": "deepgram", "services": {"deepgram": {"key": "…", "checked": {"state": "ok", "code": null, "at": 1797847800000}, "seconds": 5400, "creditGone": false}}}
 }
 ```
+
+`stt` (since 2026-12-26, `VOICE-12`): the mic's choice (`chrome` when missing) and the Deepgram key, its last check, the seconds of audio sent since the key was saved (a new key sets 0) and `creditGone`. No audio and no words are ever stored.
 
 `tts.services.sarvam.spent` (since 2026-12-24) counts the characters spoken with Sarvam AI's saved key (missing: the sum of `used.sarvam`; a new key sets 0), and `creditGone: true` marks a `402` reply until a check or a new key (`VOICE-07`).
 

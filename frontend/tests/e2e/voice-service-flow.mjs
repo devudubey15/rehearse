@@ -86,7 +86,7 @@ try {
   const cfgNow = () => fetch(URL_ + 'api/tts/config', {headers: {'X-MI-Token': T}}).then(r => r.json());
   const rowsNow = `[...document.querySelectorAll('.vlist [data-row]')].map(x => x.dataset.row).join()`;
   const statOf = id => `(document.querySelector('[data-row=${id}] .stat') || {}).textContent || ''`;
-  check('one list: browser voice first, the services need a key (VOICE-08)', await ev(`${rowsNow} === 'browser,google,azure,sarvam' && /Needs a key/.test(${statOf('google')})`));
+  check('one list: browser voice first, the services need a key, Deepgram last (VOICE-08, VOICE-13)', await ev(`${rowsNow} === 'browser,google,azure,sarvam,deepgram' && /Needs a key/.test(${statOf('google')})`));
   const toneOf = id => ev(`[...document.querySelector('[data-row=${id}] .stat').classList].filter(c => c !== 'stat').join()`);
   check('status kinds look different: Needs a key is a dashed "to do"', await toneOf('google') === 'todo' && await toneOf('browser') === 'ok');
   check('the browser voice line counts English and Hindi voices (Hindi reads English with an Indian accent)', await ev(`/3 English and 1 Hindi voices in this browser/.test(document.querySelector('[data-row=browser]').innerText)`), await ev(`document.querySelector('[data-row=browser]').innerText`));
@@ -153,7 +153,7 @@ try {
   await click('[data-act=vtoggle][data-id=sarvam]'); await sleep(200);
   await setVal('[data-f=key][data-id=sarvam]', 'SARVAM-SECRET-123');
   await click('[data-act=svc-save][data-id=sarvam]');
-  check('Sarvam saved and Ready, above the browser voice', await waitFor(`${rowsNow} === 'google,sarvam,browser,azure' && /^Ready/.test(${statOf('sarvam')})`, 10000), await ev(rowsNow));
+  check('Sarvam saved and Ready, above the browser voice', await waitFor(`${rowsNow} === 'google,sarvam,browser,azure,deepgram' && /^Ready/.test(${statOf('sarvam')})`, 10000), await ev(rowsNow));
   check('Sarvam shows its one-time ₹100 credit, what is left and a link to the exact balance', await ev(`(() => { const r = document.querySelector('[data-row=sarvam]'); return /of about 33,333 characters \\(₹100 free credit, one time\\)/.test(r.innerText) && /about [\\d,]+ left/.test(r.innerText) && /more 20-minute interviews/.test(r.innerText) && !!r.querySelector('a[href*="sarvam"]') && !!r.querySelector('.vbar'); })()`), await ev(`document.querySelector('[data-row=sarvam]').innerText`));
   await ev(`document.querySelector('[data-row=sarvam]').scrollIntoView({block: 'center'}), true`); await sleep(300);
   await send('Page.captureScreenshot', {format: 'png'}).then(x => fs.writeFileSync(path.join(OUT, 'sarvam-credit-light.png'), Buffer.from(x.data, 'base64')));

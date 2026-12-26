@@ -1,7 +1,8 @@
-// Voice in the page (VOICE-01, VOICE-02, VOICE-05, PRIV-05): the interviewer's voice from the browser's speech
-// synthesis, and the mic from Chrome's speech recognition (en-IN). The pure parts are in core features/voice/voice.logic.js.
+// Voice in the page (VOICE-01, VOICE-02, VOICE-05, PRIV-05, VOICE-12): the interviewer's voice from the browser's speech
+// synthesis, and the mic from Chrome's speech recognition (en-IN) or Deepgram through the backend. The pure parts are in
+// features/voice/voice.logic.js.
 import * as C from '../../logic.js';
-import {api} from '../../shared/api.js';
+import {api, TOKEN, WINDOW_ID} from '../../shared/api.js';
 import {toast} from '../../shared/ui.js';
 
 
@@ -23,6 +24,7 @@ export const Voice = (() => {
     try { const c = await api.find('/api/tts/config'); svc = (c && c.selected) || null; svcUse = useOf(c); }
     catch (e) { svc = null; svcUse = null; }
     svcDown = 0; svcUntil = 0; why = '';
+    await mic.loadService();
     emit();
   }
   const useOf = c => (svc && c && Array.isArray(c.services) && (c.services.find(x => x.id === svc) || {}).usage) || null;
@@ -167,6 +169,11 @@ export const Voice = (() => {
   const mic = (() => {
     let rec = null, wanted = false, handlers = null, local = false, startedAt = 0;
     const msub = new Set();
+    // VOICE-12: Deepgram when it is chosen and ready. After two failures Chrome hears the rest, until the service is loaded
+    // again (an interview start, or Settings).
+    const canRecord = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    let stt = {use: 'chrome', ready: false}, sttFails = 0, dg = null;
+    const useDg = () => stt.ready && canRecord && sttFails < 2;
     const mEmit = () => { for (const f of msub) { try { f(); } catch (e) { console.error(e); } } };
 
     function make() {
@@ -207,12 +214,104 @@ export const Voice = (() => {
       return r;
     }
     function start2() {
+      if (!Rec) { wanted = false; if (handlers && handlers.onError) handlers.onError('network'); mEmit(); return; }
       try { rec = make(); startedAt = performance.now(); rec.start(); } catch (e) { wanted = false; rec = null; if (handlers && handlers.onError) handlers.onError('start'); }
       mEmit();
     }
+
+    /* ---- Deepgram (VOICE-12): the recording goes to the backend in parts of 250 ms; the words come back as lines ---- */
+    const hdr = extra => Object.assign({'X-MI-Token': TOKEN, 'X-MI-Window': WINDOW_ID}, extra || {});
+    const streamUrl = (my, tail) => '/api/stt/streams/' + encodeURIComponent(my.id) + (tail || '');
+    const stopTracks = my => { if (my.stream) { my.stream.getTracks().forEach(t => t.stop()); my.stream = null; } };
+    const endStream = my => (my.id ? fetch(streamUrl(my), {method: 'DELETE', headers: hdr()}).catch(() => {}) : Promise.resolve());
+
+    async function startDg(o) {
+      const my = dg = {id: null, rec: null, stream: null, h: handlers, ctl: new AbortController(), chain: Promise.resolve(), dead: false};
+      try {
+        my.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}});
+        if (dg !== my || !wanted) { my.dead = true; stopTracks(my); return; }
+        const r = await api.post('/api/stt/streams', {lang: o.lang || 'en-IN', keyterms: Array.isArray(o.keyterms) ? o.keyterms : []});
+        my.id = r && r.id;
+        if (!my.id) throw new Error('no stream');
+        if (dg !== my || !wanted) { my.dead = true; stopTracks(my); endStream(my); return; }
+        readWords(my);
+        const mime = window.MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
+        my.rec = new window.MediaRecorder(my.stream, mime ? {mimeType: mime} : undefined);
+        my.rec.ondataavailable = ev => { if (ev.data && ev.data.size) my.chain = my.chain.then(() => sendPart(my, ev.data)); };
+        my.rec.onstop = () => { stopTracks(my); my.chain = my.chain.then(() => endStream(my)); };
+        my.rec.start(250);
+        mEmit();
+      } catch (e) { dgFailed(my, e); }
+    }
+    async function sendPart(my, blob) {
+      if (my.dead || !my.id) return;
+      const res = await fetch(streamUrl(my, '/audio'), {method: 'POST', headers: hdr({'Content-Type': 'application/octet-stream'}), body: blob, signal: my.ctl.signal}).catch(() => null);
+      if (!my.dead && (!res || !res.ok)) dgFailed(my, null);
+    }
+    async function readWords(my) {
+      let res = null;
+      try { res = await fetch(streamUrl(my, '/words'), {headers: hdr(), signal: my.ctl.signal}); } catch (e) { /* below */ }
+      if (!res || !res.ok || !res.body) { dgFailed(my, null); return; }
+      const rd = res.body.getReader(), dec = new TextDecoder();
+      let buf = '';
+      try {
+        for (;;) {
+          const {value, done} = await rd.read();
+          if (done) break;
+          buf += dec.decode(value, {stream: true});
+          let i;
+          while ((i = buf.indexOf('\n')) >= 0) {
+            const line = buf.slice(0, i);
+            buf = buf.slice(i + 1);
+            let o = null;
+            try { o = JSON.parse(line); } catch (e) { continue; }
+            const h = C.sttLine(o);
+            if (h.error) { dgFailed(my, null); return; }
+            if ((h.fin || h.interim) && my.h && my.h.onHeard) my.h.onHeard(h.fin, h.interim, h.unsure);
+          }
+        }
+      } catch (e) { dgFailed(my, null); return; }
+      // The words ended: after the answer was stopped, or because Deepgram went away during it.
+      if (my.dead) return;
+      my.dead = true;
+      stopTracks(my);
+      if (dg !== my) return;
+      dg = null;
+      if (wanted) { sttFails++; fallBack(); } else mEmit();
+    }
+    function dgFailed(my, e) {
+      if (my.dead) return;
+      my.dead = true;
+      try { my.ctl.abort(); } catch (x) { /* already stopped */ }
+      if (my.rec && my.rec.state !== 'inactive') { my.rec.onstop = null; try { my.rec.stop(); } catch (x) { /* already stopped */ } }
+      stopTracks(my);
+      endStream(my);
+      if (dg !== my) return;
+      dg = null;
+      if (e && e.name === 'NotAllowedError') { wanted = false; if (my.h && my.h.onError) my.h.onError('not-allowed'); mEmit(); return; }
+      sttFails++;
+      if (wanted) fallBack(); else mEmit();
+    }
+    /** What was written stays; Chrome hears the rest of the answer (VOICE-12). */
+    function fallBack() {
+      if (Rec) toast('Deepgram is not working, so the mic uses Chrome now.');
+      start2();
+    }
     return {
-      supported: !!Rec,
+      get supported() { return !!Rec || useDg(); },
       get on() { return wanted; },
+      /** Who turns the voice into text now: 'deepgram' or 'chrome' (VOICE-12). */
+      get service() { return useDg() ? 'deepgram' : 'chrome'; },
+      /** Reads the mic's choice from GET /api/stt/config and gives Deepgram its two tries again. */
+      async loadService() {
+        try {
+          const c = await api.find('/api/stt/config');
+          const d = ((c && c.services) || []).find(x => x.id === 'deepgram') || {};
+          stt = {use: c && c.use, ready: !!(c && c.use === 'deepgram' && d.hasKey && d.check !== 'bad_key' && !(d.usage && d.usage.creditGone))};
+        } catch (e) { stt = {use: 'chrome', ready: false}; }
+        sttFails = 0;
+        mEmit();
+      },
       subscribe(f) { msub.add(f); return () => msub.delete(f); },
       /** True when this Chrome can recognise speech on the computer itself (the Settings switch is only shown then). */
       canOnDevice: !!Rec && 'processLocally' in Rec.prototype,
@@ -221,9 +320,27 @@ export const Voice = (() => {
         if (!Rec || typeof Rec.available !== 'function') return 'unknown';
         try { return String(await Rec.available({langs: ['en-IN'], processLocally: true})); } catch (e) { return 'unknown'; }
       },
-      /** Start listening. h: {onHeard(finalText, interimText, unsurePieces), onError(code)}; o.onDevice: the Settings switch. */
-      start(h, o = {}) { if (!Rec || wanted) return false; handlers = h; local = !!o.onDevice; wanted = true; start2(); return true; },
-      stop() { wanted = false; if (rec) { try { rec.stop(); } catch (e) { /* already stopped */ } } mEmit(); },
+      /**
+       * Start listening. h: {onHeard(finalText, interimText, unsurePieces), onError(code)}; o.onDevice: the Settings switch;
+       * o.keyterms: the question's key terms for Deepgram (VOICE-12); o.lang: 'en-IN' (default) or 'hi-IN' for Deepgram.
+       */
+      start(h, o = {}) {
+        if (wanted || (!Rec && !useDg())) return false;
+        handlers = h; local = !!o.onDevice; wanted = true;
+        if (useDg()) { startDg(o); mEmit(); } else start2();
+        return true;
+      },
+      stop() {
+        wanted = false;
+        if (rec) { try { rec.stop(); } catch (e) { /* already stopped */ } }
+        const my = dg;
+        if (my && !my.dead) {
+          // The last part is sent, then the stream ends; the last words still come to this answer's handlers.
+          if (my.rec && my.rec.state !== 'inactive') { try { my.rec.stop(); } catch (e) { dgFailed(my, null); } }
+          else if (my.id) { stopTracks(my); endStream(my); }
+        }
+        mEmit();
+      },
     };
   })();
 

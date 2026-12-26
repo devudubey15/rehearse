@@ -28,5 +28,6 @@ fresh;  run notes frontend/tests/e2e/notes-flow.mjs /home/devu/rehearse-front-ni
 $SV stop >/dev/null 2>&1
 run ai-settings frontend/tests/e2e/ai-settings-flow.mjs $O/ai
 run voice-service frontend/tests/e2e/voice-service-flow.mjs $O/vs
+run mic-service frontend/tests/e2e/mic-service-flow.mjs $O/mic
 $SV stop >/dev/null 2>&1
 echo ALL-DONE

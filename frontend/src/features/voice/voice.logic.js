@@ -186,6 +186,79 @@ function pauseMeter(longMs = LONG_PAUSE_MS) {
   };
 }
 
+/* ---- the mic's speech service (VOICE-12): Deepgram through the backend ---- */
+const STT_UNSURE_BELOW = 0.7;   // draft: a word Deepgram is less sure of than this is underlined
+const STT_INTERVIEW_S = 20 * 60;   // one 20-minute interview, for "about N more interviews"
+
+/**
+ * One line of GET /api/stt/streams/{id}/words as the mic's onHeard wants it: {fin, interim, unsure, error}.
+ * Unsure words next to each other make one piece; pieces under 3 letters are left out, so a short word is never
+ * found inside another word (unsureRanges searches the answer box text).
+ */
+function sttLine(o) {
+  const none = {fin: '', interim: '', unsure: [], error: null};
+  if (!o || typeof o !== 'object') return none;
+  if (o.error) return Object.assign({}, none, {error: {code: String(o.error.code || 'upstream_error'), message: String(o.error.message || '')}});
+  const text = String(o.text || '').replace(/\s+/g, ' ').trim();
+  if (!o.final) return Object.assign({}, none, {interim: text});
+  const unsure = [];
+  let run = [];
+  const flush = () => {
+    const p = run.join(' ').trim();
+    if (p.replace(/[^\p{L}\p{N}]/gu, '').length >= 3) unsure.push(p);
+    run = [];
+  };
+  for (const w of Array.isArray(o.words) ? o.words : []) {
+    const c = Number(w && w.c);
+    if (Number.isFinite(c) && c < STT_UNSURE_BELOW && w.w) run.push(String(w.w)); else flush();
+  }
+  flush();
+  return Object.assign({}, none, {fin: text, unsure});
+}
+
+/**
+ * The key terms sent with an answer (VOICE-12), so Deepgram spells them right: the topic, its subject and section
+ * titles, and the technical words of the question (CamelCase, capitals, digits, C++ or Node.js, and capitalised words
+ * inside a sentence). Never note text. At most 50, each at most 60 characters.
+ * @param {{topic?: string, subject?: string, titles?: Array<string | undefined>, question?: string}} [o]
+ */
+function micKeyterms({topic, subject, titles, question} = {}) {
+  const out = [], seen = new Set();
+  const add = t => {
+    t = String(t || '').replace(/\s+/g, ' ').trim();
+    if (!t || t.length > 60 || out.length >= 50) return;
+    const k = t.toLowerCase();
+    if (seen.has(k)) return;
+    seen.add(k); out.push(t);
+  };
+  add(topic); add(subject);
+  for (const t of titles || []) add(t);
+  const q = String(question || '');
+  for (const m of q.matchAll(/[A-Za-z][A-Za-z0-9]*(?:[.+#][A-Za-z0-9+#]*)*/g)) {
+    const w = m[0].replace(/\.$/, ''), before = q.slice(0, m.index).trimEnd();
+    const inside = before && !/[.?!:"“(]$/.test(before);
+    if (/[a-z][A-Z]|[A-Z]{2,}|\d|[+#]|\.[A-Za-z]/.test(w) || (inside && /^[A-Z][a-z]+$/.test(w))) add(w);
+  }
+  return out;
+}
+
+/**
+ * Deepgram's one credit, shared by the mic (VOICE-12) and the voice (VOICE-13): dollars used and left, and the mic
+ * hours and 20-minute interviews that are left at the mic's rate. The exact balance when the mic's check could read it.
+ */
+function sttCredit(u) {
+  const per = Number(u && u.usdPerMinute) || 0, credit = Number(u && u.creditUsd) || 0;
+  const micS = Math.max(0, Number(u && u.seconds) || 0), voiceChars = Math.max(0, Number(u && u.voiceChars) || 0);
+  const usedUsd = micS / 60 * per + voiceChars / 1000 * (Number(u && u.voiceUsdPer1000) || 0);
+  const exact = !!u && u.balanceUsd != null && per > 0;
+  const leftUsd = u && u.creditGone ? 0 : exact ? Math.max(0, Number(u.balanceUsd)) : Math.max(0, credit - usedUsd);
+  const leftS = per > 0 ? leftUsd / per * 60 : 0;
+  return {usedHours: Math.round(micS / 360) / 10, voiceChars, usedUsd: Math.round(usedUsd * 100) / 100, leftUsd: Math.round(leftUsd * 100) / 100,
+    leftHours: Math.round(leftS / 3600), interviews: Math.floor(leftS / STT_INTERVIEW_S), share: credit ? Math.min(1, Math.max(0, 1 - leftUsd / credit)) : 0, exact};
+}
+
+const MIC_NOTICE_DEEPGRAM = 'With Deepgram, your voice goes to Deepgram to become text, not to Google. The app asks Deepgram not to use it for training. Typing keeps everything on your computer.';
+
 const MIC_NOTICE = 'Voice uses Google\'s speech service. Typing keeps everything on your computer.';
 const OFFLINE_NOTE = 'You are offline, so the mic and online voices cannot work. Type your answers until the internet is back.';
 
@@ -194,5 +267,5 @@ export {
   welcomeBackText, clampRate, rateText, isIndian as isIndianVoice, isHindi as isHindiVoice,
   isRobotic as isRoboticVoice, voiceCounts, voiceList, pickVoice, voiceLabel, voiceIsOnline, speechChunks,
   micJoin, micResults, UNSURE_BELOW, LONG_PAUSE_MS, unsureRanges, unsureSegments, pauseMeter, MIC_NOTICE,
-  OFFLINE_NOTE,
+  OFFLINE_NOTE, STT_UNSURE_BELOW, sttLine, micKeyterms, sttCredit, MIC_NOTICE_DEEPGRAM,
 };

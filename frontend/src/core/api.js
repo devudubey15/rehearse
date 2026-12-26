@@ -19,7 +19,7 @@ class ApiError extends Error {
 
 const WRITE = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 // Writes that store nothing, so need no writer role and are never held back (README "Which window may write").
-const NO_STORE = [/^\/api\/chat(\/|$)/, /^\/api\/pdf(\/|$)/, /^\/api\/run\//, /^\/api\/tts(\/|$)/, /^\/api\/models/,
+const NO_STORE = [/^\/api\/chat(\/|$)/, /^\/api\/pdf(\/|$)/, /^\/api\/run\//, /^\/api\/tts(\/|$)/, /^\/api\/stt(\/|$)/, /^\/api\/models/,
   /^\/api\/window$/, /^\/api\/data-folder\/open$/];
 const needsWriter = (method, path) => WRITE.has(method) && !NO_STORE.some(re => re.test(path));
 

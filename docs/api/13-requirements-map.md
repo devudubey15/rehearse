@@ -46,6 +46,8 @@ Every Release 1 requirement in [../product/](../product/README.md) is listed her
 | VOICE-09 | — (the page only: Chrome speech recognition) |
 | VOICE-10 | — (dropped: the page leaves robotic voices out) |
 | VOICE-11 | — (the page only) |
+| VOICE-12 | `GET`, `POST /stt/config`, `DELETE /stt/config/deepgram/key`, `POST /stt/check/deepgram`, `POST /stt/streams`, `POST /stt/streams/{id}/audio`, `GET /stt/streams/{id}/words`, `DELETE /stt/streams/{id}` |
+| VOICE-13 | `GET`, `POST /tts/config` (`deepgram`, the mic's key), `GET /tts/voices?service=deepgram`, `POST /tts`, `POST /tts/check/deepgram` |
 
 ## Live interview (`INT-*`)
 

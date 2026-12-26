@@ -15,6 +15,7 @@ import com.rehearse.run.RunApi;
 import com.rehearse.reports.ScorecardsApi;
 import com.rehearse.study.StudyApi;
 import com.rehearse.system.SystemApi;
+import com.rehearse.ai.SttApi;
 import com.rehearse.ai.TtsApi;
 
 import com.rehearse.Env;
@@ -85,6 +86,7 @@ public final class Api {
         Chat chat = new Chat(ai, claudeCode, httpChat, usage);
         new AiApi(ai, usage, chat).register(router);
         new TtsApi(ai.tts).register(router);
+        new SttApi(ai.stt).register(router);
         new ChatApi(chat).register(router);
         new PdfApi(pdf).register(router);
         new RunApi(new JavaRuns(sandbox, runLimits), new SqlRuns(sandbox, SqlRuns.Limits.defaults()), new Problems(problemsDir))
@@ -104,6 +106,7 @@ public final class Api {
     /** Stops background work (PDF reading) when the server stops. */
     public void close() {
         pdf.close();
+        ai.stt.close();
     }
 
     /** Later steps (config, chat, PDF, code runs) add their endpoints here. */

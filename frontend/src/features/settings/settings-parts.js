@@ -3,7 +3,7 @@
 import * as C from '../../logic.js';
 import {setHtml, on, sleep, html, raw, cls} from '../../shared/util.js';
 import {api} from '../../shared/api.js';
-import {toast} from '../../shared/ui.js';
+import {toast, confirmWindow} from '../../shared/ui.js';
 import {Voice} from '../voice/voice.js';
 
 
@@ -23,7 +23,29 @@ export const SettingsParts = (() => {
   const millions = n => (n >= 1e6 ? (n / 1e6) + 'M' : fmt(n));
   const mWord = n => (n >= 1e5 ? (Math.round(n / 1e5) / 10) + ' million' : fmt(n));
   /** One service voice in the list: "Neural2-A · female · 1M free a month". */
-  const svcVoiceLabel = v => [v.name, v.lang !== 'en-IN' ? v.lang : '', v.gender, TYPE_NAME[v.type] && v.name.indexOf(TYPE_NAME[v.type]) < 0 ? TYPE_NAME[v.type] : '', v.free ? millions(v.free) + ' free a month' : ''].filter(Boolean).join(' · ');
+  const ACCENT = {'en-GB': 'British', 'en-AU': 'Australian', 'en-PH': 'Filipino', 'en-US': 'American'};   // Deepgram's voices (VOICE-13)
+  const svcVoiceLabel = v => [v.name, v.lang !== 'en-IN' ? ACCENT[v.lang] || v.lang : '', v.gender, TYPE_NAME[v.type] && v.name.indexOf(TYPE_NAME[v.type]) < 0 ? TYPE_NAME[v.type] : '', v.free ? millions(v.free) + ' free a month' : ''].filter(Boolean).join(' · ');
+  /** Deepgram's voices grouped by accent (British first, as the backend sends them); other services: one plain list. */
+  const voiceOptions = (id, voices, cur) => {
+    const opt = v => html`<option value="${v.id}" ${v.id === cur ? raw('selected') : ''}>${svcVoiceLabel(v)}</option>`;
+    if (id !== 'deepgram') return voices.map(opt);
+    const groups = [];
+    for (const v of voices) {
+      const g = ACCENT[v.lang] || v.lang;
+      let G = groups.find(x => x.g === g);
+      if (!G) groups.push(G = {g, list: []});
+      G.list.push(v);
+    }
+    return groups.map(G => html`<optgroup label="${G.g}">${G.list.map(opt)}</optgroup>`);
+  };
+  /** Deepgram's one credit, shown under Your mic and under its voice (VOICE-12, VOICE-13). */
+  const dgCreditHtml = (u, keyUrl) => {
+    const cr = C.sttCredit(u);
+    return html`<div class="${cls('stack vuse', {warn: u.creditGone || cr.share >= 0.9})}" style="gap:6px"><div class="vbar" aria-hidden="true"><span style="width:${Math.max(cr.share > 0 ? 1 : 0, Math.round(cr.share * 100))}%"></span></div>
+      <div class="help">Deepgram credit, shared by the mic and the voice: about <strong>$${cr.leftUsd}</strong> of $${u.creditUsd} left${cr.leftHours > 0 ? html` · about ${fmt(cr.leftHours)} hours of mic answers` : ''}</div>
+      <div class="tiny muted">Used so far: ${cr.usedHours} ${cr.usedHours === 1 ? 'hour' : 'hours'} of mic${cr.voiceChars ? html` and ${fmt(cr.voiceChars)} characters of voice` : ''}. ${cr.exact ? 'From Deepgram\'s own balance at the last check of the mic.' : 'The app\'s estimate.'} <a class="tiny muted" href="${keyUrl}" target="_blank" rel="noopener noreferrer" style="white-space:nowrap">See the balance on Deepgram</a></div>
+      ${u.creditGone ? html`<div class="help vwarn" role="status">Deepgram says the credit is used up, so Chrome hears your answers and the next voice speaks. Add credit on Deepgram and press Check.</div>` : ''}</div>`;
+  };
 
   /** VOICE-07: this month's count of the service in use. */
   const usageHtml = c => {
@@ -51,6 +73,7 @@ export const SettingsParts = (() => {
     google: 'Google asks for a billing account (a card). Each month some characters are free; the app stops before they run out.',
     azure: 'Azure needs the key and the region of your Speech resource, such as centralindia.',
     sarvam: 'Sarvam AI gives ₹100 of credit once, at sign-up (₹3 per 1,000 characters). It has no way for apps to read the balance, so the app counts every character spoken with this key.',
+    deepgram: 'Uses the same key as Deepgram in Your mic. English voices only (British, Australian, American, Filipino): no Indian accent and no Hindi, so Hindi lines go to the next voice. Deepgram does not say whether its $200 credit covers voices, so the app only counts the characters.',
   };
   const stepNo = (n, title, body) => html`<div class="stp"><span class="stp-n" aria-hidden="true">${n}</span><div class="stack" style="gap:10px;min-width:0"><h4 class="stp-h">${title}</h4>${body}</div></div>`;
   /** "2 English and 1 Hindi voice in this browser" (Hindi voices read English with an Indian accent). */
@@ -82,6 +105,7 @@ export const SettingsParts = (() => {
     const status = browser ? C.browserVoiceStatus(list.length) : S.checking[id] ? 'Checking…' : C.ttsStatus(c);
     const state = C.statusTone(status);
     const name = browser ? 'Browser voice' : shortName(c.name);
+    const dgU = id === 'deepgram' ? ((((S.stt && S.stt.services) || []).find(x => x.id === 'deepgram')) || {}).usage : null;
     const sub = below ? `Not used: it is below the browser voice. Move it up to use it.`
       : browser ? (list.length ? `${countText(vs)} · always free` : `${countText(vs)}, so it cannot speak. The questions still show on the screen.`)
       : !c.hasKey ? 'Needs a key: open it to set it up.' : '';
@@ -114,7 +138,7 @@ export const SettingsParts = (() => {
           : voices == null ? html`<span class="small soft">Loading the voices…</span>`
           : !voices.length ? html`<span class="small soft">No voice came back. Check the key.</span>`
           : html`<select class="sel" data-f="svoice" data-id="${id}" aria-label="${name} voice" ${off ? raw('disabled') : ''}><button type="button" class="sel-btn"><selectedcontent></selectedcontent><span class="chev" aria-hidden="true">▾</span></button>
-              ${voices.map(v => html`<option value="${v.id}" ${v.id === c.voice ? raw('selected') : ''}>${svcVoiceLabel(v)}</option>`)}</select>
+              ${voiceOptions(id, voices, c.voice)}</select>
             <span class="tiny muted">${voices.length} voice${voices.length === 1 ? '' : 's'} loaded from ${name}.</span>`)}
         ${stepNo('③', 'Hear it', html`<div><button type="button" class="btn ghost sm" data-act="hear-one" data-id="${id}" ${off || !c.ready ? raw('disabled') : ''}>${S.hearing === id ? 'Stop' : 'Hear this voice'}</button></div>`)}`;
     }
@@ -129,16 +153,48 @@ export const SettingsParts = (() => {
       <button type="button" class="btn ghost sm" data-act="vtoggle" data-id="${id}" aria-expanded="${open ? 'true' : 'false'}">${open ? 'Close' : 'Open'}</button>
     </div>
   </div>
-  ${!browser && c.hasKey && !below ? html`<div class="pad48">${usageHtml(c)}</div>` : sub ? html`<div class="pad48 small soft">${sub}</div>` : ''}
+  ${dgU && c.hasKey ? html`${sub ? html`<div class="pad48 small soft">${sub}</div>` : ''}<div class="pad48">${dgCreditHtml(dgU, c.keyUrl)}</div>`
+    : !browser && c.hasKey && !below ? html`<div class="pad48">${usageHtml(c)}</div>` : sub ? html`<div class="pad48 small soft">${sub}</div>` : ''}
   ${open ? html`<div class="det2 vdet">${body}</div>` : ''}
 </div>`;
+  }
+
+  /** VOICE-12: the Deepgram part of Your mic: status, credit, and ① Key with Check, like a voice service. */
+  function sttHtml(S) {
+    const d = ((S.stt && S.stt.services) || []).find(x => x.id === 'deepgram');
+    if (!d) return '';
+    const status = S.sttChecking ? 'Checking…' : C.ttsStatus(d), tone = C.statusTone(status);
+    const u = d.usage || {}, cr = C.sttCredit(u), keyShown = d.hasKey && !S.sttReplacing, ck = S.sttRes;
+    const credit = d.hasKey ? dgCreditHtml(u, d.keyUrl) : '';
+    return html`<div class="vlist"><div class="prow last open" data-row="mic-deepgram">
+  <div class="row-c" style="gap:12px">
+    <strong style="font-size:17px">Deepgram</strong>
+    <span class="stat ${tone}"><span class="si" aria-hidden="true"></span>${status.replace('✓ ', '')}</span>
+  </div>
+  ${credit}
+  <div class="det2 vdet">
+    <span class="small soft">Deepgram gives $200 of credit once, at sign-up, with no card: about 550 hours of answers. The words of each question go with your voice, so Deepgram spells them right. If Deepgram fails, Chrome hears the rest of the answer.</span>
+    ${stepNo('①', 'Key', html`
+      ${keyShown ? html`<div class="row-c keyline"><div class="field keysaved">Key saved · never shown</div>
+          <button type="button" class="btn sm" data-act="stt-check" ${S.sttChecking ? raw('disabled') : ''}>${S.sttChecking ? 'Checking…' : 'Check'}</button>
+          <button type="button" class="btn ghost sm" data-act="stt-replace">Replace</button>
+          <button type="button" class="btn ghost sm" data-act="stt-remove">Remove</button></div>`
+        : html`<div class="row-c keyline"><input class="field" style="flex:1 1 160px;width:auto" type="password" autocomplete="off" aria-label="Key for Deepgram" placeholder="Paste the key here" data-f="sttkey" value="${S.sttKey || ''}">
+          <button type="button" class="btn sm" data-act="stt-save" ${S.sttBusy ? raw('disabled') : ''}>${S.sttBusy ? 'Saving…' : 'Save key'}</button>${d.hasKey ? html`<button type="button" class="btn ghost sm" data-act="stt-cancel">Cancel</button>` : ''}</div>`}
+      ${ck ? html`<div class="${cls('chk', {'chk-bad': ck.state !== 'ok', 'chk-ok': ck.state === 'ok'})}" role="status">${ck.state === 'ok' ? '✓ The key works.' : ck.message || 'The check did not pass.'}</div>` : ''}
+      ${S.sttErr ? html`<div class="chk chk-bad" role="alert">${S.sttErr}</div>` : ''}
+      <a class="tiny muted" href="${d.keyUrl}" target="_blank" rel="noopener noreferrer">Where do I get a key?</a>`)}
+  </div>
+</div></div>`;
   }
 
   const voice = {
     async load() {
       const saved = C.normalizeSettings(await api.find('/api/settings'));
       const tts = await api.find('/api/tts/config').catch(() => null);
+      const stt = await api.find('/api/stt/config').catch(() => null);
       return {s: saved, voices: Voice.voices, note: '', hearing: '', mic: 'idle', level: 0, heard: '', tts, privOpen: false,
+        stt, sttOpen: !!(stt && stt.use === 'deepgram'), sttKey: '', sttBusy: false, sttChecking: false, sttRes: null, sttErr: '', sttReplacing: false,
         open: {}, checking: {}, checkRes: {}, svcErr: {}, svcVoices: {}, draftKey: {}, draftRegion: {}, replacing: {}, busy: false};
     },
     html(S) {
@@ -150,7 +206,8 @@ export const SettingsParts = (() => {
       const first = S.tts && S.tts.selected ? svcOf(S, S.tts.selected) : null;
       const hasBrowser = C.voiceList(S.voices).length > 0;
       const now = first ? `${shortName(first.name)} · ${voiceName(S, first)}` : hasBrowser ? `Browser voice · ${cur ? C.voiceLabel(cur) : 'Automatic'}` : 'Nothing can speak: no voice is ready. The questions show on the screen.';
-      const onDevice = !!(s.micOnDevice && canLocal);
+      const dgUse = !!(S.stt && S.stt.use === 'deepgram'), dgNow = Voice.mic.service === 'deepgram';
+      const onDevice = !dgUse && !!(s.micOnDevice && canLocal);
       return html`<section aria-labelledby="v-h" class="stack" style="gap:4px">
   <h2 id="v-h" style="margin:0;font-size:26px">Voice</h2>
   <div class="help">How the interviewer sounds, and how the app hears you.</div>
@@ -185,16 +242,22 @@ export const SettingsParts = (() => {
       <div class="help" style="color:var(--ink)" data-mic-text>${C.MIC_TEXTS[S.mic] || ''}</div>
       <blockquote class="mic-heard" data-mic-heard ${S.heard ? '' : raw('hidden')}>${S.heard}</blockquote>
       ${S.mic === 'nowords-local' && S.s.micOnDevice ? html`<div><button type="button" class="btn sm" data-act="mic-online">Use online recognition</button></div>` : ''}</div>` : ''}
+    ${S.stt ? html`<div class="stack" style="gap:6px"><span class="lbl" style="margin:0">Who turns your voice into text</span>
+      <div class="seg" role="group" aria-label="Who turns your voice into text">
+        <button type="button" aria-pressed="${!S.sttOpen ? 'true' : 'false'}" data-act="stt-use" data-use="chrome">Chrome (free)</button>
+        <button type="button" aria-pressed="${S.sttOpen ? 'true' : 'false'}" data-act="stt-use" data-use="deepgram">Deepgram</button></div></div>` : ''}
+    ${S.sttOpen ? sttHtml(S) : ''}
     ${Voice.mic.supported ? html`<div class="help">Answers are heard as Indian English (Hinglish works). "How do I say this in English?" listens in Hindi.</div>`
-      : html`<div class="help">This browser cannot hear answers, so answers are typed. Mic answers need Google Chrome.</div>`}
-    ${canLocal ? html`<div class="stack" style="gap:6px"><div><button type="button" class="sw" role="switch" aria-checked="${s.micOnDevice ? 'true' : 'false'}" data-act="ondevice"><i aria-hidden="true"></i>Recognise speech on this computer</button></div></div>` : ''}
-    ${Voice.mic.supported ? html`<div class="help">${onDevice && S.local && S.local !== 'available' && S.local !== 'unknown'
+      : html`<div class="help">This browser cannot hear answers, so answers are typed. Mic answers need Google Chrome, or Deepgram.</div>`}
+    ${canLocal && !dgUse ? html`<div class="stack" style="gap:6px"><div><button type="button" class="sw" role="switch" aria-checked="${s.micOnDevice ? 'true' : 'false'}" data-act="ondevice"><i aria-hidden="true"></i>Recognise speech on this computer</button></div></div>` : ''}
+    ${dgUse && Voice.mic.supported ? html`<div class="help">${dgNow ? 'Now: Deepgram turns your voice into text.' : 'Now: Google\'s online service turns your voice into text, because Deepgram is not ready. Check its key above.'}</div>` : ''}
+    ${!dgUse && Voice.mic.supported ? html`<div class="help">${onDevice && S.local && S.local !== 'available' && S.local !== 'unknown'
       ? 'Now: Google\'s online service turns your voice into text, because Chrome has not downloaded its speech pack for this computer yet. The switch starts working once it has.'
       : onDevice ? 'Now: this computer turns your voice into text. Nothing leaves it, but more words come out wrong.' : 'Now: Google\'s online service turns your voice into text. It gets more words right.'}</div>` : ''}
     <button type="button" class="vfold" aria-expanded="${S.privOpen ? 'true' : 'false'}" data-act="priv-open"><span>About privacy</span><span class="chv" aria-hidden="true">›</span></button>
     ${S.privOpen ? html`<ul class="vpriv help">
       <li>Typing keeps your answers on this computer.</li>
-      <li>${onDevice ? 'Your voice stays on this computer.' : 'When you answer by voice, the sound goes to Google to become text.'}</li>
+      <li>${dgNow ? 'When you answer by voice, the sound goes to Deepgram to become text. The app asks Deepgram not to use it for training.' : onDevice ? 'Your voice stays on this computer.' : 'When you answer by voice, the sound goes to Google to become text.'}</li>
       ${!first && cur && C.voiceIsOnline(cur) ? html`<li>The browser voice "${cur.name}" is online: the lines it speaks go to a speech service. Voices marked "this computer" keep them here.</li>` : ''}
       ${first ? html`<li>The interviewer's lines go to ${shortName(first.name)} to make the sound; a few words of your answer may be in them.</li>` : ''}
     </ul>` : ''}
@@ -213,7 +276,8 @@ export const SettingsParts = (() => {
         }, 300);
       };
       const offs = [];
-      const reloadTts = async () => { S.tts = await api.get('/api/tts/config'); await Voice.loadService(); };
+      // Deepgram's one key is shown in both places (VOICE-13), so each reload reads both settings
+      const reloadTts = async () => { S.tts = await api.get('/api/tts/config'); S.stt = await api.get('/api/stt/config').catch(() => S.stt); await Voice.loadService(); };
       const loadVoices = async id => {
         const c = svcOf(S, id);
         if (!c || !c.ready || S.svcVoices[id]) return;
@@ -263,6 +327,54 @@ export const SettingsParts = (() => {
       offs.push(on(el, 'click', '[data-act="svc-replace"]', (e, t) => { S.replacing[t.dataset.id] = true; S.draftKey[t.dataset.id] = ''; paint(); }));
       offs.push(on(el, 'click', '[data-act="svc-cancel"]', (e, t) => { S.replacing[t.dataset.id] = false; S.draftKey[t.dataset.id] = ''; paint(); }));
       offs.push(on(el, 'click', '[data-act="svc-check"]', (e, t) => check(t.dataset.id)));
+
+      // VOICE-12: the mic's speech service. Choosing Deepgram asks once about where the voice goes.
+      const reloadStt = async () => { S.stt = await api.get('/api/stt/config'); S.tts = await api.get('/api/tts/config').catch(() => S.tts); await Voice.loadService(); };
+      const sttCheck = async () => {
+        S.sttChecking = true; S.sttRes = null; S.sttErr = ''; paint();
+        try { S.sttRes = await api.post('/api/stt/check/deepgram', {}); }
+        catch (e) { S.sttRes = {state: 'failed', message: e.message || 'The check did not run.'}; }
+        S.sttChecking = false;
+        await reloadStt().catch(() => {});
+        paint();
+      };
+      const dgHasKey = () => !!(((S.stt && S.stt.services) || []).find(x => x.id === 'deepgram') || {}).hasKey;
+      const sttAsk = () => confirmWindow({title: 'Voice and privacy', text: C.MIC_NOTICE_DEEPGRAM, ok: 'Use Deepgram', cancel: 'Not now'});
+      offs.push(on(el, 'click', '[data-act="stt-use"]', async (e, t) => {
+        const use = t.dataset.use;
+        S.sttErr = ''; S.sttRes = null;
+        if (use === 'chrome') {
+          S.sttOpen = false; paint();
+          if (S.stt && S.stt.use === 'deepgram') { try { await api.post('/api/stt/config', {use: 'chrome'}); await reloadStt(); } catch (err) { toast('Could not save: ' + (err.message || 'try again.')); } }
+          paint(); return;
+        }
+        S.sttOpen = true; paint();
+        if (!dgHasKey() || (S.stt && S.stt.use === 'deepgram')) return;   // the key comes first; or it is already on
+        if (!await sttAsk()) { S.sttOpen = false; paint(); return; }
+        try { await api.post('/api/stt/config', {use: 'deepgram'}); await reloadStt(); } catch (err) { S.sttErr = err.message || 'Could not save.'; }
+        paint();
+      }));
+      offs.push(on(el, 'input', '[data-f="sttkey"]', (e, t) => { S.sttKey = t.value; }));
+      offs.push(on(el, 'click', '[data-act="stt-replace"]', () => { S.sttReplacing = true; S.sttKey = ''; paint(); }));
+      offs.push(on(el, 'click', '[data-act="stt-cancel"]', () => { S.sttReplacing = false; S.sttKey = ''; paint(); }));
+      offs.push(on(el, 'click', '[data-act="stt-check"]', () => sttCheck()));
+      offs.push(on(el, 'click', '[data-act="stt-save"]', async () => {
+        const key = (S.sttKey || '').trim();
+        S.sttErr = ''; S.sttRes = null;
+        if (!key) { S.sttErr = 'Paste the key first.'; paint(); return; }
+        const turnOn = !(S.stt && S.stt.use === 'deepgram');
+        if (turnOn && !await sttAsk()) return;
+        S.sttBusy = true; paint();
+        try { await api.post('/api/stt/config', {key, use: 'deepgram'}); await reloadStt(); S.sttKey = ''; S.sttReplacing = false; }
+        catch (err) { S.sttErr = err.message || 'Could not save.'; S.sttBusy = false; paint(); return; }
+        S.sttBusy = false;
+        await sttCheck();
+      }));
+      offs.push(on(el, 'click', '[data-act="stt-remove"]', async () => {
+        if (!await confirmWindow({title: 'Remove the Deepgram key?', text: 'The mic goes back to Chrome. You can add the key again later.', ok: 'Remove', cancel: 'Keep it', danger: true})) return;
+        try { await api.del('/api/stt/config/deepgram/key'); await reloadStt(); S.sttOpen = false; S.sttRes = null; } catch (err) { S.sttErr = err.message || 'Could not remove.'; }
+        paint();
+      }));
       offs.push(on(el, 'click', '[data-act="svc-save"]', async (e, t) => {
         const id = t.dataset.id, c = svcOf(S, id); if (!c) return;
         const body = {service: id};

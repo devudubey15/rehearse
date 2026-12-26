@@ -182,3 +182,48 @@ test('the computer\'s robotic voices are never listed or counted (VOICE-10, drop
   assert.equal(JSON.stringify(C.voiceCounts(vs)), JSON.stringify({all: 2, en: 1, hi: 1, other: 0}));
   assert.equal(C.isRoboticVoice({name: 'Heera', lang: 'en-IN', localService: true}), false, 'a good local voice (Windows) is not robotic');
 });
+
+// ---- VOICE-12: the mic's speech service (Deepgram) ----
+
+test('sttLine: guesses, final lines with unsure words, and errors', () => {
+  assert.deepEqual(C.sttLine({text: ' a hash  map ', final: false, words: [{w: 'a', c: 0.1}]}), {fin: '', interim: 'a hash map', unsure: [], error: null});
+  const fin = C.sttLine({text: 'a HashMap stores keys in buckets', final: true, words: [
+    {w: 'a', c: 0.4}, {w: 'HashMap', c: 0.97}, {w: 'stores', c: 0.5}, {w: 'keys', c: 0.6}, {w: 'in', c: 0.99}, {w: 'buckets', c: 0.95}]});
+  assert.equal(fin.fin, 'a HashMap stores keys in buckets');
+  assert.deepEqual(fin.unsure, ['stores keys'], 'next to each other: one piece; "a" alone is too short');
+  assert.deepEqual(C.sttLine({error: {code: 'upstream_error', message: 'x'}}).error, {code: 'upstream_error', message: 'x'});
+  assert.deepEqual(C.sttLine(null), {fin: '', interim: '', unsure: [], error: null});
+  assert.deepEqual(C.sttLine({text: 'ok', final: true, words: [{w: 'ok', c: 'x'}]}).unsure, []);
+});
+
+test('sttLine: an unsure piece is found in the answer box text', () => {
+  const h = C.sttLine({text: 'I worked on Kafka', final: true, words: [{w: 'I', c: 0.9}, {w: 'worked', c: 0.9}, {w: 'on', c: 0.9}, {w: 'Kafka', c: 0.3}]});
+  assert.deepEqual(C.unsureRanges('Hello. I worked on Kafka', h.unsure), [{start: 19, end: 24}]);
+});
+
+test('micKeyterms: topic, subject, titles and the technical words of the question', () => {
+  const t = C.micKeyterms({topic: 'Java Collections', subject: 'Java', titles: ['HashMap internals', '', undefined, 'x'.repeat(61)],
+    question: 'How does a HashMap handle collisions in Java 8? Compare it with ConcurrentHashMap, Node.js and C++ maps. What is O(1)?'});
+  assert.deepEqual(t, ['Java Collections', 'Java', 'HashMap internals', 'HashMap', 'ConcurrentHashMap', 'Node.js', 'C++'], 'a lone letter such as O(1) is not a term');
+  assert.ok(!t.includes('How') && !t.includes('Compare') && !t.includes('What'), 'a word that only starts a sentence is not a term');
+  const many = C.micKeyterms({titles: Array.from({length: 80}, (_, i) => 'Topic ' + i)});
+  assert.equal(many.length, 50);
+  assert.deepEqual(C.micKeyterms(), []);
+});
+
+test('sttCredit: one credit for the mic and the voice, the exact balance, and no credit', () => {
+  const u = {seconds: 5400, creditUsd: 200, usdPerMinute: 0.0061, voiceChars: 10000, voiceUsdPer1000: 0.03, creditGone: false};
+  const e = C.sttCredit(u);
+  assert.equal(e.usedHours, 1.5);
+  assert.equal(e.usedUsd, 0.85, '90 mic minutes and 10,000 voice characters');
+  assert.equal(e.leftUsd, 199.15);
+  assert.equal(e.leftHours, 544);
+  assert.equal(e.exact, false);
+  assert.ok(e.interviews > 1600);
+  const x = C.sttCredit(Object.assign({}, u, {balanceUsd: 61}));
+  assert.equal(x.exact, true);
+  assert.equal(x.leftUsd, 61);
+  assert.equal(x.leftHours, 167);
+  assert.equal(C.sttCredit(Object.assign({}, u, {creditGone: true})).interviews, 0);
+  assert.equal(C.sttCredit(undefined).leftHours, 0);
+});

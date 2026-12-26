@@ -68,7 +68,7 @@ class TtsApiTest extends ApiTestBase {
     @Test
     void settingsAreSavedWithoutEverShowingTheKey() throws Exception {
         JsonNode first = get("/api/tts/config").json();
-        assertEquals(3, first.path("services").size());
+        assertEquals(4, first.path("services").size(), "Google, Azure, Sarvam AI and Deepgram (VOICE-13)");
         assertTrue(first.path("selected").isNull());
         assertFalse(service(first, "google").path("hasKey").asBoolean());
 
@@ -298,7 +298,7 @@ class TtsApiTest extends ApiTestBase {
         assertEquals(200, post("/api/tts/config", j("{order:['google','sarvam','browser','azure']}")).status());
         c = get("/api/tts/config").json();
         assertEquals("google", c.path("selected").asText());
-        assertEquals("[\"google\",\"sarvam\",\"browser\",\"azure\"]", c.path("order").toString());
+        assertEquals("[\"google\",\"sarvam\",\"browser\",\"azure\",\"deepgram\"]", c.path("order").toString(), "a service not in the saved order comes last");
         assertEquals(400, post("/api/tts/config", j("{order:['nope']}")).status());
 
         // Google fails with a server error: Sarvam speaks instead, and Google is marked

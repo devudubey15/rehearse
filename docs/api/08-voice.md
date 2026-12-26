@@ -1,6 +1,6 @@
-# Voice: text-to-speech services
+# Voice: text-to-speech and speech-to-text services
 
-Requirements: `VOICE-01` to `VOICE-05`, `VOICE-07`, `VOICE-08`, `SEC-05`, `PRIV-02`, `INT-18`, `INT-32` ([../product/04-interview-setup.md](../product/04-interview-setup.md#interviewer-voice-indian-and-natural)).
+Requirements: `VOICE-01` to `VOICE-05`, `VOICE-07`, `VOICE-08`, `VOICE-12`, `VOICE-13`, `SEC-05`, `PRIV-02`, `INT-18`, `INT-32` ([../product/04-interview-setup.md](../product/04-interview-setup.md#interviewer-voice-indian-and-natural)).
 
 The browser voices (`VOICE-01`, `VOICE-02`), speech recognition in en-IN and hi-IN (`VOICE-05`), and falling back to the browser voice when a service fails (`VOICE-03`) all live in the page. The backend is needed only for the optional **voice service** (`VOICE-03`): it keeps the service's key like the AI keys, sends the interviewer's line to the service, and gives the audio back to the page.
 
@@ -11,6 +11,7 @@ The browser voices (`VOICE-01`, `VOICE-02`), speech recognition in en-IN and hi-
 | `google` | Google Cloud Text-to-Speech | API key | en-IN, hi-IN |
 | `azure` | Microsoft Azure Speech | key and region | en-IN, hi-IN (such as Neerja, Prabhat, Swara) |
 | `sarvam` | Sarvam AI | API subscription key | Indian English, Hindi, Hinglish |
+| `deepgram` | Deepgram Aura-2 (`VOICE-13`, 2026-12-26) | the mic's Deepgram key (`stt.services.deepgram.key`), one key for both | none: English with American, British, Australian or Filipino accents |
 
 The exact request of each service is checked against its own documentation during the build; the shapes below are what the page sees, and they stay the same whichever service is used.
 
@@ -43,9 +44,11 @@ Each service also has `check`: `ok`, `not_checked` (never checked, or a new key)
 
 `usage` (`VOICE-07`): the characters spoken this month (UTC) with the service's chosen voice type, its free amount per month (`null` when not known, as for Sarvam AI) and `stopAt`, 90% of it. Kept in `config.json` under `tts.used`: `{"<service>": {"<YYYY-MM>": {"<type>": chars}}}`, only the current and the last month. `period` is `month` for Google and Azure. For Sarvam AI (since 2026-12-24) it is `once`: `chars` counts every character since its key was saved, `free` is 33,333 (`creditInr` 100 at `inrPer1000` 3), `stopAt` 29,999, and `creditGone` is true after Sarvam AI answered `402 Payment Required`; then `POST /api/tts` does not ask it again (429 `rate_limited`, reason `free_limit`, no `retryAt`) until `POST /api/tts/check/sarvam`, which tries again, or a new key, which also sets the count to 0.
 
+Deepgram (`VOICE-13`): `hasKey` is true when the mic's Deepgram key is saved; `usage` has `free: null` (Deepgram does not say whether its credit covers voices, so the app only counts), `spent`, the characters spoken since the key was saved (kept as `tts.services.deepgram.spent`, set to 0 by a new key), and `usdPer1000`, 0.030 (Aura-2, 2026-12-26); `creditGone` comes from the mic's Deepgram settings. The page shows one Deepgram credit bar, for the mic and the voice together, in this row (also while it is below the browser voice) and under Your mic. A new service id is added at the end of `order`, below `browser`, so it is not used until the user moves it up.
+
 ### `POST /api/tts/config`
 
-`{"service": "azure", "key": "…", "region": "centralindia", "voice": "en-IN-NeerjaNeural", "select": true}`. An empty or missing `key` keeps the saved one; a different key makes `check` `not_checked`. `select: true` moves the service to the top of the order, `select: false` moves `browser` to the top. `{"order": ["sarvam", "google", "browser", "azure"]}` alone saves the order (unknown names: 400). Saved in `config.json` (mode 600) next to the AI keys.
+`{"service": "azure", "key": "…", "region": "centralindia", "voice": "en-IN-NeerjaNeural", "select": true}`. An empty or missing `key` keeps the saved one; a different key makes `check` `not_checked`. `select: true` moves the service to the top of the order, `select: false` moves `browser` to the top. `{"order": ["sarvam", "google", "browser", "azure"]}` alone saves the order (unknown names: 400). Saved in `config.json` (mode 600) next to the AI keys. A `key` for `deepgram` is saved as the mic's Deepgram key (`stt.services.deepgram.key`), never under `tts`; a different key also resets the mic's check and count, as `POST /api/stt/config` does.
 
 Reply 200 `{"ok": true}`. Errors: 400 (unknown service, missing region for Azure).
 
@@ -72,3 +75,72 @@ Errors (JSON): `setup` 400 (no service selected or no key), `bad_key` 502, `rate
 ### `POST /api/tts/check/{service}`
 
 Speaks "Hello." with that service only. Reply 200 `{"state": "ok"}` or `{"state": "bad_key" | "failed", "message": "…"}`; the state is kept as the service's `check`. The page checks a service right after its key is saved, and a never-checked one once by itself when Settings › Voice opens.
+
+## Mic: speech-to-text service (`VOICE-12`)
+
+Added on 2026-12-26. Without it the page uses Chrome's own recognition and the backend is not involved. With **Deepgram** chosen, the page records the mic and sends the audio to the backend in small parts; the backend keeps one live connection to Deepgram per answer and passes the words back as they come. The key stays in the backend (`SEC-05`), and the page never talks to Deepgram itself, so the CSP keeps `connect-src 'self'`. The JDK server has no WebSocket, so the page side is plain HTTP: audio parts go up as `POST`s, and the words come down on one streamed reply, like `/api/chat`.
+
+The exact Deepgram request (model, `language=en-IN`, interim results, word confidence, `keyterm`, the model-improvement opt-out) is checked against its documentation during the build; the shapes below are what the page sees.
+
+| Method and path | What it does | Requirements |
+| --- | --- | --- |
+| `GET /api/stt/config` | The mic choice, whether Deepgram has a key, its check and the credit used | `VOICE-12`, `SEC-05` |
+| `POST /api/stt/config` | Save the choice and the key | `VOICE-12`, `SEC-05` |
+| `DELETE /api/stt/config/deepgram/key` | Remove the key | `VOICE-12` |
+| `POST /api/stt/check/deepgram` | Check the key without sending audio | `VOICE-12` |
+| `POST /api/stt/streams` | Open a live stream for one answer | `VOICE-12`, `VOICE-05` |
+| `POST /api/stt/streams/{id}/audio` | Send the next part of the audio | `VOICE-12` |
+| `GET /api/stt/streams/{id}/words` | The words as they come, streamed | `VOICE-12`, `VOICE-06` |
+| `DELETE /api/stt/streams/{id}` | End the answer: the last words come, then the stream closes | `VOICE-12` |
+
+### `GET /api/stt/config`
+
+```json
+{
+  "use": "deepgram",
+  "services": [
+    {"id": "deepgram", "name": "Deepgram", "hasKey": true, "check": "ok", "keyUrl": "https://console.deepgram.com/",
+     "usage": {"period": "once", "seconds": 5400, "creditUsd": 200, "usdPerMinute": 0.0061, "free": 1967213, "creditGone": false, "voiceChars": 12000, "voiceUsdPer1000": 0.03, "balanceUsd": 187.46, "balanceAt": 1797847800000}}
+  ]
+}
+```
+
+`use` is `chrome` (the default) or `deepgram`. `check` is `ok`, `not_checked`, `bad_key` or `failed`, as for the voice services. `usage` counts the seconds of audio sent since the key was saved (a new key sets 0); `free` is the credit in seconds at the listed rate: $0.0048 a minute for Nova-3 streaming plus $0.0013 for key terms (deepgram.com/pricing, 2026-12-26, marked as promo pricing), so $200 is about 546 hours. `balanceUsd` and `balanceAt` are there only when the last check could read the credit left (`GET /v1/projects/{id}/balances`; Deepgram does not say which keys may); otherwise the page shows the estimate. `voiceChars` and `voiceUsdPer1000` are the voice's characters since the key was saved and their price (`VOICE-13`), so the one credit bar can add both: used = seconds / 60 × `usdPerMinute` + `voiceChars` / 1000 × `voiceUsdPer1000`; left is `balanceUsd` when known, otherwise `creditUsd` − used. `creditGone` is true after Deepgram answered that the credit is empty, until a check or a new key.
+
+### `POST /api/stt/config`
+
+`{"use": "deepgram", "key": "…"}`. An empty or missing `key` keeps the saved one; a different key makes `check` `not_checked`. `use: "deepgram"` without a key is 400. Saved in `config.json` (mode 600) under `stt`. Reply 200 `{"ok": true}`.
+
+### `POST /api/stt/check/deepgram`
+
+Asks Deepgram for the key's projects (no audio, no credit used), then tries to read the credit left. A check also clears `creditGone`. Reply 200 `{"state": "ok"}` or `{"state": "bad_key" | "failed", "message": "…"}`; the state is kept as `check`.
+
+### `POST /api/stt/streams`
+
+```json
+{"lang": "en-IN", "keyterms": ["HashMap", "load factor", "Collections"]}
+```
+
+`keyterms` (at most 50, each at most 60 characters, draft) are the topic name, its section titles and the question's technical words; never note text, the resume or answers. The backend opens the connection to Deepgram and replies 201 `{"id": "s_…"}`. Only one stream is open at a time: opening a new one closes the old one.
+
+Errors (JSON, never 403): `no_key` 400, `bad_key` 502, `credit_gone` 402, `rate_limited` 429, `upstream_error` 502. On any error the page falls back to Chrome's recognition (`VOICE-12`).
+
+### `POST /api/stt/streams/{id}/audio`
+
+The body is the next part of the recording (`audio/webm;codecs=opus` from the page's `MediaRecorder`, about every 250 ms, at most 64 KiB a part). Reply 204. An unknown or closed stream is 404. A stream that gets no audio for 30 seconds is closed by the backend.
+
+### `GET /api/stt/streams/{id}/words`
+
+The last stream that ended can still be read, so its last words are not lost when the page asks late. A streamed reply, one JSON object per line:
+
+```json
+{"text": "a HashMap stores keys", "final": false, "words": [{"w": "a", "c": 0.99}, {"w": "HashMap", "c": 0.97}, {"w": "stores", "c": 0.62}, {"w": "keys", "c": 0.95}]}
+```
+
+`final: false` lines are guesses that the next line replaces; a `final: true` line is fixed. `c` is the word's confidence (`VOICE-06`). An error after the stream started is one line `{"error": {"code": "…", "message": "…"}}`, then the reply ends.
+
+### `DELETE /api/stt/streams/{id}`
+
+Tells Deepgram the answer ended. The words stream sends the last final lines and ends. Reply 204.
+
+**Privacy:** the audio goes only to Deepgram, with the opt-out from its model improvement. The backend never writes audio or words to disk or to `server.log` (`PRIV-07`), only the time, the path and the error code.

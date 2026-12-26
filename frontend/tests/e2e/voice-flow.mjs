@@ -79,7 +79,7 @@ const FAKE_SPEECH = `(() => {
     window.__mic = {
       supported: true, get on() { return on; }, subscribe(f) { subs.add(f); return () => subs.delete(f); },
       start(x, o) { h = x; this.opts = o || {}; on = true; emit(); return true; }, stop() { on = false; emit(); },
-      canOnDevice: true,
+      canOnDevice: true, service: 'chrome', async loadService() {},   // VOICE-12: Chrome hears in this flow
       heard(fin, interim, unsure) { h.onHeard(fin, interim, unsure || []); },
     };
     V.mic = window.__mic;
@@ -196,6 +196,7 @@ try {
   await ev(`window.__mic.heard('I built a chat app', 'in java')`);
   ok(await ev(`document.querySelector('#ans').value === 'I am a final year student I built a chat app in java'`), 'final and interim text join in the box');
   ok(await ev(`window.__mic.opts.onDevice === false`), 'the mic uses online recognition by default (PRIV-05)');
+  ok(await ev(`Array.isArray(window.__mic.opts.keyterms)`), 'the question\'s key terms go with the mic, for Deepgram (VOICE-12)');
   ok(await ev(`!document.querySelector('.ans-mirror u.uns')`), 'nothing is underlined when Chrome was sure (VOICE-06)');
   // VOICE-06: a piece Chrome was unsure of is underlined in the box itself; typing over it removes the underline
   await ev(`window.__mic.heard('I n from Mumbai', '', ['I n from Mumbai'])`);

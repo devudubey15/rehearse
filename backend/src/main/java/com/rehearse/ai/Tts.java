@@ -19,12 +19,13 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The optional voice service (VOICE-03, docs/api/08-voice.md): Google Cloud, Azure or Sarvam AI.
+ * The optional voice service (VOICE-03, docs/api/08-voice.md): Google Cloud, Azure, Sarvam AI or Deepgram (VOICE-13).
+ * Deepgram uses the mic's Deepgram key (stt.services.deepgram.key, VOICE-12): one key for both, never kept under "tts".
  * The key lives in config.json (mode 600) under "tts", next to the AI keys, and never goes back to
  * the page (SEC-05). The page only sees the services, the voice list and the audio.
  *
  * The service addresses are fixed. Tests (and only tests) can point one at a local fake service with
- * the environment variable REHEARSE_TTS_BASE_{GOOGLE|AZURE|SARVAM}.
+ * the environment variable REHEARSE_TTS_BASE_{GOOGLE|AZURE|SARVAM|DEEPGRAM}.
  */
 public final class Tts {
 
@@ -35,7 +36,41 @@ public final class Tts {
     public static final List<Service> SERVICES = List.of(
             new Service("google", "Google Cloud Text-to-Speech", false, "en-IN-Neural2-A", "https://console.cloud.google.com/apis/credentials"),
             new Service("azure", "Microsoft Azure Speech", true, "en-IN-NeerjaNeural", "https://portal.azure.com/"),
-            new Service("sarvam", "Sarvam AI", false, "shubh", "https://dashboard.sarvam.ai/"));
+            new Service("sarvam", "Sarvam AI", false, "shubh", "https://dashboard.sarvam.ai/"),
+            new Service("deepgram", "Deepgram", false, "aura-2-pandora-en", "https://console.deepgram.com/"));
+
+    /**
+     * Deepgram's Aura-2 English voices (developers.deepgram.com/docs/tts-models, read on 2026-12-26): id, accent, gender.
+     * None is Indian; British and Australian come first. Deepgram has no Hindi voice.
+     */
+    static final List<String[]> DEEPGRAM_VOICES = List.of(
+            new String[]{"pandora", "en-GB", "female"}, new String[]{"draco", "en-GB", "male"},
+            new String[]{"theia", "en-AU", "female"}, new String[]{"hyperion", "en-AU", "male"},
+            new String[]{"amalthea", "en-PH", "female"},
+            new String[]{"andromeda", "en-US", "female"}, new String[]{"apollo", "en-US", "male"}, new String[]{"arcas", "en-US", "male"},
+            new String[]{"aries", "en-US", "male"}, new String[]{"asteria", "en-US", "female"}, new String[]{"athena", "en-US", "female"},
+            new String[]{"atlas", "en-US", "male"}, new String[]{"aurora", "en-US", "female"}, new String[]{"callista", "en-US", "female"},
+            new String[]{"cora", "en-US", "female"}, new String[]{"cordelia", "en-US", "female"}, new String[]{"delia", "en-US", "female"},
+            new String[]{"electra", "en-US", "female"}, new String[]{"harmonia", "en-US", "female"}, new String[]{"helena", "en-US", "female"},
+            new String[]{"hera", "en-US", "female"}, new String[]{"hermes", "en-US", "male"}, new String[]{"iris", "en-US", "female"},
+            new String[]{"janus", "en-US", "female"}, new String[]{"juno", "en-US", "female"}, new String[]{"jupiter", "en-US", "male"},
+            new String[]{"luna", "en-US", "female"}, new String[]{"mars", "en-US", "male"}, new String[]{"minerva", "en-US", "female"},
+            new String[]{"neptune", "en-US", "male"}, new String[]{"odysseus", "en-US", "male"}, new String[]{"ophelia", "en-US", "female"},
+            new String[]{"orion", "en-US", "male"}, new String[]{"orpheus", "en-US", "male"}, new String[]{"phoebe", "en-US", "female"},
+            new String[]{"pluto", "en-US", "male"}, new String[]{"saturn", "en-US", "male"}, new String[]{"selene", "en-US", "female"},
+            new String[]{"thalia", "en-US", "female"}, new String[]{"vesta", "en-US", "female"}, new String[]{"zeus", "en-US", "male"});
+
+    /** Aura-2, pay as you go (deepgram.com/pricing, 2026-12-26). */
+    static final double DEEPGRAM_USD_PER_1000 = 0.030;
+
+    static boolean deepgramVoice(String id) {
+        for (String[] v : DEEPGRAM_VOICES) {
+            if (("aura-2-" + v[0] + "-en").equals(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     static final int MAX_TEXT = 1000;
     static final int MAX_AUDIO = 8 * 1024 * 1024;
@@ -145,6 +180,12 @@ public final class Tts {
                 ObjectNode sc = services.get("sarvam") instanceof ObjectNode o ? o : services.putObject("sarvam");
                 sc.put("spent", sarvamBefore + chars);
             }
+            if (service.equals("deepgram")) {
+                // every character since the key was saved: the voice's share of Deepgram's one credit (VOICE-13)
+                ObjectNode services = tts.get("services") instanceof ObjectNode o ? o : tts.putObject("services");
+                ObjectNode sc = services.get("deepgram") instanceof ObjectNode o ? o : services.putObject("deepgram");
+                sc.put("spent", sc.path("spent").asLong(0) + chars);
+            }
             config.write(conf);
         }
     }
@@ -181,7 +222,33 @@ public final class Tts {
     }
 
     private static ObjectNode saved(ObjectNode conf, String id) {
-        return conf.path("tts").path("services").get(id) instanceof ObjectNode o ? o : Json.MAPPER.createObjectNode();
+        ObjectNode sc = conf.path("tts").path("services").get(id) instanceof ObjectNode o ? o : Json.MAPPER.createObjectNode();
+        if (id.equals("deepgram")) {
+            // the mic's key and credit state (VOICE-12, VOICE-13)
+            sc = sc.deepCopy();
+            JsonNode mic = conf.path("stt").path("services").path("deepgram");
+            sc.put("key", mic.path("key").asText(""));
+            sc.remove("creditGone");
+            if (mic.path("creditGone").asBoolean(false)) {
+                sc.put("creditGone", true);
+            }
+        }
+        return sc;
+    }
+
+    /** Saves a service's settings under "tts"; Deepgram's key and credit state stay with the mic's settings. */
+    private static void keep(ObjectNode services, String id, ObjectNode sc) {
+        if (id.equals("deepgram")) {
+            sc.remove(List.of("key", "creditGone"));
+        }
+        services.set(id, sc);
+    }
+
+    /** The mic's Deepgram settings, made when missing. */
+    private static ObjectNode micDeepgram(ObjectNode conf) {
+        ObjectNode stt = conf.get("stt") instanceof ObjectNode o ? o : conf.putObject("stt");
+        ObjectNode services = stt.get("services") instanceof ObjectNode o ? o : stt.putObject("services");
+        return services.get("deepgram") instanceof ObjectNode o ? o : services.putObject("deepgram");
     }
 
     private static boolean ready(Service s, ObjectNode sc) {
@@ -295,7 +362,7 @@ public final class Tts {
                 c.put("code", code);
             }
             c.put("at", System.currentTimeMillis());
-            services.set(serviceId, sc);
+            keep(services, serviceId, sc);
             config.write(conf);
         }
     }
@@ -362,6 +429,11 @@ public final class Tts {
             } else if (f == null) {
                 u.putNull("free");
                 u.putNull("stopAt");
+                if (s.id().equals("deepgram")) {
+                    u.put("creditGone", sc.path("creditGone").asBoolean(false));
+                    u.put("spent", sc.path("spent").asLong(0));
+                    u.put("usdPer1000", DEEPGRAM_USD_PER_1000);
+                }
             } else {
                 u.put("period", "month");
                 u.put("free", f);
@@ -440,7 +512,18 @@ public final class Tts {
                 ArrayNode a = tts.putArray("order");
                 ord.forEach(a::add);
             }
-            services.set(s.id(), sc);
+            if (s.id().equals("deepgram")) {
+                String k = sc.path("key").asText("");
+                ObjectNode mic = micDeepgram(conf);
+                if (!k.isEmpty() && !k.equals(mic.path("key").asText(""))) {
+                    // a new key: as POST /api/stt/config does, the mic's check and count start again
+                    mic.remove(List.of("checked", "creditGone", "balance"));
+                    mic.put("seconds", 0);
+                    mic.put("key", k);
+                    sc.put("spent", 0);
+                }
+            }
+            keep(services, s.id(), sc);
             config.write(conf);
         }
     }
@@ -520,6 +603,12 @@ public final class Tts {
                         String name = v.path("LocalName").asText(v.path("DisplayName").asText(id));
                         voices.add(voice(id, name, lang, v.path("Gender").asText("")));
                     }
+                }
+            }
+            case "deepgram" -> {
+                for (String[] v : DEEPGRAM_VOICES) {
+                    String name = Character.toUpperCase(v[0].charAt(0)) + v[0].substring(1);
+                    voices.add(voice("aura-2-" + v[0] + "-en", name, v[1], v[2]));
                 }
             }
             default -> {
@@ -602,7 +691,7 @@ public final class Tts {
     /** The saved voice, or the service's default when none is saved or the saved one is gone (Sarvam's bulbul:v2 speakers). */
     static String voiceOf(Service s, ObjectNode sc) {
         String voice = sc.path("voice").asText("");
-        if (voice.isEmpty() || (s.id().equals("sarvam") && !SARVAM_VOICES.contains(voice))) {
+        if (voice.isEmpty() || (s.id().equals("sarvam") && !SARVAM_VOICES.contains(voice)) || (s.id().equals("deepgram") && !deepgramVoice(voice))) {
             return s.defaultVoice();
         }
         return voice;
@@ -625,6 +714,14 @@ public final class Tts {
                 throw new AiError("rate_limited", "90% of Sarvam AI's free credit is used (the app's count), so the browser voice speaks,"
                         + " and it never costs money. Save another account's key to use Sarvam AI again.", 429, 0, "free_limit");
             }
+        } else if (s.id().equals("deepgram")) {
+            if (sc.path("creditGone").asBoolean(false)) {
+                throw new AiError("rate_limited", "Deepgram's credit is used up, so the next voice speaks. Add credit on Deepgram and press Check.",
+                        429, 402, "free_limit");
+            }
+            if (!lang.startsWith("en")) {
+                throw new AiError("setup", "Deepgram has no Hindi voice, so the next voice speaks this line.", 400);
+            }
         } else if (free != null && used(conf, s.id(), month(now), type) + text.length() > stopAt(free)) {
             throw (AiError) new AiError("rate_limited", free == 0
                     ? "This voice has no free amount, so the browser voice speaks. Pick another voice."
@@ -635,6 +732,7 @@ public final class Tts {
             Audio a = switch (s.id()) {
                 case "google" -> google(s, sc, key, voice, lang, text, rate);
                 case "azure" -> azure(s, sc, key, voice, lang, text, rate);
+                case "deepgram" -> deepgram(s, sc, key, voice, text, rate);
                 default -> sarvam(s, sc, key, voice, lang, text, rate);
             };
             count(s.id(), type, text.length());
@@ -648,6 +746,16 @@ public final class Tts {
             if (!e.code().equals("bad_key") && String.valueOf(e.getMessage()).matches("(?is).*api.?key.*(not valid|invalid).*")) {
                 mark(s.id(), "bad_key", "bad_key");
                 throw new AiError("bad_key", s.name() + " did not accept the key. Check it in Settings › Voice.", 502);
+            }
+            if (s.id().equals("deepgram") && e.http() == 402) {
+                // the project's credit is empty: the mic stops asking too, until a check or a new key (VOICE-12)
+                synchronized (config) {
+                    ObjectNode c2 = config.read();
+                    micDeepgram(c2).put("creditGone", true);
+                    config.write(c2);
+                }
+                throw new AiError("rate_limited", "Deepgram's credit is used up, so the next voice speaks. Add credit on Deepgram and press Check.",
+                        429, 402, "free_limit");
             }
             if (s.id().equals("sarvam") && e.http() == 402) {
                 // 402 Payment Required: the account's credit is empty, and no retry clears it
@@ -704,6 +812,19 @@ public final class Tts {
         return new Audio(decode(s, j.path("audios").path(0).asText("")), "audio/wav");
     }
 
+    /** Deepgram Aura-2 (POST /v1/speak): MP3; speed only when the pace is not 1.0 (VOICE-13). */
+    private Audio deepgram(Service s, ObjectNode sc, String key, String voice, String text, double rate) throws IOException {
+        ObjectNode req = Json.MAPPER.createObjectNode();
+        req.put("text", text);
+        String url = base(s, sc) + "/v1/speak?model=" + voice + "&encoding=mp3" + (Math.abs(rate - 1.0) > 0.01 ? "&speed=" + rate : "");
+        Map<String, String> h = new LinkedHashMap<>();
+        h.put("Authorization", "Token " + key);
+        h.put("Content-Type", "application/json");
+        try (Upstream.Stream r = upstream.send(url, Json.MAPPER.writeValueAsBytes(req), h, s.name(), null, Duration.ofSeconds(30))) {
+            return new Audio(nonEmpty(s, r.readBytes(MAX_AUDIO)), "audio/mpeg");
+        }
+    }
+
     private JsonNode postJson(Service s, String url, ObjectNode body, Map<String, String> auth) throws IOException {
         Map<String, String> h = new LinkedHashMap<>(auth);
         h.put("Content-Type", "application/json");
@@ -735,6 +856,7 @@ public final class Tts {
         return switch (s.id()) {
             case "google" -> "https://texttospeech.googleapis.com";
             case "azure" -> "https://" + sc.path("region").asText() + ".tts.speech.microsoft.com";
+            case "deepgram" -> "https://api.deepgram.com";
             default -> "https://api.sarvam.ai";
         };
     }

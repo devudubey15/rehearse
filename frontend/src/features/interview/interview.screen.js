@@ -270,7 +270,7 @@ screen({
       if (!L || L.phase !== 'answer') return;
       if (Voice.mic.on) { Voice.mic.stop(); return; }
       if (!Voice.mic.supported) { toast('Voice answers need Google Chrome. Type your answer instead.'); return; }
-      if (!await micNotice()) return;
+      if (Voice.mic.service !== 'deepgram' && !await micNotice()) return;   // Deepgram's notice was shown when it was chosen
       Voice.cancel();
       baseText = ans.value; heardFinal = '';
       let onDevice = false;
@@ -288,7 +288,14 @@ screen({
         onFallback: () => toast('Speech on this computer is not ready (Chrome has not downloaded its speech pack), so the mic uses online recognition.'),
         onError: code2 => toast(code2 === 'not-allowed' || code2 === 'service-not-allowed' ? 'The mic is blocked. Allow the microphone for this app in Chrome, or type your answer.'
           : code2 === 'network' ? 'Voice needs the internet. Type your answer until it is back.' : 'The mic stopped. Press it again, or type.'),
-      }, {onDevice});
+      }, {onDevice, keyterms: questionTerms(L)});
+    }
+    /** VOICE-12: the topic, its subject and section titles, and the question's technical words, so Deepgram spells them right. */
+    function questionTerms(L) {
+      const st = (L.iv && L.iv.state) || {}, topics = (L.iv && L.iv.plan && L.iv.plan.topics) || [];
+      const tp = st.phase === 'topics' && st.topic >= 0 ? topics[st.topic] : null;
+      return C.micKeyterms({topic: tp && tp.title, subject: tp && tp.subject,
+        titles: tp ? (tp.sections || []).map(k => ((L.byKey || {})[k] || {}).title) : [], question: L.shown});
     }
     function micWhenQuiet() {
       if (Voice.mic.on || !Live.L || Live.L.phase !== 'answer') return;
@@ -298,6 +305,7 @@ screen({
     act('mic', toggleMic);
     docOn('keydown', e => { if (e.ctrlKey && (e.key === 'm' || e.key === 'M')) { e.preventDefault(); toggleMic(); } });
     offs.push(Voice.mic.subscribe(() => { if (!Voice.mic.on) meter.micOff(); paintMic(); }));
+    Voice.mic.loadService();   // VOICE-12: each interview gives Deepgram its two tries again
     offs.push(Voice.subscribe(() => { paintStatus(); }));
     offs.push(() => { Voice.mic.stop(); Voice.cancel(); });
     const syncNet = () => { signsKey = null; paintSigns(); };

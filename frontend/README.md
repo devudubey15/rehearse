@@ -347,6 +347,7 @@ How the files load: `index.html` loads `src/main.js` as a module. `main.js` impo
 | `sql-flow.mjs` | Drives an SQL query problem (F22) in a Technical round in headless Chrome against the night test server: the plan gets an |
 | `study-flow.mjs` | the Study tab: plan, Start, the chip on other screens, blocks moving on, nap, pause, quiet during an interview and the missed bells, saved plans with Undo, Reset, study time on Home (fresh server; the page's clock is shifted; 51 checks) |
 | `voice-flow.mjs` | browser flow of voice, mic,<br>Repeat, Say it simpler, breaks,<br>sleep, offline and the signs (fake speech, mic and AI) |
+| `mic-service-flow.mjs` | Browser flow of the mic's speech service (VOICE-12): Settings › Voice › Your mic with Deepgram, audio through the backend to a fake Deepgram, the fall-back to Chrome |
 | `voice-service-flow.mjs` | Browser flow of the voice service (F24, VOICE-03, VOICE-07, VOICE-08): Settings › Voice with the Browser voice \| Google voice |
 
 </details>
@@ -892,6 +893,19 @@ Page: `Voice` (features/voice/voice.js) has `loadService()` (called at start and
 `/api/tts*` never needs the writer role (core core/api.js `NO_STORE`).
 
 - Browser check: `tests/voice-service-flow.mjs <out>` (starts its own fresh server with the fake service, 21 checks).
+
+### The mic's speech service: Deepgram (VOICE-12, 2026-12-26)
+
+Backend: `ai/Stt.java` (settings under `"stt"` in `config.json`, the key check and the credit left, one live WebSocket to Deepgram per answer, KeepAlive every 4 s, a stream with no audio for 30 s ends), `ai/SttApi.java` (8 routes under `/api/stt`; no writer role needed, so `core/api.js` `NO_STORE` lists them). Tests point it at a fake with `REHEARSE_STT_BASE_DEEPGRAM`.
+
+Page: `Voice.mic` (features/voice/voice.js) keeps its shape: `start(h, {onDevice, keyterms, lang})`, `stop()`, plus `service` ('deepgram' or 'chrome') and `loadService()` (called with `Voice.loadService()` and at each interview start, which also gives Deepgram its two tries again).
+
+- With Deepgram ready, `start` records with `MediaRecorder` (webm/opus, 250 ms parts, sent in order to `POST /api/stt/streams/{id}/audio`) and reads `GET /api/stt/streams/{id}/words` line by line; `C.sttLine` turns a line into `onHeard(fin, interim, unsure)`, unsure words next to each other being one piece (`STT_UNSURE_BELOW`, draft 0.7).
+- Any failure (open, a part, an error line, the words ending while the mic is on) moves the answer to Chrome's recognition with one toast; after two failures Chrome hears until `loadService()` runs again.
+- The interview sends `C.micKeyterms` (topic, subject, section titles, the question's technical words); the other screens send none.
+- Settings › Voice › Your mic: "Chrome (free) | Deepgram", then `sttHtml` (status, credit from `C.sttCredit`, ① Key with Check, Replace, Remove). Choosing Deepgram asks once about privacy (`C.MIC_NOTICE_DEEPGRAM`); the interview then skips Google's notice.
+- Deepgram's voice (VOICE-13): a fourth row in Your voices (`deepgram`, after the browser voice until moved up). The backend reads its key from the mic's settings, so saving the key in either place shows it in both (`reloadTts` and `reloadStt` read both). The mic's row is `data-row="mic-deepgram"`, so it never clashes with the voice row. `ACCENT` turns `en-GB` into "British" in the voice list, and `voiceOptions` groups Deepgram's voices by accent with `<optgroup>`. `dgCreditHtml` is the one Deepgram credit bar (`C.sttCredit`: mic seconds plus voice characters), shown under Your mic and in the Deepgram voice row, also below the browser voice.
+- Browser check: `tests/e2e/mic-service-flow.mjs <out>` (its own fresh server, a fake Deepgram in Node for the mic, the check and the voice, Chrome's fake microphone, 26 checks).
 
 ### Unsure mic pieces and pauses (E3, 2026-12-23)
 

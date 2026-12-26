@@ -24,7 +24,7 @@ The interview engine stays in the page (decided 2026-12-19): the plan, the moves
 | [05-progress.md](05-progress.md) | Subjects and topics, ratings data, speaking figures |
 | [06-settings-and-ai.md](06-settings-and-ai.md) | Interview settings, app state, AI providers, models, keys, the backup list, usage and limits |
 | [07-chat.md](07-chat.md) | Streaming AI replies (today's contract, kept) |
-| [08-voice.md](08-voice.md) | Text-to-speech services |
+| [08-voice.md](08-voice.md) | Text-to-speech services, and the mic's speech-to-text service |
 | [09-pdf.md](09-pdf.md) | Reading PDFs with PDFBox: text per page, page images, parts, dropping front and back matter |
 | [10-code-runs.md](10-code-runs.md) | Running Java in the sandbox, Submit, measuring complexity, the problem bank |
 | [11-sql.md](11-sql.md) | Running SQL on H2 in the sandbox |

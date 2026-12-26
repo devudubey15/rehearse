@@ -15,6 +15,7 @@ public final class Ai {
     public final Upstream upstream;
     public final AnthropicAuth anthropic;
     public final Tts tts;
+    public final Stt stt;
     /** How long one AI call may run before it is stopped (10 minutes; tests use less). */
     public final long chatTimeoutMillis;
 
@@ -30,5 +31,6 @@ public final class Ai {
         this.upstream = new Upstream(env, java.time.Duration.ofMillis(Math.min(120_000L, chatTimeoutMillis)));
         this.anthropic = new AnthropicAuth(env);
         this.tts = new Tts(config, upstream, env);
+        this.stt = new Stt(config, upstream, env);
     }
 }
