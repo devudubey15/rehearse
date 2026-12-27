@@ -6,7 +6,6 @@ import com.rehearse.common.http.Response;
 import com.rehearse.common.http.Router;
 import com.rehearse.features.ai.Ai;
 import com.rehearse.features.ai.AiSettings;
-import com.rehearse.features.legacy.LegacyStore;
 import com.rehearse.features.pdf.PdfJobService;
 import com.rehearse.features.run.JavaRunService;
 
@@ -22,7 +21,6 @@ public final class Api {
 
     private final Services services;
     private final Router router = new Router();
-    private final LegacyStore legacy;
 
     /** The real server: the AI settings live in $XDG_CONFIG_HOME/rehearse/config.json. */
     public Api(AppContext app) {
@@ -40,7 +38,6 @@ public final class Api {
     public Api(AppContext app, Ai ai, PdfJobService.Settings pdfSettings, Path problemsDir, JavaRunService.Limits runLimits) {
         this.services = new Services(app, ai, pdfSettings, problemsDir, runLimits);
         Routes.register(router, services);
-        this.legacy = new LegacyStore(app.store);
     }
 
     public AppContext app() {
@@ -68,10 +65,6 @@ public final class Api {
     public Response handle(Request req) throws IOException {
         AppContext app = services.app;
         app.gate.seen(req.window());
-        if (req.path().startsWith(LegacyStore.PREFIX)) {
-            // Today's page sends no window id, so the old store needs no writer role (docs/api/14-migration.md).
-            return legacy.handle(req);
-        }
         Router.Match m = router.find(req.method(), req.segments());
         if (m.route().access() == Router.Access.WRITE) {
             app.gate.check(req.window());

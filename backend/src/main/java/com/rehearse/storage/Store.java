@@ -39,9 +39,6 @@ public final class Store {
     /** The data version this app writes into every file as "v" (REL-07). */
     public static final int DATA_VERSION = 2;
 
-    /** Today's generic store (server.py); its folders are left alone (com.rehearse.features.legacy.LegacyStore serves them). */
-    public static final List<String> LEGACY_LISTS = List.of("meta", "notes", "chunks", "reports", "rindex");
-
     /** How long a deleted item can still be brought back with Undo (REL-06). */
     public static final Duration TRASH_KEEP = Duration.ofMinutes(10);
 
@@ -212,15 +209,6 @@ public final class Store {
     public void put(String rel, ObjectNode doc) throws IOException {
         mustHoldLock();
         SafeFiles.write(path(rel), Json.MAPPER.writeValueAsBytes(versioned(doc)));
-    }
-
-    /**
-     * Writes bytes as they are, without "v". Only for today's generic store (/api/store), whose files
-     * stay exactly as server.py writes them. Call inside {@link #write}.
-     */
-    public void putRaw(String rel, byte[] bytes) throws IOException {
-        mustHoldLock();
-        SafeFiles.write(path(rel), bytes);
     }
 
     /** Deletes one file or folder. Call inside {@link #write}. */
@@ -408,23 +396,5 @@ public final class Store {
         SafeFiles.deleteTree(dirs.tmp());
         Files.createDirectories(dirs.tmp());
         purgeTrash(System.currentTimeMillis());
-    }
-
-    /** True when files of the old generic store (/api/store) are still waiting to be imported. */
-    public static boolean legacyWaiting(Path data) {
-        for (String list : LEGACY_LISTS) {
-            Path dir = data.resolve(list);
-            if (!Files.isDirectory(dir)) {
-                continue;
-            }
-            try (DirectoryStream<Path> ds = Files.newDirectoryStream(dir, "*.json")) {
-                if (ds.iterator().hasNext()) {
-                    return true;
-                }
-            } catch (IOException e) {
-                return true;
-            }
-        }
-        return false;
     }
 }

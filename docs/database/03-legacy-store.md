@@ -1,5 +1,7 @@
 # Today's generic store, and how it becomes the new items
 
+> **Historical.** `/api/store` and `POST /api/legacy/import` were removed from the Java server on 2026-12-27, after the user's data had been imported. This file records how the import worked.
+
 Today's page saves everything through `/api/store/{list}/{id}` into five folders in `data/`. The Java server keeps serving them unchanged during the move ([../api/14-migration.md](../api/14-migration.md)), at the **same paths** as `server.py`, so the two servers can replace each other. When the page moves to the new API, `POST /api/legacy/import` turns them into the new items once.
 
 These files have no `"v"`: they are data version 0.

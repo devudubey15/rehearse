@@ -4,8 +4,8 @@
 // A small fake AI server (OpenAI-compatible, on 127.0.0.1) is set up as the "custom" provider and made the only one
 // in the backup list, so chat goes page → jar → provider → page for real. Every /api/chat request is also checked
 // in Chrome: one for any other provider is blocked and fails the run.
-// Steps: (1) old /api/store files in the data folder → the page calls POST /api/legacy/import once, the old note,
-// scorecard and settings are there, a reload does not import again, the old scorecard opens; (2) Prepare → Start → a
+// Steps: (1) the first start on an empty data folder: Home opens, and nothing calls the removed /api/store or
+// /api/legacy/import; (2) Prepare → Start → a
 // whole Industry interview with typed answers → End → the scorecard is built topic by topic, saved and shown;
 // (3) a second window gets "already open in another window", takes over, and the first one learns on its next write.
 // Screenshots (light and dark) in <out-dir>. The server is stopped at the end unless --keep.
@@ -22,7 +22,6 @@ if (!OUT) { console.error('usage: node drive.mjs <out-dir> [--keep]'); process.e
 fs.mkdirSync(OUT, {recursive: true});
 const NIGHT = path.join(os.homedir(), 'rehearse-front-night');
 const SERVE = path.join(NIGHT, 'serve.sh');
-const DATA = path.join(NIGHT, 'scratch/server/data/rehearse/data');
 const URL_ = 'http://127.0.0.1:42017/';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const problems = [], checks = [];
@@ -101,7 +100,7 @@ const fakeAi = http.createServer((req, res) => {
 await new Promise(r => fakeAi.listen(0, '127.0.0.1', r));
 const AI_BASE = `http://127.0.0.1:${fakeAi.address().port}/v1`;
 
-// ---------- the server, with an old /api/store in its data folder ----------
+// ---------- the server, on an empty data folder ----------
 execFileSync(SERVE, ['start', '--fresh'], {stdio: 'inherit'});
 const TOKEN = execFileSync(SERVE, ['token']).toString().trim();
 const call = async (method, p, body) => {
@@ -110,23 +109,10 @@ const call = async (method, p, body) => {
   return {status: r.status, json: t ? JSON.parse(t) : null};
 };
 const get = async p => (await call('GET', p)).json;
-if (!DATA.startsWith(path.join(NIGHT, 'scratch') + path.sep)) throw new Error('refusing to write outside the scratch folder');
-const DAY = 86400000, now = Date.now();
-const writeOld = (list, id, doc) => { fs.mkdirSync(path.join(DATA, list), {recursive: true}); fs.writeFileSync(path.join(DATA, list, id + '.json'), JSON.stringify(doc)); };
-writeOld('meta', 'settings', {role: 'Backend Developer', exp: '1-3', round: 'technical', style: 'friendly', mins: 15, company: '', lang: 'en', intro: true, practice: false, provider: 'custom', speed: 'fast', voiceOn: false, voice: '', rate: 1});
-writeOld('notes', 'old-java-notes', {name: 'java-basics.md', kind: 'md', size: 640, chars: 520, chunks: 2, on: true, resume: false, at: now - 30 * DAY});
-writeOld('chunks', 'old-java-notes-0001', {note: 'old-java-notes', n: 1, title: 'Collections', text: 'A HashMap keeps keys in buckets. It picks the bucket from the hash code, then compares keys with equals().'});
-writeOld('chunks', 'old-java-notes-0002', {note: 'old-java-notes', n: 2, title: 'Exceptions', text: 'Checked exceptions must be caught or declared. Unchecked ones extend RuntimeException.'});
-writeOld('chunks', 'gone-note-0001', {note: 'gone-note', n: 1, title: 'Orphan', text: 'A section whose note was deleted.'});
-const oldTurns = [{who: 'ai', text: 'Tell me about yourself.', via: 'typed', code: false}, {who: 'me', text: 'I build REST services in Java.', via: 'typed', code: false, meta: {score: 3, verdict: 'ok', missed: '', move: 'next_topic'}},
-  {who: 'ai', text: 'What is a checked exception?', via: 'typed', code: false}, {who: 'me', text: 'One the compiler makes you handle.', via: 'typed', code: false, meta: {score: 4, verdict: 'good', missed: '', move: 'followup'}}];
-writeOld('reports', 'old-report-1', {overall: 6.5, verdict: 'Lean hire', summary: 'Good basics, short answers.', strengths: ['Knew checked exceptions'], improve: ['Give an example'],
-  communication: {score: 6, notes: 'Clear but short.'}, topics: [{name: 'Introduction', score: 6}, {name: 'Exceptions', score: 8}],
-  questions: [{q: 'Tell me about yourself.', gist: 'Builds REST services.', score: 3, missed: ['the project'], better: 'Name one project and your part.', revise: 'Introduction'},
-    {q: 'What is a checked exception?', gist: 'Compiler makes you handle it.', score: 4, missed: [], better: 'Add an example like IOException.', revise: 'Exceptions'}],
-  next_steps: ['Practise the introduction'], at: now - 12 * DAY, mins: 15, settings: {role: 'Backend Developer', exp: '1-3', round: 'technical', style: 'friendly', mins: 15}, interviewer: {name: 'Arjun Rao', title: 'Engineer'}, stats: {answers: 2, words: 14}, turns: oldTurns});
-writeOld('rindex', 'old-report-1', {at: now - 12 * DAY, verdict: 'Lean hire', overall: 6.5, role: 'Backend Developer', round: 'technical', mins: 15});
-ok((await get('/api/status')).legacyStore === true, 'the server sees the old store');
+// The interview settings the flow starts from.
+const s0 = {role: 'Backend Developer', exp: '1-3', round: 'technical', style: 'friendly', mins: 15, company: '', lang: 'en', intro: true, practice: false, type: 'industry', speed: 'fast', voiceOn: false, voice: '', rate: 1};
+const st0 = await get('/api/status');
+ok(st0 && st0.readOnly === false && !('legacyStore' in st0), 'the server starts on an empty data folder, with no old store', st0);
 
 // The fake AI as the only provider.
 const cfg = await call('POST', '/api/config', {provider: 'custom', base: AI_BASE, models: {fast: 'fake-fast', main: 'fake-main', best: 'fake-best'}, key: 'drive-test-key'});
@@ -140,7 +126,7 @@ ok((conf.providers.find(p => p.id === 'custom') || {}).ready === true, 'the cust
 // ---------- Chrome ----------
 const port = 9300 + Math.floor(Math.random() * 300);
 const chrome = spawn('google-chrome', ['--headless=new', '--remote-debugging-port=' + port, '--user-data-dir=' + path.join(NIGHT, 'scratch/chrome-drive'), '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', 'about:blank'], {stdio: 'ignore'});
-let importCalls = 0;
+let legacyCalls = 0;
 const chatProviders = [];
 
 async function connect(wsUrl, label) {
@@ -154,7 +140,7 @@ async function connect(wsUrl, label) {
     const p = msg.params || {};
     if (msg.method === 'Fetch.requestPaused') {
       const u = p.request.url;
-      if (/\/api\/legacy\/import$/.test(u)) importCalls++;
+      if (/\/api\/(legacy|store)\b/.test(u)) legacyCalls++;
       if (/\/api\/chat$/.test(u) && p.request.method === 'POST') {
         let prov = null; try { prov = JSON.parse(p.request.postData || '{}').provider; } catch (e) { /* not JSON */ }
         chatProviders.push(prov);
@@ -178,7 +164,7 @@ async function connect(wsUrl, label) {
   const shot = async name => fs.writeFileSync(path.join(OUT, name + '.png'), Buffer.from((await send('Page.captureScreenshot', {format: 'png'})).data, 'base64'));
   const click = sel => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) throw new Error('no ' + ${JSON.stringify(sel)}); e.click(); return true; })()`);
   await send('Page.enable'); await send('Runtime.enable'); await send('Log.enable');
-  await send('Fetch.enable', {patterns: [{urlPattern: '*/api/chat*', requestStage: 'Request'}, {urlPattern: '*/api/legacy/import', requestStage: 'Request'}]});
+  await send('Fetch.enable', {patterns: [{urlPattern: '*/api/chat*', requestStage: 'Request'}, {urlPattern: '*/api/legacy/*', requestStage: 'Request'}, {urlPattern: '*/api/store/*', requestStage: 'Request'}]});
   await send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
   await send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'reduce'}]});
   return {ws, send, ev, waitFor, shot, click};
@@ -203,34 +189,16 @@ try {
     await A.waitFor(`Rehearse.Live.L && Rehearse.Live.L.phase !== 'answer'`, 3000);
   };
 
-  // 1. First start with the old store: the import runs once.
+  // 1. The first start: Home opens, and the page asks nothing of the old store.
   await A.send('Page.navigate', {url: URL_ + '#/home'});
-  ok(await A.waitFor(`[...document.querySelectorAll('.toast')].some(t => /from the old app are here now/.test(t.textContent))`, 10000), 'first start: "Your notes and scorecards from the old app are here now."');
-  ok(importCalls === 1, 'POST /api/legacy/import called once', importCalls);
-  const st = await get('/api/status');
-  ok(st.legacyStore === false, 'status: nothing left to import');
-  ok(['meta', 'notes', 'chunks', 'reports', 'rindex'].every(l => !fs.existsSync(path.join(DATA, l))), 'the five old folders are gone from data/');
-  const backups = path.join(DATA, '..', 'backups');   // beside data/, not inside it
-  ok(fs.existsSync(backups) && fs.readdirSync(backups).length > 0, 'a backup of data/ was made first (REL-07)');
-  const notes = await get('/api/notes');
-  const old = (notes.notes || notes).find(n => n.id === 'old-java-notes');
-  ok(old && old.use === true && old.sections === 2 && old.name === 'java-basics.md', 'the old note is a note with its 2 sections', old);
-  const secs = await get('/api/notes/old-java-notes/sections?text=1');
-  ok(JSON.stringify(secs).includes('compares keys with equals()'), 'its sections keep their text');
-  const s0 = await get('/api/settings');
-  ok(s0 && s0.role === 'Backend Developer' && s0.type === 'industry', 'the old settings came over with type industry', s0);
-  const scs0 = await get('/api/scorecards');
-  const scList0 = scs0.scorecards || scs0.items || scs0;
-  ok(Array.isArray(scList0) && scList0.some(s => s.id === 'old-report-1'), 'the old scorecard is in the list', scs0);
-  await A.send('Page.navigate', {url: 'about:blank'}); await sleep(100);
-  await A.send('Page.navigate', {url: URL_ + '#/reports/old-report-1'});
-  ok(await A.waitFor(`!!document.querySelector('.scr-main h1')`), 'the old scorecard opens');
-  ok(await A.ev(`document.querySelector('.scr-main h1').textContent`) === 'Lean hire', 'it shows its verdict');
-  ok(importCalls === 1, 'a reload does not import again', importCalls);
-  await noSideways(A, 'old scorecard');
-  await A.shot('01-old-scorecard-light');
-  await theme(A, true); await A.ev('location.reload(), true'); await A.waitFor(`!!document.querySelector('.scr-main h1')`); await sleep(300);
-  await A.shot('01-old-scorecard-dark');
+  ok(await A.waitFor(`/first interview is next/.test((document.querySelector('#home-root h1') || {}).textContent || '')`, 10000), 'first start: Home greets a new user');
+  await sleep(500);
+  ok(legacyCalls === 0, 'no call to /api/store or /api/legacy', legacyCalls);
+  ok(!(await A.ev(`[...document.querySelectorAll('.toast')].some(t => /old app/.test(t.textContent))`)), 'no "from the old app" message');
+  await noSideways(A, 'home');
+  await A.shot('01-home-light');
+  await theme(A, true); await A.ev('location.reload(), true'); await sleep(800);
+  await A.shot('01-home-dark');
   await theme(A, false);
 
   // 2. A whole interview from Prepare, typed answers.
@@ -294,7 +262,7 @@ try {
   ok(u('claude-code').requests === 0, 'no call reached Claude Code');
   const scs = await get('/api/scorecards');
   const scList = scs.scorecards || scs.items || scs;
-  ok(scList.length === 2, 'the Reports list has the old and the new scorecard', scList.length);
+  ok(scList.length === 1, 'the Reports list has the new scorecard', scList.length);
 
   // 3. A second window: "already open", Use this window, the old one learns on its next write.
   const t = await (await fetch(`http://127.0.0.1:${port}/json/new?` + encodeURIComponent(URL_ + '#/reports'), {method: 'PUT'})).json();

@@ -51,7 +51,6 @@ public final class SystemService {
         mig.put("to", repo.dataVersion());
         mig.put("backup", m == null ? null : m.backup());
         mig.put("message", repo.readOnly() ? repo.readOnlyMessage() : m == null ? null : m.message());
-        out.put("legacyStore", repo.legacyWaiting());
         return out;
     }
 

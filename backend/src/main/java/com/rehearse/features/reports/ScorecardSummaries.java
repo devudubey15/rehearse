@@ -53,7 +53,7 @@ public final class ScorecardSummaries {
      * This scorecard's Progress entry (docs/api/05-progress.md): the scores per question with their topic,
      * and the speaking figures. Topic names are matched to the topic list; new topics are made.
      */
-    public static ObjectNode progressEntry(ObjectNode sc, Topics topics, boolean imported) throws IOException {
+    public static ObjectNode progressEntry(ObjectNode sc, Topics topics) throws IOException {
         JsonNode settings = sc.path("settings");
         JsonNode eval = sc.path("evaluation");
         JsonNode stats = sc.path("stats");
@@ -80,9 +80,6 @@ public final class ScorecardSummaries {
         e.set("habits", habitsOf(eval.path("communication").get("habits")));
         e.set("competencies", competenciesOf(eval.get("competencies")));
         ArrayNode qs = e.putArray("questions");
-        if (imported) {
-            e.put("imported", true);
-        }
         JsonNode list = eval.path("questions");
         for (int i = 0; i < list.size(); i++) {
             JsonNode q = list.get(i);

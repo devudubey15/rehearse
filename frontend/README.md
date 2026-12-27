@@ -120,7 +120,7 @@ How the files load: `index.html` loads `src/main.js` as a module. `main.js` impo
 
 | File | What it does |
 | --- | --- |
-| `api.js` | the client on the page: TOKEN,<br>MODE ('local'/'none'), WINDOW_ID,<br>api, deleteWithUndo(), undoToast(),<br>startSession() (window claim, ping, legacy import),<br>the other-window screen, "Not saved" |
+| `api.js` | the client on the page: TOKEN,<br>MODE ('local'/'none'), WINDOW_ID,<br>api, deleteWithUndo(), undoToast(),<br>startSession() (window claim, ping, read-only notice),<br>the other-window screen, "Not saved" |
 | `not-found.screen.js` | Routes for screens that later items build. Each item moves its route into its own screen file |
 | `router.js` | screen(), navigate(), onRoute(), refreshRoute(), startRouter() |
 | `shell.js` | top bar, aiChipHtml()/setAiChip(), markTab(), start(); window.Rehearse handle for tests |
@@ -429,7 +429,6 @@ Only through `api` (in `shared/api.js`), never `fetch` directly:
 - **403** reloads the page (at most once in 15 s). **409 data_too_new** shows a toast once.
 - **Delete with Undo (REL-06):** `await deleteWithUndo('/api/notes/' + id, {text: 'Note deleted.', onUndone})` shows the 10-second "Undo · 9 s" toast; Undo calls `POST /api/undo/{undoId}` and then `onUndone` (default: `refreshRoute()`).
 - **Chat:** `await api.chat({provider, tier, prompt | parts, images, signal, onText})` → `{text, provider, model, id}`. `onText({text})` gets the text so far. Errors are `ApiError` with the AI codes of `docs/api/07-chat.md` (`rate_limited` has `retryAt`; `err.text` is the unfinished text after a `\u0000` tail). Aborting `signal` sends `DELETE /api/chat/{id}` and throws `cancelled`.
-- At start, if `GET /api/status` says `legacyStore`, the page calls `POST /api/legacy/import` once (14-migration.md).
 
 ## The interview engine (core)
 

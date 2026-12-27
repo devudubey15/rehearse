@@ -32,9 +32,6 @@ class MigrationTest {
         Files.createDirectories(dirs.data().resolve("topics"));
         Files.writeString(dirs.data().resolve("topics/t1.json"), "{\"v\":1,\"name\":\"HashMap\"}");
         Files.writeString(dirs.data().resolve("settings.json"), "{\"v\":1,\"role\":\"Dev\"}");
-        // Today's generic store has no "v"; migration leaves it to the one-time import.
-        Files.createDirectories(dirs.data().resolve("notes"));
-        Files.writeString(dirs.data().resolve("notes/old.json"), "{\"name\":\"legacy\"}");
     }
 
     /** A pretend version 2: adds a field to every file. */
@@ -56,7 +53,6 @@ class MigrationTest {
         ObjectNode t = (ObjectNode) Json.MAPPER.readTree(Files.readString(dirs.data().resolve("topics/t1.json")));
         assertEquals(2, t.get("v").asInt());
         assertEquals("topics/t1.json", t.get("migrated").asText());
-        assertEquals("{\"name\":\"legacy\"}", Files.readString(dirs.data().resolve("notes/old.json")), "legacy store untouched");
         assertNotNull(r.backup());
         assertTrue(Files.readString(Path.of(r.backup()).resolve("topics/t1.json")).contains("\"v\":1"), "the backup has the old data");
         assertFalse(Files.exists(dirs.root().resolve("data.migrating")));

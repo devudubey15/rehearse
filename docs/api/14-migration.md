@@ -1,6 +1,6 @@
 # Historical migration: moving the page to the new API
 
-The page migration is complete: `frontend/` is the current page, and the old `frontend/` page and `server.py` have been removed. This document records the migration and the compatibility APIs that still support importing old data.
+The page migration is complete: `frontend/` is the current page, and the old `frontend/` page and `server.py` have been removed. This document records the migration. The compatibility APIs, `/api/store` and `POST /api/legacy/import`, were removed on 2026-12-27.
 
 Today's page talks to `server.py` through a generic store (`/api/store/{list}/{id}`) plus `/api/config`, `/api/models`, `/api/chat` and `/api/ping`. This file says how the page moves to the API in this folder without breaking daily practice (milestone 1 in [../product/11-roadmap.md](../product/11-roadmap.md#release-1-build-order-milestones)), and **exactly what must change in `frontend/index.html`**.
 

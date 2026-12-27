@@ -84,15 +84,16 @@ class SecurityTest extends ApiTestBase {
         // the 403 that makes it reload, or the 413 that says a file is too large.
         byte[] big = new byte[9 * 1024 * 1024];
         java.util.Arrays.fill(big, (byte) 'a');
-        URI uri = URI.create("http://127.0.0.1:" + server.port() + "/api/store/notes/a");
+        // A route that needs no writer role and reads its body (1 MB at most), so 9 MB is too large.
+        URI uri = URI.create("http://127.0.0.1:" + server.port() + "/api/data-folder/open");
         for (int i = 0; i < 5; i++) {
             HttpRequest noToken = HttpRequest.newBuilder(uri)
-                    .PUT(HttpRequest.BodyPublishers.ofByteArray(big)).build();
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(big)).build();
             HttpResponse<String> r = http.send(noToken, HttpResponse.BodyHandlers.ofString());
             assertEquals(403, r.statusCode());
             assertTrue(r.body().contains("bad_token"));
             HttpRequest tooLarge = HttpRequest.newBuilder(uri).header("X-MI-Token", server.token())
-                    .PUT(HttpRequest.BodyPublishers.ofByteArray(big)).build();
+                    .POST(HttpRequest.BodyPublishers.ofByteArray(big)).build();
             r = http.send(tooLarge, HttpResponse.BodyHandlers.ofString());
             assertEquals(413, r.statusCode());
             assertTrue(r.body().contains("too_large"));

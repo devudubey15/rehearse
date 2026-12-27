@@ -198,7 +198,7 @@ public final class Migration {
                                 return false;
                             }
                         }
-                        return !Store.LEGACY_LISTS.contains(rel.getName(0).toString());
+                        return true;
                     })
                     .sorted()
                     .toList();
@@ -207,7 +207,7 @@ public final class Migration {
 
     /**
      * Copies the whole data folder to backups/&lt;YYYY-MM-DD_HH-MM-SS&gt;-&lt;label&gt;/ and keeps only the newest
-     * {@link #KEEP_BACKUPS} copies (REL-07). Used before a migration and before the one-time import.
+     * {@link #KEEP_BACKUPS} copies (REL-07). Used before a migration.
      */
     public static Path backup(DataDir dirs, String label) throws IOException {
         String stamp = LocalDateTime.now().format(STAMP);

@@ -64,11 +64,6 @@ public final class SystemRepository {
         return m == null ? null : new MigrationInfo(m.state(), m.from(), m.backup(), m.message());
     }
 
-    /** True while the old /api/store folders still hold files to import. */
-    boolean legacyWaiting() {
-        return Store.legacyWaiting(dirs.data());
-    }
-
     /** One of the app's own folders by name, or null for another name. */
     Path folder(String which) {
         return switch (which) {

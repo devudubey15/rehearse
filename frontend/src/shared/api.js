@@ -171,24 +171,14 @@ export function undoToast(text, undoId, onUndone) {
 }
 
 /**
- * At start (local mode): claim the writer role, then import the old /api/store data once if it is
- * waiting (14-migration.md). Keeps the server awake with a ping every minute (APP-03).
+ * At start (local mode): claim the writer role, and say so when the data can only be read.
+ * Keeps the server awake with a ping every minute (APP-03).
  */
 export async function startSession() {
   if (MODE !== 'local') return;
   setInterval(() => { api.ping().catch(() => {}); }, 60000);
-  let writer = false;
-  try { writer = await api.claim(false); } catch (e) { console.error(e); return; }
+  try { await api.claim(false); } catch (e) { console.error(e); return; }
   let status = null;
   try { status = await api.get('/api/status'); } catch (e) { console.error(e); return; }
   if (status && status.readOnly) toast({text: status.migration && status.migration.message ? status.migration.message : 'Rehearse can only read your data right now.', ms: 12000});
-  if (writer && status && status.legacyStore) {
-    try {
-      const r = await api.post('/api/legacy/import', {});
-      const n = r ? (r.notes || 0) + (r.scorecards || 0) : 0;
-      toast(n ? 'Your notes and scorecards from the old app are here now.' : 'Your data from the old app is here now.');
-    } catch (e) {
-      if (e.code !== 'conflict') toast({text: e.message, ms: 12000});
-    }
-  }
 }

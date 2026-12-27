@@ -10,7 +10,7 @@ This folder says **where the data lives and what is inside each file**. It is ph
 | This file | The folder layout, and what lives outside the data folder |
 | [01-items.md](01-items.md) | The JSON shape of every item, how ids are made, the data version |
 | [02-write-rules.md](02-write-rules.md) | Safe writes, saving several files together, deletes and Undo, the single writer, failed saves, migration and backups |
-| [03-legacy-store.md](03-legacy-store.md) | Today's `/api/store` files and how they turn into the new items |
+| [03-legacy-store.md](03-legacy-store.md) | Historical: the old `/api/store` files and how they turned into the new items (removed on 2026-12-27) |
 
 ## The rules in short
 

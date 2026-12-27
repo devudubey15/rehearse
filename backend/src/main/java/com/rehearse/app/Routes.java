@@ -51,6 +51,5 @@ final class Routes {
         new PdfApi(s.pdf).register(router);
         new RunApi(s.javaRuns, s.sqlRuns, s.sandbox).register(router);
         new ProblemsApi(s.problems).register(router);
-        router.post("/api/legacy/import", s.legacyImport::run);
     }
 }

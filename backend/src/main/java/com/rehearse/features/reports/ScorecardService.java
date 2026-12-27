@@ -128,7 +128,7 @@ public final class ScorecardService {
             }
             // 2. The Progress entry.
             if (!scorecards.hasProgress(id)) {
-                scorecards.putProgress(id, progressEntry(scorecards.scorecard(id), topics.get(), false));
+                scorecards.putProgress(id, progressEntry(scorecards.scorecard(id), topics.get()));
             }
             // 3. Coverage and possible mistakes in the notes.
             addCoverage(id, at, n.coverage());

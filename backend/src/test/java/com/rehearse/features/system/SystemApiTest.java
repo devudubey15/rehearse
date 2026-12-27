@@ -14,14 +14,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class SystemApiTest extends ApiTestBase {
 
     @Test
-    void statusShowsTheDataFolderAndTheOldStore() throws Exception {
+    void statusShowsTheDataFolder() throws Exception {
         JsonNode s = get("/api/status").json();
         assertEquals(app.dirs.data().toString(), s.path("dataDir").asText());
         assertEquals(2, s.path("dataVersion").asInt());
         assertEquals("none", s.path("migration").path("state").asText());
-        assertFalse(s.path("legacyStore").asBoolean());
-        put("/api/store/notes/n1", "{\"name\":\"x\"}");
-        assertTrue(get("/api/status").json().path("legacyStore").asBoolean());
+        assertFalse(s.has("legacyStore"), "the old store is gone");
     }
 
     @Test

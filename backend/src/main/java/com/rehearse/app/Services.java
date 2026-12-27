@@ -14,7 +14,6 @@ import com.rehearse.features.mic.MicService;
 import com.rehearse.features.mic.MicSettings;
 import com.rehearse.features.mic.provider.DeepgramStt;
 import com.rehearse.features.interview.InterviewRepository;
-import com.rehearse.features.legacy.LegacyImport;
 import com.rehearse.features.interview.InterviewService;
 import com.rehearse.features.notes.NoteRepository;
 import com.rehearse.features.notes.NoteService;
@@ -97,7 +96,6 @@ public final class Services {
     public final ExplainService explain;
     public final SystemCheck systemCheck;
     public final SystemService system;
-    public final LegacyImport legacyImport;
     public final VoiceService voices;
     public final MicService mic;
 
@@ -140,7 +138,6 @@ public final class Services {
         this.systemCheck = new SystemCheck(ai.env, aiSettings, ai.upstream, sandbox, app.dirs.tmp().resolve("check"));
         this.system = new SystemService(new SystemRepository(app.store, app.dirs, app.gate, app::migration),
                 AppContext.VERSION, ai.env, notes);
-        this.legacyImport = new LegacyImport(app.store, app.time, app.dirs, notes);
     }
 
     /**

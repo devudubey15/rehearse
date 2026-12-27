@@ -13,7 +13,7 @@ Requirements: `APP-02`, `APP-03`, `APP-10`, `APP-12`, `APP-14`, `REL-01`, `REL-0
 | `POST /api/data-folder/open` | Open the data folder, or another of the app's folders, in the file manager | `APP-12` |
 | `POST /api/undo/{undoId}` | Undo a delete | `REL-06` |
 
-The old generic store (`/api/store/…`) and its one-time import are in [14-migration.md](14-migration.md).
+The old generic store (`/api/store/…`) and its one-time import were removed on 2026-12-27; their history is in [14-migration.md](14-migration.md).
 
 ## `GET /api/ping`
 
@@ -28,15 +28,13 @@ Reply 200 `{"ok": true, "writer": true}`. The page calls it every minute while t
   "dataVersion": 1,
   "dataDir": "/home/user/.local/share/rehearse/data",
   "readOnly": false,
-  "migration": {"state": "none", "from": null, "to": 1, "backup": null, "message": null},
-  "legacyStore": false
+  "migration": {"state": "none", "from": null, "to": 1, "backup": null, "message": null}
 }
 ```
 
 - `dataDir` is shown in Settings with "Open folder" and the line "To back up, copy this folder." (`APP-12`).
 - `migration.state`: `none`, `done` (with `backup`: the folder the copy went to) or `failed` (with a `message` to show; the old data was left untouched, `REL-07`).
 - `readOnly`: true when the data was written by a newer Rehearse (`data_too_new`), or when a migration failed. Every write then gets 409 `data_too_new` with a clear message.
-- `legacyStore`: true while data from the old `/api/store` is still waiting to be imported ([14-migration.md](14-migration.md)).
 
 ## One writing window (`REL-08`)
 
@@ -49,7 +47,7 @@ Only one window writes data, so two windows never overwrite each other.
 3. The second window shows that message and writes nothing. "Use this window" calls `POST /api/window` with `{"takeOver": true}`, which always succeeds.
 4. From then on, every write from the old window gets 409 `not_writer`, so it shows the same message and stops writing.
 
-The writer is kept in the server's memory; after a restart the first window to claim it gets it. Requests without `X-MI-Window` can only read (today's `/api/store` is the one exception, for today's page, [14-migration.md](14-migration.md)).
+The writer is kept in the server's memory; after a restart the first window to claim it gets it. Requests without `X-MI-Window` can only read.
 
 The launcher also tries to bring the old window to the front when the app is opened again ([../product/09-quality.md](../product/09-quality.md#reliability), and the launcher notes in [../database/README.md](../database/README.md#outside-the-data-folder)).
 
