@@ -2,6 +2,7 @@ package com.rehearse.storage;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.rehearse.common.io.SafeFiles;
 import com.rehearse.common.json.Json;
 import com.rehearse.common.log.Log;
 
@@ -24,7 +25,7 @@ import java.util.stream.Stream;
  * The steps: back up the whole data folder, convert a copy, and only when every file converted, put
  * the copy in place of the old folder. If anything fails, the old data stays exactly as it was and the
  * server starts read-only. Release 1 first wrote version 1; version 2 (2026-12-23, the English
- * patterns) is the first real change, with its converter and folder step in com.rehearse.features.english.EnglishV2.
+ * patterns) is the first real change, with its converter and folder step in com.rehearse.repository.EnglishV2.
  */
 public final class Migration {
 

@@ -4,10 +4,9 @@ import com.rehearse.common.env.Env;
 import com.rehearse.common.http.Request;
 import com.rehearse.common.http.Response;
 import com.rehearse.common.http.Router;
-import com.rehearse.features.ai.Ai;
-import com.rehearse.features.ai.AiSettings;
-import com.rehearse.features.pdf.PdfJobService;
-import com.rehearse.features.run.JavaRunService;
+import com.rehearse.service.AiSettings;
+import com.rehearse.service.JavaRunService;
+import com.rehearse.service.PdfJobService;
 
 import java.io.IOException;
 import java.nio.file.Path;

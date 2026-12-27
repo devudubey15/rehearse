@@ -28,7 +28,7 @@ import javax.tools.ToolProvider;
 /**
  * The Java side of tools/bank-check/bank-check.mjs: it checks the problem bank without the bwrap sandbox, so it
  * runs only the bank's own reference code, never a user's code. It copies what the sandbox harness
- * does (backend/src/main/java/com/rehearse/features/run/harness/Harness.java and SqlHarness.java): each run in a
+ * does (backend/src/main/java/com/rehearse/sandbox/Harness.java and SqlHarness.java): each run in a
  * fresh class loader, in a thread with a 64 MB stack, with a time limit; for sizes, the fastest of
  * several runs. One JSON line per result goes to standard output, starting with MARK.
  *

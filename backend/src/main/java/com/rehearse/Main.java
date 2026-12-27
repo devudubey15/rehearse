@@ -1,15 +1,15 @@
 package com.rehearse;
 
+import com.rehearse.app.Ai;
+import com.rehearse.app.Api;
+import com.rehearse.app.AppContext;
 import com.rehearse.app.AppServer;
 import com.rehearse.app.Launcher;
 import com.rehearse.common.env.Env;
 import com.rehearse.common.log.Log;
-import com.rehearse.features.ai.Ai;
-import com.rehearse.app.Api;
-import com.rehearse.app.AppContext;
-import com.rehearse.features.english.EnglishV2;
-import com.rehearse.features.pdf.PdfJobService;
-import com.rehearse.features.run.JavaRunService;
+import com.rehearse.repository.EnglishV2;
+import com.rehearse.service.JavaRunService;
+import com.rehearse.service.PdfJobService;
 import com.rehearse.storage.DataDir;
 import com.rehearse.storage.Migration;
 import com.rehearse.storage.ServerLock;

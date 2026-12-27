@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.rehearse.app.AppServer;
 import com.rehearse.common.json.Json;
 import com.rehearse.storage.DataDir;
 import com.rehearse.storage.Store;

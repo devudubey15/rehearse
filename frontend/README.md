@@ -878,7 +878,7 @@ Core `features/handson/handson.logic.js` (tests `tests/handson.test.mjs`, 11): `
 
 ### The voice service (F24)
 
-Backend: `features/voice/` (`VoiceService` with the order, fallback and limits; `VoiceSettings` for `"tts"` in `config.json`; one `TtsProvider` class per service in `provider/` for its voice list, audio and free amount; `TtsApi`, 4 routes, no writer role needed).
+Backend: `service/VoiceService` (the order, fallback and limits), `service/VoiceSettings` (`"tts"` in `config.json`), one `TtsProvider` class per service in `provider/voice/` (its voice list, audio and free amount), and `controller/VoiceController` (4 routes, no writer role needed).
 
 - Services: `google`, `azure`, `sarvam`.
 - Tests send requests to a fake service: set `REHEARSE_TTS_BASE_{ID}` (such as `REHEARSE_TTS_BASE_SARVAM`) to its address (only used by tests; the real addresses are fixed).
@@ -895,7 +895,7 @@ Page: `Voice` (features/voice/voice.js) has `loadService()` (called at start and
 
 ### The mic's speech service: Deepgram (VOICE-12, 2026-12-26)
 
-Backend: `features/mic/` (`MicService` with `provider/DeepgramStt`: settings under `"stt"` in `config.json`, the key check and the credit left, one live WebSocket to Deepgram per answer, KeepAlive every 4 s, a stream with no audio for 30 s ends), `SttApi` (8 routes under `/api/stt`; no writer role needed, so `core/api.js` `NO_STORE` lists them). Tests point it at a fake with `REHEARSE_STT_BASE_DEEPGRAM`.
+Backend: `service/MicService` with `provider/mic/DeepgramStt` ( settings under `"stt"` in `config.json`, the key check and the credit left, one live WebSocket to Deepgram per answer, KeepAlive every 4 s, a stream with no audio for 30 s ends), `controller/MicController` (8 routes under `/api/stt`; no writer role needed, so `core/api.js` `NO_STORE` lists them). Tests point it at a fake with `REHEARSE_STT_BASE_DEEPGRAM`.
 
 Page: `Voice.mic` (features/voice/voice.js) keeps its shape: `start(h, {onDevice, keyterms, lang})`, `stop()`, plus `service` ('deepgram' or 'chrome') and `loadService()` (called with `Voice.loadService()` and at each interview start, which also gives Deepgram its two tries again).
 

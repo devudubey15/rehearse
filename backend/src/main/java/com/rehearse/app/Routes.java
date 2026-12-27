@@ -1,25 +1,25 @@
 package com.rehearse.app;
 
 import com.rehearse.common.http.Router;
-import com.rehearse.features.ai.AiApi;
-import com.rehearse.features.ai.ChatApi;
-import com.rehearse.features.daily.CalendarApi;
-import com.rehearse.features.daily.MyAnswersApi;
-import com.rehearse.features.daily.RevisionApi;
-import com.rehearse.features.english.EnglishApi;
-import com.rehearse.features.english.ExplainApi;
-import com.rehearse.features.interview.InterviewApi;
-import com.rehearse.features.mic.SttApi;
-import com.rehearse.features.notes.NotesApi;
-import com.rehearse.features.notes.ResumeApi;
-import com.rehearse.features.pdf.PdfApi;
-import com.rehearse.features.progress.ProgressApi;
-import com.rehearse.features.reports.ScorecardsApi;
-import com.rehearse.features.run.ProblemsApi;
-import com.rehearse.features.run.RunApi;
-import com.rehearse.features.study.StudyApi;
-import com.rehearse.features.system.SystemApi;
-import com.rehearse.features.voice.TtsApi;
+import com.rehearse.controller.AiController;
+import com.rehearse.controller.CalendarController;
+import com.rehearse.controller.ChatController;
+import com.rehearse.controller.EnglishController;
+import com.rehearse.controller.ExplainController;
+import com.rehearse.controller.InterviewController;
+import com.rehearse.controller.MicController;
+import com.rehearse.controller.MyAnswersController;
+import com.rehearse.controller.NotesController;
+import com.rehearse.controller.PdfController;
+import com.rehearse.controller.ProblemsController;
+import com.rehearse.controller.ProgressController;
+import com.rehearse.controller.ResumeController;
+import com.rehearse.controller.RevisionController;
+import com.rehearse.controller.RunController;
+import com.rehearse.controller.ScorecardController;
+import com.rehearse.controller.StudyController;
+import com.rehearse.controller.SystemController;
+import com.rehearse.controller.VoiceController;
 
 /**
  * Every feature's endpoints, in one list. Each feature's *Api class is its controller: it adds its own
@@ -32,24 +32,24 @@ final class Routes {
 
     static void register(Router router, Services s) {
         AppContext app = s.app;
-        new SystemApi(s.system, s.systemCheck).register(router);
-        new NotesApi(s.noteService).register(router);
-        new ResumeApi(s.noteService).register(router);
-        new InterviewApi(s.interviewService).register(router);
-        new ScorecardsApi(s.scorecards).register(router);
-        new RevisionApi(s.revision).register(router);
-        new MyAnswersApi(s.myAnswers).register(router);
-        new CalendarApi(s.calendar).register(router);
-        new EnglishApi(s.english).register(router);
-        new ExplainApi(s.explain).register(router);
-        new ProgressApi(s.progress).register(router);
-        new StudyApi(s.study).register(router);
-        new AiApi(s.aiSettings, s.chatProviders, s.models, s.usage, s.chat).register(router);
-        new TtsApi(s.voices).register(router);
-        new SttApi(s.mic).register(router);
-        new ChatApi(s.chat).register(router);
-        new PdfApi(s.pdf).register(router);
-        new RunApi(s.javaRuns, s.sqlRuns, s.sandbox).register(router);
-        new ProblemsApi(s.problems).register(router);
+        new SystemController(s.system, s.systemCheck).register(router);
+        new NotesController(s.noteService).register(router);
+        new ResumeController(s.noteService).register(router);
+        new InterviewController(s.interviewService).register(router);
+        new ScorecardController(s.scorecards).register(router);
+        new RevisionController(s.revision).register(router);
+        new MyAnswersController(s.myAnswers).register(router);
+        new CalendarController(s.calendar).register(router);
+        new EnglishController(s.english).register(router);
+        new ExplainController(s.explain).register(router);
+        new ProgressController(s.progress).register(router);
+        new StudyController(s.study).register(router);
+        new AiController(s.aiSettings, s.chatProviders, s.models, s.usage, s.chat).register(router);
+        new VoiceController(s.voices).register(router);
+        new MicController(s.mic).register(router);
+        new ChatController(s.chat).register(router);
+        new PdfController(s.pdf).register(router);
+        new RunController(s.javaRuns, s.sqlRuns).register(router);
+        new ProblemsController(s.problems).register(router);
     }
 }

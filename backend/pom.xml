@@ -24,7 +24,7 @@
     </dependency>
 
     <!-- Reads PDFs (Apache License 2.0). It runs only in a separate worker process, so a broken PDF
-         can never hang the server (docs/api/09-pdf.md, com.rehearse.features.pdf.worker.PdfWorker). -->
+         can never hang the server (docs/api/09-pdf.md, com.rehearse.worker.PdfWorker). -->
     <dependency>
       <groupId>org.apache.pdfbox</groupId>
       <artifactId>pdfbox</artifactId>
@@ -33,7 +33,7 @@
 
     <!-- The H2 database (MPL 2.0 or EPL 1.0), only for the SQL round's practice queries. The server never
          opens it: it runs only inside the sandbox, one in-memory database per data set
-         (docs/api/11-sql.md, com.rehearse.features.run.harness.SqlHarness). The app's own data never lives in it. -->
+         (docs/api/11-sql.md, com.rehearse.sandbox.SqlHarness). The app's own data never lives in it. -->
     <dependency>
       <groupId>com.h2database</groupId>
       <artifactId>h2</artifactId>

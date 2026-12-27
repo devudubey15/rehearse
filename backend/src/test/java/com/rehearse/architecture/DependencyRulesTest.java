@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -18,109 +17,116 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Keeps the backend loosely coupled by reading the imports of every main source file (no library
- * needed). The layers, from the bottom:
+ * Keeps the backend in its layers by reading the imports of every main source file (no library needed).
+ * Each layer is one package, and each may use only the layers below it:
  *
  * <pre>
- *   common     http, error, json, log, env, validation: uses nothing else of ours
- *   storage    the data folder: uses only common
- *   features   one package each: use common, storage and other features' non-controller classes
- *   app        wires everything together: may use anything
- *   Main       starts the app
+ *   controller   reads the request, calls a service, writes the reply      uses service, model, common
+ *   provider     one class per outside service (an AI, a voice, the mic)   uses service, model, common
+ *   service      the rules (business logic)                                uses repository, model, sandbox, worker, common
+ *   repository   reads and writes the data folder and config.json          uses storage, model, common
+ *   model        the shapes and rules of the data (records, forms)         uses common
+ *   storage      safe writes, the data folder's lock and migration         uses common
+ *   common       http, error, json, log, env, time, validation, io         uses nothing else of ours
+ *   sandbox      runs code inside bwrap                                    uses common
+ *   worker       reads a PDF in a process of its own                       uses common
+ *   app, Main    wire everything together and start it                     may use anything
  * </pre>
  *
- * A feature never imports app (the wiring knows the features, not the other way round), never another
- * feature's controller (a class ending in "Api"), and feature packages never depend on each other in a
- * circle.
+ * A service knows an outside service only through its interface (ChatProvider, TtsProvider, SttProvider), which
+ * lives in service; the classes in provider implement them, and app puts them together. Nothing but app and Main
+ * uses app, so the whole Ai object (app.Ai) never reaches a service or a controller.
  */
 class DependencyRulesTest {
 
     private static final Path MAIN = Path.of("src/main/java/com/rehearse");
     private static final Pattern REF = Pattern.compile("\\bcom\\.rehearse\\.((?:[a-z]+\\.)*)([A-Z]\\w*)");
 
+    /** What each layer may use, besides itself. */
+    private static final Map<String, Set<String>> ALLOWED = Map.of(
+            "controller", Set.of("service", "model", "common"),
+            "provider", Set.of("service", "model", "common"),
+            "service", Set.of("repository", "model", "sandbox", "worker", "common"),
+            "repository", Set.of("storage", "model", "common"),
+            "model", Set.of("common"),
+            "storage", Set.of("common"),
+            "common", Set.of(),
+            "sandbox", Set.of("common"),
+            "worker", Set.of("common"));
+
     /** A use of one of our classes: where it is used, and the package and class used. */
     record Use(String fromFile, String fromPackage, String toPackage, String toClass) {
     }
 
-    /** The features already split into layers (docs/build-plan.md, "Backend layers and patterns"; one more after each). */
-    private static final Set<String> LAYERED = Set.of("notes", "interview", "reports", "daily", "english", "progress", "study", "system");
-
-    /** In a layered feature the controller reads the request and calls the service; only the repository touches files. */
     @Test
-    void controllersLeaveTheFilesToTheRepository() throws IOException {
-        check(u -> u.fromPackage.startsWith("features") && LAYERED.contains(feature(u.fromPackage))
-                        && u.fromFile.endsWith("Api.java") && u.toPackage.startsWith("storage"),
-                "a controller (*Api) of a layered feature does not use storage; its repository does");
-        check(u -> u.fromPackage.startsWith("features") && LAYERED.contains(feature(u.fromPackage))
-                        && u.fromFile.endsWith("Service.java") && u.toPackage.startsWith("storage"),
-                "a service of a layered feature does not use storage; its repository does");
+    void everyLayerUsesOnlyTheLayersBelowIt() throws IOException {
+        Set<String> broken = new TreeSet<>();
+        for (Use u : uses()) {
+            String from = layer(u.fromPackage);
+            String to = layer(u.toPackage);
+            Set<String> allowed = ALLOWED.get(from);
+            if (allowed != null && !from.equals(to) && !allowed.contains(to)) {
+                broken.add(u.fromFile + " (" + from + ") uses " + (to.isEmpty() ? "Main" : to + "." + u.toClass));
+            }
+        }
+        assertTrue(broken.isEmpty(), "A layer uses a layer it may not (see the table in DependencyRulesTest):\n"
+                + String.join("\n", broken));
+    }
+
+    @Test
+    void everyPackageIsALayer() throws IOException {
+        Set<String> unknown = new TreeSet<>();
+        try (Stream<Path> dirs = Files.list(MAIN)) {
+            for (Path d : (Iterable<Path>) dirs.filter(Files::isDirectory)::iterator) {
+                String name = d.getFileName().toString();
+                if (!ALLOWED.containsKey(name) && !name.equals("app")) {
+                    unknown.add(name);
+                }
+            }
+        }
+        assertTrue(unknown.isEmpty(), "Put these in a layer, or add the layer to ALLOWED: " + unknown);
+    }
+
+    /** A controller hands the work to a service; it never calls another controller. */
+    @Test
+    void controllersDoNotUseEachOther() throws IOException {
+        List<String> found = new ArrayList<>();
+        List<Path> files = javaFiles(MAIN.resolve("controller"));
+        for (Path f : files) {
+            String self = f.getFileName().toString().replace(".java", "");
+            String code = withoutComments(Files.readString(f));
+            for (Path other : files) {
+                String name = other.getFileName().toString().replace(".java", "");
+                if (!name.equals(self) && Pattern.compile("\\b" + name + "\\b").matcher(code).find()) {
+                    found.add(self + " uses " + name);
+                }
+            }
+        }
+        assertTrue(found.isEmpty(), "Controllers use each other:\n" + String.join("\n", found));
     }
 
     /** The harness is copied alone into the sandbox (Sandbox.prepareHarness): any other class of ours would be missing there. */
     @Test
     void theHarnessUsesNothingElseOfOurs() throws IOException {
-        check(u -> u.fromPackage.equals("features.run.harness") && !u.toPackage.equals("features.run.harness"),
-                "the code-run harness may use only the JDK, H2 and itself");
-    }
-
-    /** The PDF worker is a program of its own (one process per part): it needs only common. */
-    @Test
-    void thePdfWorkerUsesOnlyCommon() throws IOException {
-        check(u -> u.fromPackage.equals("features.pdf.worker") && !u.toPackage.startsWith("common"),
-                "the PDF worker may use only common");
-    }
-
-    @Test
-    void commonUsesNothingElseOfOurs() throws IOException {
-        check(u -> u.fromPackage.startsWith("common") && !u.toPackage.startsWith("common"),
-                "common may use only common");
-    }
-
-    @Test
-    void storageUsesOnlyCommon() throws IOException {
-        check(u -> u.fromPackage.startsWith("storage")
-                        && !u.toPackage.startsWith("common") && !u.toPackage.startsWith("storage"),
-                "storage may use only common and storage");
-    }
-
-    @Test
-    void featuresDoNotUseTheWiring() throws IOException {
-        check(u -> u.fromPackage.startsWith("features") && (u.toPackage.startsWith("app") || u.toPackage.isEmpty()),
-                "a feature may not use app or Main");
-    }
-
-    @Test
-    void featuresDoNotUseAnotherFeaturesController() throws IOException {
-        check(u -> u.fromPackage.startsWith("features") && u.toPackage.startsWith("features")
-                        && !feature(u.fromPackage).equals(feature(u.toPackage)) && u.toClass.endsWith("Api"),
-                "a feature may not use another feature's controller");
-    }
-
-    @Test
-    void onlyTheWiringUsesTheWholeAiObject() throws IOException {
-        check(u -> u.fromPackage.startsWith("features") && u.toPackage.equals("features.ai") && u.toClass.equals("Ai"),
-                "a feature gets the AI parts it uses (Config, Upstream...), never the whole Ai object");
-        List<String> inside = new ArrayList<>();
-        try (Stream<Path> files = Files.walk(MAIN.resolve("features/ai"))) {
-            for (Path f : (Iterable<Path>) files.filter(Files::isRegularFile)::iterator) {
-                if (!f.getFileName().toString().equals("Ai.java")
-                        && Pattern.compile("\\bAi\\b").matcher(withoutComments(Files.readString(f))).find()) {
-                    inside.add(f.getFileName().toString());
-                }
+        List<String> found = new ArrayList<>();
+        for (String file : List.of("Harness.java", "SqlHarness.java")) {
+            String code = withoutComments(Files.readString(MAIN.resolve("sandbox").resolve(file)));
+            if (REF.matcher(code).find() || Pattern.compile("\\bSandbox\\b").matcher(code).find()) {
+                found.add(file);
             }
         }
-        assertTrue(inside.isEmpty(), "These AI classes take the whole Ai object: " + inside);
+        assertTrue(found.isEmpty(), "The code-run harness may use only the JDK, H2 and itself: " + found);
     }
 
-    /** The voice rules never ask which service they talk to: each service's own ways live in its TtsProvider class. */
+    /** The voice rules never ask which service they talk to: each service's own ways live in its class in provider/voice. */
     @Test
     void theVoiceRulesNameNoService() throws IOException {
         List<String> ids = List.of("google", "azure", "sarvam", "deepgram", "cartesia", "elevenlabs", "smallest", "speechmatics",
                 "gemini", "gnani", "vartaloop");
         List<String> found = new ArrayList<>();
-        for (String file : List.of("VoiceService.java", "TtsProvider.java", "UsagePolicy.java", "VoiceSettings.java", "TtsProviderRegistry.java")) {
-            String code = Files.readString(MAIN.resolve("features/voice").resolve(file));
-            code = code.replaceAll("(?s)/\\*.*?\\*/", " ").replaceAll("//[^\\n]*", " ");
+        for (String file : List.of("service/VoiceService.java", "service/TtsProvider.java", "service/UsagePolicy.java",
+                "service/VoiceSettings.java", "service/TtsProviderRegistry.java", "controller/VoiceController.java")) {
+            String code = withoutCommentsKeepStrings(Files.readString(MAIN.resolve(file)));
             for (String id : ids) {
                 if (code.contains("\"" + id + "\"")) {
                     found.add(file + ": \"" + id + "\"");
@@ -134,111 +140,62 @@ class DependencyRulesTest {
     @Test
     void theChatRulesNameNoAi() throws IOException {
         Set<String> names = new TreeSet<>();
-        for (com.rehearse.features.ai.Provider p : com.rehearse.features.ai.Providers.ALL) {
+        for (com.rehearse.model.Provider p : com.rehearse.model.Providers.ALL) {
             names.add(p.id());
             names.add(p.kind());
         }
         List<String> found = new ArrayList<>();
-        for (String file : List.of("ChatService.java", "ChatProvider.java", "ChatProviderRegistry.java", "Models.java", "AiSettings.java",
-                "AiApi.java", "KeyTest.java", "Usage.java")) {
-            String code = Files.readString(MAIN.resolve("features/ai").resolve(file));
-            code = code.replaceAll("(?s)/\\*.*?\\*/", " ").replaceAll("//[^\\n]*", " ");
+        for (String file : List.of("service/ChatService.java", "service/ChatProvider.java", "service/ChatProviderRegistry.java",
+                "service/Models.java", "service/AiSettings.java", "service/KeyTest.java", "service/Usage.java",
+                "controller/AiController.java", "controller/ChatController.java")) {
+            String code = withoutCommentsKeepStrings(Files.readString(MAIN.resolve(file)));
             for (String id : names) {
                 if (code.contains("\"" + id + "\"")) {
                     found.add(file + ": \"" + id + "\"");
                 }
             }
         }
-        assertTrue(found.isEmpty(), "Put an AI's own rule in features/ai/provider, not here:\n" + String.join("\n", found));
+        assertTrue(found.isEmpty(), "Put an AI's own rule in provider/ai, not here:\n" + String.join("\n", found));
     }
 
     /** The mic's rules know the service only through SttProvider: a new mic service is one new provider class. */
     @Test
     void theMicRulesNameNoService() throws IOException {
         List<String> found = new ArrayList<>();
-        for (String file : List.of("MicService.java", "LiveStream.java", "MicSettings.java", "SttProvider.java", "Lines.java", "SttApi.java")) {
-            String code = Files.readString(MAIN.resolve("features/mic").resolve(file));
-            code = code.replaceAll("(?s)/\\*.*?\\*/", " ").replaceAll("//[^\\n]*", " ");
+        for (String file : List.of("service/MicService.java", "service/LiveStream.java", "service/MicSettings.java",
+                "service/SttProvider.java", "service/Lines.java", "controller/MicController.java")) {
+            String code = withoutCommentsKeepStrings(Files.readString(MAIN.resolve(file)));
             if (code.toLowerCase(java.util.Locale.ROOT).contains("deepgram")) {
                 found.add(file);
             }
         }
-        assertTrue(found.isEmpty(), "Put the service's own rule in features/mic/provider, not here:\n" + String.join("\n", found));
+        assertTrue(found.isEmpty(), "Put the service's own rule in provider/mic, not here:\n" + String.join("\n", found));
     }
 
-    @Test
-    void featuresHaveNoCycles() throws IOException {
-        Map<String, Set<String>> graph = new TreeMap<>();
-        for (Use u : uses()) {
-            if (u.fromPackage.startsWith("features") && u.toPackage.startsWith("features")) {
-                String from = feature(u.fromPackage);
-                String to = feature(u.toPackage);
-                if (!from.equals(to)) {
-                    graph.computeIfAbsent(from, k -> new TreeSet<>()).add(to);
-                }
-            }
-        }
-        List<String> cycles = new ArrayList<>();
-        for (String start : graph.keySet()) {
-            for (String next : graph.get(start)) {
-                if (reaches(graph, next, start, new TreeSet<>())) {
-                    cycles.add(start + " -> " + next + " -> ... -> " + start);
-                }
-            }
-        }
-        assertTrue(cycles.isEmpty(), "Feature packages depend on each other in a circle:\n" + String.join("\n", cycles));
+    /** "service" for "service", "provider" for "provider.ai", "" for Main's own package. */
+    private static String layer(String pkg) {
+        return pkg.isEmpty() ? "" : pkg.split("\\.")[0];
     }
 
-    private static boolean reaches(Map<String, Set<String>> graph, String from, String target, Set<String> seen) {
-        if (from.equals(target)) {
-            return true;
+    private static List<Path> javaFiles(Path dir) throws IOException {
+        try (Stream<Path> files = Files.walk(dir)) {
+            return files.filter(p -> p.toString().endsWith(".java")).sorted().toList();
         }
-        if (!seen.add(from)) {
-            return false;
-        }
-        for (String next : graph.getOrDefault(from, Set.of())) {
-            if (reaches(graph, next, target, seen)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** "features.ai.tts" gives "ai". */
-    private static String feature(String pkg) {
-        String[] parts = pkg.split("\\.");
-        return parts.length > 1 ? parts[1] : "";
-    }
-
-    private interface Rule {
-        boolean broken(Use u);
-    }
-
-    private static void check(Rule rule, String what) throws IOException {
-        Set<String> broken = new TreeSet<>();
-        for (Use u : uses()) {
-            if (rule.broken(u)) {
-                broken.add(u.fromFile + " uses " + (u.toPackage.isEmpty() ? "" : u.toPackage + ".") + u.toClass);
-            }
-        }
-        assertTrue(broken.isEmpty(), what + ":\n" + String.join("\n", broken));
     }
 
     /** Every use of one of our classes in an import or in code, comments left out. */
     static List<Use> uses() throws IOException {
         List<Use> uses = new ArrayList<>();
-        try (Stream<Path> files = Files.walk(MAIN)) {
-            for (Path f : (Iterable<Path>) files.filter(p -> p.toString().endsWith(".java"))::iterator) {
-                String rel = MAIN.relativize(f).toString();
-                String dir = MAIN.relativize(f.getParent() == null ? MAIN : f.getParent()).toString();
-                String fromPackage = dir.replace('/', '.');
-                String code = withoutComments(Files.readString(f));
-                Matcher m = REF.matcher(code);
-                while (m.find()) {
-                    String pkg = m.group(1).isEmpty() ? "" : m.group(1).substring(0, m.group(1).length() - 1);
-                    if (!pkg.equals(fromPackage)) {
-                        uses.add(new Use(rel, fromPackage, pkg, m.group(2)));
-                    }
+        for (Path f : javaFiles(MAIN)) {
+            String rel = MAIN.relativize(f).toString();
+            String dir = MAIN.relativize(f.getParent() == null ? MAIN : f.getParent()).toString();
+            String fromPackage = dir.replace('/', '.');
+            String code = withoutComments(Files.readString(f));
+            Matcher m = REF.matcher(code);
+            while (m.find()) {
+                String pkg = m.group(1).isEmpty() ? "" : m.group(1).substring(0, m.group(1).length() - 1);
+                if (!pkg.equals(fromPackage)) {
+                    uses.add(new Use(rel, fromPackage, pkg, m.group(2)));
                 }
             }
         }
@@ -247,8 +204,10 @@ class DependencyRulesTest {
 
     /** Drops block comments, line comments and string literals, so only code is read. */
     private static String withoutComments(String src) {
-        return src.replaceAll("(?s)/\\*.*?\\*/", " ")
-                .replaceAll("\"(?:\\\\.|[^\"\\\\])*\"", "\"\"")
-                .replaceAll("//[^\\n]*", " ");
+        return withoutCommentsKeepStrings(src).replaceAll("\"(?:\\\\.|[^\"\\\\])*\"", "\"\"");
+    }
+
+    private static String withoutCommentsKeepStrings(String src) {
+        return src.replaceAll("(?s)/\\*.*?\\*/", " ").replaceAll("//[^\\n]*", " ");
     }
 }

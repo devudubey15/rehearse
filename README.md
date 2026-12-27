@@ -72,6 +72,7 @@ docs/       product, API and data design
 ## Project documentation
 
 - [`docs/product/`](docs/product/): product requirements and decisions
+- [`docs/features.md`](docs/features.md): how far each feature is, and what is left
 - [`docs/api/`](docs/api/): design for communication between the page and backend
 - [`docs/database/`](docs/database/): file-based data layout and write rules
 

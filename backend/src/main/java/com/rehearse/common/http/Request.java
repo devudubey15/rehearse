@@ -93,6 +93,12 @@ public final class Request {
         return v == null || v.isEmpty() ? null : v.get(0);
     }
 
+    /** True when the query parameter is "1" or "true", such as ?text=1. */
+    public boolean flag(String name) {
+        String v = query(name);
+        return "1".equals(v) || "true".equals(v);
+    }
+
     public String header(String name) {
         return ex.getRequestHeaders().getFirst(name);
     }
