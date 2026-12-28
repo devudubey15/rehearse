@@ -8,6 +8,7 @@ import {toast, confirmWindow, longDate} from '../../shared/ui.js';
 import {screen, navigate, refreshRoute} from '../../shared/router.js';
 import {Live} from './live.js';
 import {Voice} from '../voice/voice.js';
+import {AnswerRecorder} from '../voice/answer-recorder.js';
 import {mountCodingPane} from '../coding/coding.js';
 import {ivName, ivStageHtml, ivQuestionHtml, ivActsHtml, ivLinesHtml, ivBuildHtml, ivVoiceHtml, ivOverlayHtml, ivReportHtml, ivLayoutHtml} from './interview.view.js';
 const ivFirst = L => ivName(L).split(' ')[0];
@@ -126,9 +127,15 @@ screen({
     }
     syncPane();
     offs.push(Live.subscribe(what => { if (what === 'sql' || what === 'code' || what === 'design' || what === 'plan' || what === 'start' || what === 'phase') syncPane(); }));
+    // a skipped or unsent answer keeps no recording, so the next answer starts its own
+    offs.push(Live.subscribe(what => { if (what === 'phase' && Live.L && Live.L.phase !== 'answer') AnswerRecorder.drop(); }));
     offs.push(() => { if (pane) { pane.destroy(); pane = null; } });
-    let lastLines = -1, lastPhase = '', rateOpen = false, baseText = '', heardFinal = '', usedVoice = false, micWas = false, silentBase = 0, signsKey = null, unsure = [];
+    let lastLines = -1, lastPhase = '', rateOpen = false, baseText = '', heardFinal = '', micAll = '', usedVoice = false, micWas = false, silentBase = 0, signsKey = null, unsure = [];
     const meter = C.pauseMeter();   // SCORE-05: the pauses of this spoken answer
+    // SCORE-29: the recorder follows the mic during an answer, unless Settings › Voice turned it off
+    let saveRec = true;
+    api.find('/api/settings').then(g => { saveRec = C.normalizeSettings(g).saveRecordings; }).catch(() => {});
+    offs.push(() => AnswerRecorder.drop());
     const micBtn = $('[data-act="mic"]', el);
     // Today's focus, small in a corner (DAILY-03, no AI): the habit and the 2 English patterns
     Promise.all([api.get('/api/progress').catch(() => null), api.get('/api/english/patterns', {query: {status: 'all'}}).catch(() => null)]).then(([pr, pt]) => {
@@ -167,6 +174,7 @@ screen({
       micBtn.setAttribute('aria-label', on ? 'Stop the mic' : 'Answer with the mic');
       micBtn.disabled = !L || L.phase !== 'answer';
       if (L && L.phase !== 'answer' && on) Voice.mic.stop();
+      if (on && saveRec && L && L.phase === 'answer') AnswerRecorder.on(); else AnswerRecorder.off();
     }
     /** VOICE-06: the layer behind the box that underlines the pieces Chrome was unsure of. */
     function paintMirror() {
@@ -239,7 +247,8 @@ screen({
     const keepDraft = () => { try { if (ans.value) sessionStorage.setItem(draftKey, ans.value); else sessionStorage.removeItem(draftKey); } catch (e) { /* storage off */ } };
     function send() {
       const pauses = usedVoice ? meter.result() : null;
-      if (Live.send(ans.value, {via: usedVoice ? 'voice' : 'typed', isCode: code.checked, pauses})) { Voice.mic.stop(); usedVoice = false; heardFinal = ''; ans.value = ''; unsure = []; meter.reset(); keepDraft(); paintMirror(); }
+      const recording = usedVoice && ans.value.trim() ? AnswerRecorder.take() : null;
+      if (Live.send(ans.value, {via: usedVoice ? 'voice' : 'typed', isCode: code.checked, pauses, recording, heard: usedVoice ? micAll : ''})) { Voice.mic.stop(); usedVoice = false; heardFinal = ''; micAll = ''; ans.value = ''; unsure = []; meter.reset(); keepDraft(); paintMirror(); }
     }
     act('send', send);
     act('skip', () => Live.skip());
@@ -270,7 +279,7 @@ screen({
       if (!L || L.phase !== 'answer') return;
       if (Voice.mic.on) { Voice.mic.stop(); return; }
       if (!Voice.mic.supported) { toast('Voice answers need Google Chrome. Type your answer instead.'); return; }
-      if (Voice.mic.service !== 'deepgram' && !await micNotice()) return;   // Deepgram's notice was shown when it was chosen
+      if (Voice.mic.service === 'chrome' && !await micNotice()) return;   // Deepgram's notice was shown when it was chosen; the mic on this laptop sends nothing
       Voice.cancel();
       baseText = ans.value; heardFinal = '';
       let onDevice = false;
@@ -278,7 +287,7 @@ screen({
       Voice.mic.start({
         onHeard: (fin, interim, sure) => {
           meter.heard(Live.answerMs(), !usedVoice && !!ans.value.trim());   // text typed first: no pause before speaking
-          if (fin) heardFinal = C.micJoin(heardFinal, fin);
+          if (fin) { heardFinal = C.micJoin(heardFinal, fin); micAll = C.micJoin(micAll, fin); }   // micAll: what the mic wrote, for ENG-07
           if (sure && sure.length) unsure = unsure.concat(sure);
           ans.value = C.micJoin(baseText, C.micJoin(heardFinal, interim));
           ans.scrollTop = ans.scrollHeight;   // the newest words, and their underline, stay in view

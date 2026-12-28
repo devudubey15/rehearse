@@ -168,3 +168,29 @@ test('englishView: a scorecard saved before 2026-12-23 still reads (no questions
   assert.equal(C.samplesText(v.fresh[0]), '4 of 5 samples');
   assert.equal(C.explainGroups(old).length, 0);
 });
+
+test('SCORE-29: a spoken answer with a saved recording gets Play and its length; others get none', () => {
+  const sc = {turns: [
+    {who: 'ai', text: 'Tell me about HashMap.'},
+    {who: 'me', n: 1, text: 'A HashMap stores keys and values.', via: 'voice', recordedMs: 42400},
+    {who: 'ai', text: 'And a TreeMap?'},
+    {who: 'me', n: 3, text: 'It keeps the keys sorted.', via: 'typed'},
+    {who: 'me', n: 5, text: 'Spoken, but its file was not saved.', via: 'voice', recordedMs: 3000},
+    {who: 'me', text: 'An old scorecard: no turn number.', via: 'voice'},
+  ]};
+  const recs = new Set([1, 3, 9]);
+  assert.deepEqual(C.answerRecording(sc, {n: 0, said: 'stores keys'}, recs), {n: 1, len: '0:42'});
+  assert.equal(C.answerRecording(sc, {n: 1}, recs), null, 'typed');
+  assert.equal(C.answerRecording(sc, {n: 2}, recs), null, 'no file');
+  assert.equal(C.answerRecording(sc, {n: 3}, recs), null, 'no turn number');
+  assert.equal(C.answerRecording(sc, {n: 0}, null), null);
+  assert.deepEqual(C.answerRecording({turns: [{who: 'me', n: 0, via: 'voice', text: 'x'}]}, {n: 0}, new Set([0])), {n: 0, len: ''});
+  assert.equal(C.answerText(sc, {n: 0, said: 'stores keys'}), 'A HashMap stores keys and values.');
+  assert.equal(C.answerTurn(sc, {n: 9}), null);
+});
+
+test('SCORE-29: saving recordings is on by default and can be turned off', () => {
+  assert.equal(C.normalizeSettings({}).saveRecordings, true);
+  assert.equal(C.normalizeSettings({saveRecordings: false}).saveRecordings, false);
+  assert.equal(C.normalizeSettings({saveRecordings: 'no'}).saveRecordings, true);
+});

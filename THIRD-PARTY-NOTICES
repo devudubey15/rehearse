@@ -1,7 +1,8 @@
 Rehearse: third-party notices
 =============================
 
-Rehearse itself is under the MIT license (see LICENSE). The Java backend's
+Rehearse itself is under the MIT license (see LICENSE), except speech/, which
+is under the GPL-3.0-or-later (see speech/LICENSE). The Java backend's
 jar (backend/target/rehearse.jar) bundles the libraries listed below. The
 project does not copy their source code; Maven downloads them when the jar is
 built.
@@ -47,6 +48,49 @@ The full license is in fonts/OFL.txt next to the font files, and at
 https://openfontlicense.org. The font files are bundled unchanged (as built
 by the @fontsource-variable/hanken-grotesk package); the page may embed them
 as data: URLs. The font is not sold on its own.
+
+
+
+Rehearse voice and mic on this laptop (speech/, optional)
+--------------------------------------------------------
+
+Nothing below is in the repository or in the jar. speech/setup.sh downloads
+it, when the user agrees, into ~/.local/share/rehearse/speech/: the Python
+packages from PyPI at the versions in speech/requirements.txt, and the models
+from the addresses in speech/models.txt. speech/helper.py runs as its own
+program; the Java backend talks to it only through its standard input and
+output. Because it uses the GPL packages below, speech/ is under the
+GPL-3.0-or-later (speech/LICENSE); the rest of Rehearse stays MIT.
+
+Python packages (each keeps its own license files inside the environment):
+
+| Package                 | Version  | License                                  |
+|-------------------------|----------|------------------------------------------|
+| onnxruntime             | 1.32.0   | MIT                                      |
+| onnx-asr                | 0.13.0   | MIT                                      |
+| kokoro-onnx             | 0.7.0    | MIT                                      |
+| piper-tts               | 1.9.2    | GPL-3.0-or-later                         |
+| phonemizer              | 3.6.0    | GPL-3.0                                  |
+| espeakng-loader         | 0.2.4    | MIT; bundles espeak-ng (GPL-3.0)         |
+| av (PyAV)               | 19.1.0   | BSD-3-Clause; bundles FFmpeg libraries   |
+| numpy                   | 2.5.5    | BSD-3-Clause and others                  |
+| protobuf, cloudpickle, joblib | see requirements.txt | BSD-3-Clause      |
+| flatbuffers, packaging  | see requirements.txt | Apache 2.0 (packaging: or BSD-2) |
+| attrs, dlinfo, pathvalidate | see requirements.txt | MIT                  |
+| typing_extensions       | 4.16.0   | PSF-2.0                                  |
+
+Models:
+
+| Model                                   | License                                                        |
+|-----------------------------------------|----------------------------------------------------------------|
+| NVIDIA Parakeet TDT 0.6B v2 (ONNX by istupakov) | CC BY 4.0                                              |
+| Kokoro 82M v1.0 (hexgrad; ONNX by thewh1teagle) | Apache 2.0                                             |
+| Piper voice en_US ryan medium (rhasspy) | trained on the RyanSpeech dataset, CC BY-NC-SA 4.0 (non-commercial) |
+| Piper voice en_US lessac medium (rhasspy) | trained on the Blizzard 2013 Lessac data, under its own license |
+
+Rehearse is free and has no paid features, so the non-commercial terms of the
+Piper voices fit how it is used; anyone who reuses Rehearse commercially must
+leave those two voices out.
 
 
 H2 Database Engine

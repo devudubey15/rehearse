@@ -49,8 +49,14 @@ class MicControllerTest extends ApiTestBase {
         fake.close();
     }
 
+    /** Deepgram's row under Your mic (the mic on this laptop is listed first). */
     JsonNode deepgram() throws Exception {
-        return get("/api/stt/config").json().path("services").path(0);
+        for (JsonNode s : get("/api/stt/config").json().path("services")) {
+            if (s.path("id").asText().equals("deepgram")) {
+                return s;
+            }
+        }
+        throw new AssertionError("no deepgram row");
     }
 
     void saveKey() throws Exception {

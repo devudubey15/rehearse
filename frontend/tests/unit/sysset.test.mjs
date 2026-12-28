@@ -157,3 +157,24 @@ test('placeVoice: rows, chips and the browser voice moved by drag or arrows (VOI
   assert.deepEqual(C.placeVoice(o, 'google', 2).order, ['sarvam', 'gemini', 'google', 'browser', 'azure']);
   assert.deepEqual(C.placeVoice(o, 'azure', 9), {order: ['sarvam', 'gemini', 'browser', 'azure', 'google'], out: ['azure']});
 });
+
+test('the voice and mic on this laptop: status, no limit, a longer mic test (VOICE-15, VOICE-16)', () => {
+  assert.equal(C.ttsStatus({needsKey: false, hasKey: true, check: 'ok'}), '✓ Ready');
+  assert.equal(C.ttsStatus({needsKey: false, hasKey: true, check: 'not_set_up'}), 'Not set up');
+  assert.equal(C.statusTone('Not set up'), 'todo');
+  const svc = [
+    {id: 'local', name: 'Rehearse voice (on this laptop)', needsKey: false, hasKey: true, check: 'ok', limitEvery: 'none'},
+    {id: 'sarvam', name: 'Sarvam AI', hasKey: true, check: 'ok', usage: {period: 'once', chars: 0, free: 33333, stopAt: 29999}},
+  ];
+  const d = C.voicesTogether(svc, ['local', 'sarvam']);
+  assert.equal(d.unlimited, true);
+  assert.deepEqual(d.rows.map(r => [r.id, r.unlimited, r.from]), [['local', true, 'on this laptop'], ['sarvam', false, 'one-time credit']]);
+  const off = C.voicesTogether([Object.assign({}, svc[0], {check: 'not_set_up'})], ['local']);
+  assert.equal(off.unlimited, false);
+  assert.equal(off.rows[0].from, 'not set up yet');
+  const t = o => C.micTest(Object.assign({peak: 0.3, ms: 0, sinceSound: -1, words: '', quietMs: 0, canWrite: true, onDevice: false}, o));
+  assert.equal(t({ms: 10000, sinceSound: 9000}), 'nowords');
+  assert.equal(t({ms: 10000, sinceSound: 9000, here: true}), 'listening', 'it loads and waits for a pause');
+  assert.equal(t({ms: 17000, sinceSound: 16000, here: true}), 'nowords-here');
+  assert.ok(C.MIC_TEXTS['nowords-here']);
+});

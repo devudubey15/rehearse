@@ -53,6 +53,10 @@ test('speakingFigures: voice-only figures are missing for typed interviews', () 
   assert.equal(f[2].id, 'pauseIn'); assert.match(f[2].text, /voice/);
   const voice = C.speakingFigures([E('a', 1, 5), E('b', 9, 6)]);
   assert.match(voice[0].text, /→/); assert.match(voice[0].hint, /lower is better/); assert.ok(voice[0].chart.dots.length === 2);
+  // ENG-07: the words that were not clear show only once an interview has the figure
+  const clear = C.speakingFigures([{scorecard: 'a', at: at(1), speaking: {unclearWords: 7}}, {scorecard: 'b', at: at(2), speaking: {unclearWords: 3}}]);
+  assert.equal(clear.length, 6);
+  assert.deepEqual([clear[5].id, clear[5].text, clear[5].hint], ['unclear', '7 → 3 words', ' · lower is better']);
 });
 
 test('confidenceLevel and line: low, medium, high and the change', () => {

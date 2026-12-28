@@ -52,16 +52,27 @@ public final class MicService implements AutoCloseable {
     private final long idleMillis;
     private final ScheduledExecutorService timer;
     private final SecureRandom random = new SecureRandom();
-    private LiveStream live; // the one open stream, or null (guarded by this)
-    private LiveStream ended; // the last stream that ended, so its last words can still be read
+    private final LocalMic local;
+    private final Runnable beforeView;
+    private MicStream live; // the one open stream, or null (guarded by this)
+    private MicStream ended; // the last stream that ended, so its last words can still be read
 
-    public MicService(SttProvider provider, MicSettings settings, Upstream upstream, Env env) {
-        this(provider, settings, upstream, env, 30_000);
+    /**
+     * @param local      the mic on this laptop (VOICE-16)
+     * @param beforeView runs before the settings are read for the page (it may place the mic on this laptop first,
+     *                   once)
+     */
+    public MicService(SttProvider provider, LocalMic local, Runnable beforeView, MicSettings settings,
+            Upstream upstream, Env env) {
+        this(provider, local, beforeView, settings, upstream, env, 30_000);
     }
 
     /** @param idleMillis a stream that gets no audio this long is ended (30 seconds; tests use less) */
-    public MicService(SttProvider provider, MicSettings settings, Upstream upstream, Env env, long idleMillis) {
+    public MicService(SttProvider provider, LocalMic local, Runnable beforeView, MicSettings settings,
+            Upstream upstream, Env env, long idleMillis) {
         this.provider = provider;
+        this.local = local;
+        this.beforeView = beforeView;
         this.settings = settings;
         this.upstream = upstream;
         this.env = env;
@@ -94,26 +105,48 @@ public final class MicService implements AutoCloseable {
 
     /** GET /api/stt/config. No key in it, only "hasKey". */
     public ObjectNode view() {
+        beforeView.run();
         ObjectNode conf = settings.read();
         ObjectNode sc = saved(conf);
         ObjectNode out = Json.MAPPER.createObjectNode();
-        out.put("use", conf.path("stt").path("use").asText(CHROME).equals(provider.id()) ? provider.id() : CHROME);
-        ObjectNode s = out.putArray("services").addObject();
+        out.put("use", use(conf));
+        ArrayNode list = out.putArray("services");
+        ObjectNode m = list.addObject();
+        m.put("id", local.id());
+        m.put("name", local.name());
+        m.put("hasKey", true);
+        m.put("needsKey", false);
+        m.put("check", local.ready() ? "ok" : "not_set_up");
+        if (!local.ready()) {
+            m.put("setupCommand", local.setupCommand());
+        }
+        ObjectNode s = list.addObject();
         s.put("id", provider.id());
         s.put("name", provider.name());
         s.put("hasKey", !sc.path("key").asText("").isEmpty());
         s.put("check", checkState(sc));
         s.put("keyUrl", provider.keyUrl());
+        s.put("needsKey", true);
         provider.usage(s.putObject("usage"), conf, sc);
         return out;
+    }
+
+    /** The saved choice: chrome, the service, or the mic on this laptop. */
+    private String use(ObjectNode conf) {
+        String use = conf.path("stt").path("use").asText(CHROME);
+        return use.equals(provider.id()) || use.equals(local.id()) ? use : CHROME;
     }
 
     /** POST /api/stt/config: {"use": "chrome" | the service, "key": "…"}. An empty key keeps the saved one. */
     public void save(ObjectNode body) {
         String id = provider.id();
         JsonNode use = body.get("use");
-        if (use != null && !(use.isTextual() && (use.asText().equals(CHROME) || use.asText().equals(id)))) {
-            throw ApiException.badRequest("The mic can use chrome or " + id + ".");
+        if (use != null && !(use.isTextual() && (use.asText().equals(CHROME) || use.asText().equals(id)
+                || use.asText().equals(local.id())))) {
+            throw ApiException.badRequest("The mic can use chrome, " + id + " or " + local.id() + ".");
+        }
+        if (use != null && use.asText().equals(local.id()) && !local.ready()) {
+            throw ApiException.badRequest(local.name() + " is not set up yet. Run: " + local.setupCommand());
         }
         JsonNode key = body.get("key");
         String k = key != null && key.isTextual() ? key.asText().strip() : "";
@@ -138,6 +171,14 @@ public final class MicService implements AutoCloseable {
                 stt.put("use", use.asText());
             }
             services.set(id, sc);
+            return true;
+        });
+    }
+
+    /** Chooses who writes the mic's words (VOICE-16: the mic on this laptop, once, when it is set up). */
+    public void choose(String use) {
+        settings.change(conf -> {
+            MicSettings.stt(conf).put("use", use);
             return true;
         });
     }
@@ -239,6 +280,9 @@ public final class MicService implements AutoCloseable {
 
     /** POST /api/stt/streams: {"lang": "en-IN", "keyterms": [...]} opens the connection to the service. */
     public String open(ObjectNode body) {
+        if (use(settings.read()).equals(local.id())) {
+            return openLocal(body);
+        }
         String language = provider.language(body.path("lang").asText("en-IN"));
         if (language == null) {
             throw ApiException.badRequest("The mic listens in en-IN or hi-IN.");
@@ -268,6 +312,23 @@ public final class MicService implements AutoCloseable {
             throw new AiError("upstream_error", "Stopped.", 502);
         }
         l.ws = ws;
+        synchronized (this) {
+            live = l;
+        }
+        return l.id;
+    }
+
+    /** VOICE-16: English only, no key terms (the model has none), no key and no credit. */
+    private String openLocal(ObjectNode body) {
+        if (!body.path("lang").asText("en-IN").equals("en-IN")) {
+            throw new AiError("setup", local.name() + " listens in English only, so Chrome listens.", 400);
+        }
+        terms(body.get("keyterms")); // checked like any request, then not used
+        if (!local.ready()) {
+            throw new AiError("setup", local.name() + " is not set up on this laptop.", 400);
+        }
+        abortLive();
+        MicStream l = local.open(newId(), this::stopped);
         synchronized (this) {
             live = l;
         }
@@ -338,7 +399,7 @@ public final class MicService implements AutoCloseable {
         return "s_" + HexFormat.of().formatHex(b);
     }
 
-    private synchronized LiveStream find(String id) {
+    private synchronized MicStream find(String id) {
         if (live == null || !live.id.equals(id)) {
             throw ApiException.notFound("That mic stream is not open.");
         }
@@ -347,8 +408,8 @@ public final class MicService implements AutoCloseable {
 
     /** POST /api/stt/streams/{id}/audio: the next part of the recording. */
     public void audio(String id, byte[] part) {
-        LiveStream l = find(id);
-        if (l.closing) {
+        MicStream l = find(id);
+        if (l.closing()) {
             throw ApiException.notFound("That mic stream is ending.");
         }
         if (part.length == 0) {
@@ -369,7 +430,7 @@ public final class MicService implements AutoCloseable {
 
     /** DELETE /api/stt/streams/{id}: the answer ended; the service sends its last words, then closes. */
     public void end(String id) {
-        LiveStream l;
+        MicStream l;
         try {
             l = find(id);
         } catch (ApiException e) {
@@ -380,11 +441,11 @@ public final class MicService implements AutoCloseable {
 
     /** Every second: keep a quiet stream alive, end a stream with no audio for long, drop one that will not close. */
     private void tick() {
-        LiveStream l;
+        MicStream l;
         synchronized (this) {
             l = live;
         }
-        if (l == null || l.ws == null) {
+        if (l == null || !l.connected()) {
             return;
         }
         long now = System.currentTimeMillis();
@@ -402,7 +463,7 @@ public final class MicService implements AutoCloseable {
     }
 
     private void abortLive() {
-        LiveStream l;
+        MicStream l;
         synchronized (this) {
             l = live;
             live = null;
@@ -413,7 +474,7 @@ public final class MicService implements AutoCloseable {
     }
 
     /** A stream ended: its last words stay readable, and the audio the service heard is counted. */
-    private void stopped(LiveStream l) {
+    private void stopped(MicStream l) {
         synchronized (this) {
             if (live == l) {
                 live = null;
@@ -421,7 +482,7 @@ public final class MicService implements AutoCloseable {
             ended = l;
         }
         long s = (long) Math.ceil(l.heard);
-        if (s > 0) {
+        if (s > 0 && l.counted()) {
             settings.changeService(provider.id(), sc -> sc.put("seconds", sc.path("seconds").asLong(0) + s));
         }
     }

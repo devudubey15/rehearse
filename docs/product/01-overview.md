@@ -152,7 +152,7 @@ Not just a number: what was missed, what a better answer would be, and what to r
 
 Full list: [09-quality.md](09-quality.md#privacy).
 
-**In the next release:** Rehearse's own voice service, free and open source, running on the computer. Then your voice will not leave the computer either. (`P2-03`)
+**Release 2:** Rehearse voice and Rehearse mic, open-source models running on this laptop. With them, your voice and the interviewer's lines do not leave the computer. Answers are recorded on the computer so you can listen to them. (`VOICE-15` to `VOICE-17`, `SCORE-29`)
 
 ### G6. Choice of AI, and the interview never stops
 
@@ -202,9 +202,9 @@ Along with interview practice, spoken English should improve too: where it falls
 - A chart of English score and mistakes over time, opened from the Speaking tile on the Home screen. (`PROG-07`, `PROG-09`)
 - Practice on explaining and the English in it (Explain it again, explain practice and English patterns) is in G9.
 
-**Later:** checking accent and pronunciation. (`P2-15`)
+**Release 2:** listen to each answer on the scorecard, and see the words that did not come through clearly, with your voice and the right way to say them. The accent itself is never judged. (`SCORE-29`, `ENG-07`)
 
-**In the next release:** a natural Indian voice from our own free, open-source voice service (`P2-03`).
+**Later:** checking the tone of voice and the accent (`P2-15`).
 
 ### G9. Real improvement through daily practice
 
@@ -224,8 +224,6 @@ One interview a day, and each day's mistakes get fewer the next day: in concepts
 - **Calendar** on Home: which days you practised, and how many days in a row. (`DAILY-14`)
 - The revision list, the English patterns and the calendar work without AI, so they do not stop even when the AI limit runs out.
 - If you want the voice slower, you can lower the interviewer's speed to 0.8. (`SETUP-11`)
-
-**Later:** a reminder at a set time every day. (`P2-18`)
 
 ## Non-goals: what not to build
 

@@ -36,7 +36,7 @@ The interview settings (`SETUP-*`), one copy. The page owns the fields ([../api/
 ```json
 {"v": 2, "type": "industry", "role": "Software Developer", "exp": "fresher", "round": "technical", "style": "professional",
  "mins": 20, "untilDone": false, "handsOn": true, "company": "", "lang": "en", "intro": true, "practice": false,
- "speed": "fast", "voiceOn": true, "voice": "", "rate": 1.0, "micOnDevice": false, "ask": "notes", "weak": null}
+ "speed": "fast", "voiceOn": true, "voice": "", "rate": 1.0, "micOnDevice": false, "saveRecordings": true, "ask": "notes", "weak": null}
 ```
 
 `mins` is used only by the Industry interview since 2026-12-28, and `untilDone` is no longer used here (`SETUP-05`, `SETUP-14`); both stay in the file.
@@ -199,6 +199,8 @@ The server reads only `id` and `status` (`planning`, `live`, `paused`, `reportin
 
 `pauseBefore`, `pauseInside` and `longPauses` are on spoken answers only (`SCORE-05`, added on 2026-12-23; meanings in [../api/02-interview.md](../api/02-interview.md#put-apiinterviewturnsn)). A turn saved before has none, and counts as an answer without pause figures. The mic's unsure pieces (`VOICE-06`) are not stored.
 
+A spoken answer may also have `heard` (the mic's text before the user typed into it) and `recorded: true` (its recording `interview/recordings/<n>.webm` was saved), since 2026-12-28 (`ENG-07`, `SCORE-29`, [../api/02-interview.md](../api/02-interview.md#put-apiinterviewturnsn)); both are missing in older turns. Recordings are the only files in the data folder that are not JSON: they are written with the same safe write (temp file, then rename), carry no data version, and are moved, deleted and undone together with their interview or scorecard.
+
 In From my notes an interviewer turn also has `point`, and `judgement` has `covers`: a list of point ids (`INT-38`, [../api/02-interview.md](../api/02-interview.md#put-apiinterviewturnsn)). Both are missing in older turns.
 
 `interview/editor.json`: `{"v": 2, "interview": "…", "code": "…", "query": null, "designNotes": null, "at": …}` (`CODE-04`, `SQL-03`, `SD-03`).
@@ -265,7 +267,7 @@ In From my notes an interviewer turn also has `point`, and `judgement` has `cove
             "voicePct": 80, "wpm": 112, "pauseBeforeSecs": 3.2, "pauseInsideSecs": 2.4, "longPauses": 5, "hedges": 4, "englishHelp": 2},
   "focus": {"points": ["…", "…"], "habit": "answer_first", "howItWent": "…"},
   "problems": [],
-  "turns": [{"who": "ai", "text": "…"}, {"who": "me", "text": "…", "via": "voice", "isCode": false, "judgement": {"…": "…"}}]
+  "turns": [{"who": "ai", "text": "…"}, {"who": "me", "n": 1, "text": "…", "via": "voice", "recordedMs": 41200, "isCode": false, "judgement": {"…": "…"}}]
 }
 ```
 
@@ -283,7 +285,7 @@ What each part is for:
 | `managerial` | `SCORE-24`, Managerial only: `{"reasons": "…", "numbers": "…"}`, whether decisions came with their reasons and trade-offs, and whether numbers were used; `null` in other rounds |
 | `learn` | The Learn cards, built with the scorecard (`DAILY-07`): `kind` is `question` (a weak question) or `missed` (a missed point, in `point`); `yourExample` is the example the user gave, or `null` if none; `exampleWrong` says what was wrong with it, or `null`; `explanation` is the correct answer in simple words, `example` the correct example to say aloud, and `model` the 30-second answer. |
 | `pressure` | `SCORE-10`: `{"question", "firstAnswerRight", "rightPoint", "behaviour": "calm" \| "stood_by" \| "changed_without_reason", "note"}` |
-| `english` | `ENG-01` to `ENG-06`; `corrections[].questions` (since 2026-12-23): the indexes of the questions each correction came from (`SCORE-26`); `patterns` stays as before and feeds Progress |
+| `english` | `ENG-01` to `ENG-07`; `clarity` (since 2026-12-28, `ENG-07`, missing until the second listen is done, and never without the local engine and recordings): `{"words": [{"w", "heard"?, "q", "n", "start", "end", "why": "typed" | "differs" | "unsure", "times"}], "count", "at"}` (`start`, `end`: seconds in answer `n`'s recording; `times`: how many places in the interview had that word; its Progress entry gets `speaking.unclearWords`), at most 10 words, saved by `PUT /api/scorecards/{id}/clarity`; `corrections[].questions` (since 2026-12-23): the indexes of the questions each correction came from (`SCORE-26`); `patterns` stays as before and feeds Progress |
 | `coding` | `SCORE-11`: per problem `{"problem", "title", "difficulty", "submitted", "code", "tests": {"sample": [2, 2], "hidden": [8, 10] or null before Submit}, "approach", "complexity": {"expected", "stated", "measured"}, "minutes": {"taken", "expected"}, "edgeCases", "quality", "explained", "reference": {"brute", "optimal", "explanation"}, "practiceLink"}` |
 | `handsOn` | `SCORE-19`: per task `{"task", "topic", "tests", "minutes": {"given", "taken"}, "correct", "clean", "missed", "answers", "reference": {"code", "explanation"}, "score"}` |
 | `sql` | `SCORE-13`: per problem `{"problem", "title", "difficulty", "submitted", "results": {"sample": [1, 1], "hidden": [4, 6] or null before Submit}, "failedOn": ["ties"], "approach", "clean", "minutes": {"taken", "expected"}, "answers", "query" (the final one), "reference": {"query", "explanation", "other"}, "practiceLink"}` |
@@ -293,7 +295,7 @@ What each part is for:
 | `stats` | `SCORE-05`, `ENG-04`, `PROG-07`, `PROG-08`, `DAILY-13`. Pauses (spoken answers only, measured since 2026-12-23): `pauseBeforeSecs` and `pauseInsideSecs` are the averages of the turns' `pauseBefore` and `pauseInside`, `longPauses` the number of long pauses in all answers; `null` (or missing) when no answer was spoken |
 | `focus` | `DAILY-03` |
 | `problems` | Copies of the coding, SQL and hands-on problems used, so the scorecard does not change when the bank changes ([../product/10-data.md](../product/10-data.md#problem-bank)) |
-| `turns` | `SCORE-08`. If the scorecard grows very big, old turns' text may be shortened; scores and "what was missed" are never removed ([../product/10-data.md](../product/10-data.md#rules)). |
+| `turns` | `SCORE-08`. Since 2026-12-28 an answer keeps its interview turn number `n` (the name of its recording, `recordings/<n>.webm`), and a recorded spoken answer keeps `recordedMs`, the length of its recording (`SCORE-29`), and `heard`, what the mic wrote when the user typed into it (`ENG-07`); all are missing in older scorecards. If the scorecard grows very big, old turns' text may be shortened; scores and "what was missed" are never removed ([../product/10-data.md](../product/10-data.md#rules)). |
 
 A scorecard saved before 2026-12-23 has no `questions[].english`, no `explain.note`, no `corrections[].questions` and no `longPauses`; the page shows it without them ([../api/03-scorecards.md](../api/03-scorecards.md#post-apiscorecards)). Scorecard files are not converted for version 2 (only their `"v"` changes).
 
@@ -407,6 +409,8 @@ Ids instead of counts make saving the same scorecard again harmless.
   "stt": {"use": "deepgram", "services": {"deepgram": {"key": "…", "checked": {"state": "ok", "code": null, "at": 1797847800000}, "seconds": 5400, "creditGone": false}}}
 }
 ```
+
+`speech` (since 2026-12-28, `VOICE-17`): `{"placed": true}` once the local voice was put at the top of `tts.order` and `stt.use` was set to `local`, so it happens only once. `tts.order` may hold `local` and `stt.use` may be `local` (`VOICE-15`, `VOICE-16`); the local service has no key and no counts.
 
 `stt` (since 2026-12-26, `VOICE-12`): the mic's choice (`chrome` when missing) and the Deepgram key, its last check, the seconds of audio sent since the key was saved (a new key sets 0) and `creditGone`. No audio and no words are ever stored.
 

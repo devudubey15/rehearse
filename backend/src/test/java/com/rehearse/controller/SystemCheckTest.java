@@ -104,7 +104,14 @@ class SystemCheckTest extends ApiTestBase {
         assertEquals(200, r.status());
         List<String> ids = new ArrayList<>();
         r.json().path("items").forEach(i -> ids.add(i.path("id").asText()));
-        assertEquals(List.of("chrome", "java", "bwrap", "claude", "ollama"), ids);
+        assertEquals(List.of("chrome", "java", "bwrap", "claude", "ollama", "speech"), ids);
+
+        // VOICE-17: not set up in a fresh data folder; the install line is the setup script.
+        JsonNode speech = item(r.json(), "speech");
+        assertFalse(speech.path("ok").asBoolean());
+        assertFalse(speech.path("required").asBoolean());
+        assertEquals("not set up", speech.path("detail").asText());
+        assertTrue(speech.path("install").asText().matches("bash /.*/speech/setup\\.sh"), speech.toString());
         for (JsonNode i : r.json().path("items")) {
             for (String f : new String[] {"name", "ok", "required", "detail", "neededFor", "install"}) {
                 assertTrue(i.has(f), i.path("id").asText() + " has " + f);

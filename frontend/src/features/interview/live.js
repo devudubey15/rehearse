@@ -84,6 +84,16 @@ export const Live = (() => {
   function heartbeat() { if (L && L.runFrom && L.iv.plan && performance.now() - (L.savedAt || 0) > 30000) saveState(); }
   const savePart = (key, piece) => { const body = {interview: L.iv.id, piece}; return queue(() => api.put('/api/interview/parts/' + encodeURIComponent(key), body)); };
   const saveTurn = t => { const body = Object.assign({interview: L.iv.id}, t); return queue(() => api.put('/api/interview/turns/' + t.n, body)); };
+  /** SCORE-29: the answer's recording, once its file is ready, in the same queue (so it is saved before the scorecard). */
+  function saveRecording(n, blob) {
+    const me = L, id = L.iv.id;
+    blob.then(b => {
+      if (!b || me !== L) return;
+      // a recording that cannot be saved is only missing on the scorecard: no toast for it
+      queue(() => api.request('PUT', '/api/interview/recordings/' + n, {rawBody: b, headers: {'Content-Type': 'audio/webm'}, query: {interview: id}})
+        .catch(e => console.warn('recording not saved:', e && e.code)));
+    });
+  }
 
   /* ---- inputs for the AI: resume (Industry interview) and note sections (From my notes) ---- */
 
@@ -426,8 +436,14 @@ export const Live = (() => {
     Voice.cancel();
     L.breakOffer = false;
     const t = C.userTurn({n: L.turns.length, text, via: o.via || 'typed', isCode: o.isCode, pauses: o.pauses, seconds: answerMs() / 1000, state: L.iv.state});
+    const rec = t.via === 'voice' ? o.recording : null;   // SCORE-29: {ms, blob} from AnswerRecorder.take()
+    if (rec) { t.recorded = true; t.recordedMs = rec.ms; }
+    // ENG-07: what the mic wrote before the user typed into it; absent when nothing was changed
+    const heard = t.via === 'voice' ? C.str(o.heard, 100000) : '';
+    if (heard && heard !== C.str(t.text, 100000)) t.heard = heard;
     L.turns.push(t);
     saveTurn(t);
+    if (rec) saveRecording(t.n, rec.blob);
     turn();
     return true;
   }

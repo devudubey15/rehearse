@@ -1,62 +1,51 @@
 package com.rehearse.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.rehearse.common.json.Json;
-import com.rehearse.common.log.Log;
 
 import java.net.http.WebSocket;
 import java.nio.ByteBuffer;
-import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionStage;
-import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * One answer's live connection to the mic service: the audio goes up, the lines come back. The service's own
+ * One answer's live connection to a mic service: the audio goes up, the lines come back. The service's own
  * messages are read by its {@link SttProvider}; no audio and no words are written anywhere (PRIV-07).
  */
-final class LiveStream implements WebSocket.Listener, Lines {
+final class LiveStream extends MicStream implements WebSocket.Listener {
 
-    private static final String END = "\u0000end";
-
-    final String id;
     private final SttProvider provider;
-    private final Consumer<LiveStream> onStop;
-    private final BlockingQueue<String> lines = new LinkedBlockingQueue<>(2000);
     private final StringBuilder text = new StringBuilder();
     volatile WebSocket ws;
-    volatile long lastAudio = System.currentTimeMillis();
-    volatile long lastSent = System.currentTimeMillis();
-    volatile boolean closing;
-    volatile long closingAt;
-    private volatile boolean done;
-    private volatile boolean failed; // only the first error goes to the page
-    /** The end of the last audio the service answered for, in seconds. */
-    double heard;
 
     /** @param onStop called once when the stream has ended, for any reason */
-    LiveStream(String id, SttProvider provider, Consumer<LiveStream> onStop) {
-        this.id = id;
+    LiveStream(String id, SttProvider provider, Consumer<MicStream> onStop) {
+        super(id, provider.id(), onStop);
         this.provider = provider;
-        this.onStop = onStop;
     }
 
-    void sendAudio(byte[] part) {
+    @Override
+    public void sendAudio(byte[] part) {
         lastAudio = System.currentTimeMillis();
         send(() -> ws.sendBinary(ByteBuffer.wrap(part), true));
     }
 
-    void keepAlive() {
+    @Override
+    public void keepAlive() {
         send(() -> ws.sendText(provider.keepAlive(), true));
+    }
+
+    @Override
+    public boolean connected() {
+        return ws != null;
     }
 
     /** One send at a time, as the WebSocket asks; a send that fails ends the stream with an error line. */
     private synchronized void send(Supplier<CompletableFuture<WebSocket>> s) {
-        if (done) {
+        if (done()) {
             return;
         }
         try {
@@ -72,8 +61,9 @@ final class LiveStream implements WebSocket.Listener, Lines {
     }
 
     /** The answer ended: the service sends its last words, then closes. */
-    void finish() {
-        if (closing || done) {
+    @Override
+    public void finish() {
+        if (closing || done()) {
             return;
         }
         closing = true;
@@ -81,48 +71,12 @@ final class LiveStream implements WebSocket.Listener, Lines {
         send(() -> ws.sendText(provider.closeStream(), true));
     }
 
-    void abort() {
+    @Override
+    public void abort() {
         if (ws != null) {
             ws.abort();
         }
         stop();
-    }
-
-    private void fail(String code, String message) {
-        if (done || failed) {
-            return;
-        }
-        failed = true;
-        Log.code("/api/stt/streams", provider.id(), code); // PRIV-07: the code only, never words
-        ObjectNode e = Json.MAPPER.createObjectNode();
-        ObjectNode err = e.putObject("error");
-        err.put("code", code);
-        err.put("message", message);
-        lines.offer(e.toString());
-    }
-
-    private void stop() {
-        synchronized (this) {
-            if (done) {
-                return;
-            }
-            done = true;
-        }
-        lines.offer(END);
-        onStop.accept(this);
-    }
-
-    @Override
-    public String next() throws InterruptedException {
-        String s = lines.poll(1, TimeUnit.SECONDS);
-        if (s == null) {
-            return "";
-        }
-        if (s.equals(END)) {
-            lines.offer(END); // a second reader also sees the end
-            return null;
-        }
-        return s;
     }
 
     @Override
@@ -158,7 +112,7 @@ final class LiveStream implements WebSocket.Listener, Lines {
             heard = h.until();
         }
         if (h.line() != null) {
-            lines.offer(h.line());
+            offer(h.line());
         }
     }
 

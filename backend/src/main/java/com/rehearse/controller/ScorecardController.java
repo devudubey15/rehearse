@@ -10,6 +10,7 @@ import com.rehearse.common.http.Router;
 import com.rehearse.common.json.Json;
 import com.rehearse.common.validation.Fields;
 import com.rehearse.common.validation.Ids;
+import com.rehearse.model.ClarityForms;
 import com.rehearse.service.ScorecardService;
 
 import java.io.IOException;
@@ -37,6 +38,7 @@ public final class ScorecardController {
         r.get("/api/scorecards/{id}", this::one);
         r.delete("/api/scorecards/{id}", this::delete);
         r.put("/api/scorecards/{id}/fix", this::fix);
+        r.put("/api/scorecards/{id}/clarity", this::clarity);
         r.post("/api/scorecards/{id}/questions/{n}/recheck", this::recheck);
     }
 
@@ -107,6 +109,13 @@ public final class ScorecardController {
         Fields.integer(body, "stepsDone", 0, 100, true);
         Fields.integer(body, "steps", 0, 100, true);
         scorecards.fix(id, body);
+        return Response.empty();
+    }
+
+    /** ENG-07: the words that were not clear, from the page's comparison after the second listen. */
+    private Response clarity(Request req) throws IOException {
+        String id = req.id("id");
+        scorecards.clarity(id, ClarityForms.clean(req.json(Request.ONE_MB)));
         return Response.empty();
     }
 

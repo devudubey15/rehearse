@@ -14,6 +14,10 @@ The page writes the scorecard (in topic pieces, `AI-30`, saved on the ongoing in
 | `DELETE /api/scorecards/{id}` | Delete it, with Undo | `HIST-03`, `REL-06` |
 | `PUT /api/scorecards/{id}/fix` | Save how far "Fix my mistakes" got | `DAILY-06`, `DAILY-07`, `DAILY-09` |
 | `POST /api/scorecards/{id}/questions/{n}/recheck` | Save a Recheck result | `SCORE-18` |
+| `GET /api/scorecards/{id}/recordings` | Which answers of this scorecard have a recording | `SCORE-29` |
+| `GET /api/scorecards/{id}/recordings/{n}` | The recording of answer `n` | `SCORE-29`, `ENG-07` |
+| `PUT /api/scorecards/{id}/clarity` | Save the words that were not clear | `ENG-07` |
+| `GET /api/recordings` | How many recordings there are and their size, for Settings | `SCORE-29` |
 
 "Copy report" (`SCORE-07`), "Since last time" (`SCORE-15`, worked out from `GET /api/progress`) and "Practise weak topics" (`HIST-04`) need no endpoint of their own.
 
@@ -131,7 +135,18 @@ Reply 200: the whole scorecard as saved, with any Recheck changes, plus `fix` (t
 
 Deletes the scorecard and its Progress entry, so its scores leave Progress. Its revision items **stay**, because they are the user's mistakes to learn from (`REL-06`). Coverage and the calendar are not changed (Draft decision: they record what was practised, not the score).
 
+Since 2026-12-28 (`SCORE-29`) its recordings go to the trash with it, and Undo brings them back.
+
 Reply 200 `{"undo": "<undoId>"}`. Errors: 404, 409 `not_writer`, 507.
+
+## Recordings and clear words (`SCORE-29`, `ENG-07`)
+
+Added on 2026-12-28 (Release 2).
+
+- `GET /api/scorecards/{id}/recordings`: 200 `{"items": [{"n": 4, "bytes": 81234}]}`, the turns with a recording, in order (`[]` when none). Errors: 404 (no such scorecard).
+- `GET /api/scorecards/{id}/recordings/{n}`: 200 with the audio (`Content-Type: audio/webm`). The page fetches it with its token and plays it from a `blob:` URL (an `<audio src>` could not send the token). Errors: 404.
+- `PUT /api/scorecards/{id}/clarity`: the page's result of `ENG-07`, saved into the scorecard as `evaluation.english.clarity`: `{"words": [{"w": "HashMap", "heard": "hash map", "q": 2, "n": 4, "start": 3.12, "end": 3.58, "why": "typed" | "differs" | "unsure", "times": 3}], "count": 7, "at": …}`, at most 10 words (`count` is all of them before the cut, so at least their number; `heard` is optional; no other fields). The server adds `at`, sets the count as `speaking.unclearWords` in the scorecard's Progress entry ([05-progress.md](05-progress.md)), and checks only the form ([../database/01-items.md](../database/01-items.md#scorecard)). Reply 204. Errors: 400, 404, 409 `not_writer`, 507.
+- `GET /api/recordings`: 200 `{"count": 52, "bytes": 3456789}` over all scorecards, for Save my answers' recordings in Settings › Voice.
 
 ## `PUT /api/scorecards/{id}/fix`
 

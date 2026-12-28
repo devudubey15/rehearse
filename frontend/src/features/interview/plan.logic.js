@@ -34,6 +34,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   type: 'industry', role: 'Software Developer', exp: 'fresher', round: 'technical', style: 'professional',
   mins: 20, untilDone: false, handsOn: true, company: '', lang: 'en', intro: true, practice: false,
   speed: 'fast', voiceOn: true, voice: '', rate: 1.0, micOnDevice: false, ask: 'notes', weak: null,
+  saveRecordings: true,   // SCORE-29: keep each spoken answer's recording (draft: on by default)
 });
 
 const pick = (v, list, d) => list.includes(v) ? v : d;
@@ -77,6 +78,7 @@ function normalizeSettings(s) {
     voice: str(s.voice, 200),
     rate: rate === null ? D.rate : Math.round(rate * 100) / 100,
     micOnDevice: s.micOnDevice === true,
+    saveRecordings: s.saveRecordings !== false,
     ask: pick(s.ask, ASKS, D.ask),
     weak: normalizeWeak(s.weak),
   });

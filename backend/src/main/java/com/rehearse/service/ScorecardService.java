@@ -273,6 +273,30 @@ public final class ScorecardService {
     }
 
     /**
+     * Words that were not clear (ENG-07): saved as the scorecard's evaluation.english.clarity, and their count goes to its
+     * Progress entry for the Speaking window (PROG-07).
+     */
+    public void clarity(String id, ObjectNode clarity) {
+        clarity.put("at", time.now());
+        scorecards.writeVoid(() -> {
+            ObjectNode sc = scorecards.scorecard(id);
+            if (sc == null) {
+                throw ApiException.notFound();
+            }
+            ObjectNode eval = sc.get("evaluation") instanceof ObjectNode o ? o : sc.putObject("evaluation");
+            ObjectNode english = eval.get("english") instanceof ObjectNode o ? o : eval.putObject("english");
+            english.set("clarity", clarity);
+            scorecards.putScorecard(id, sc);
+            ObjectNode entry = scorecards.progress(id);
+            if (entry != null) {
+                ObjectNode speaking = entry.get("speaking") instanceof ObjectNode o ? o : entry.putObject("speaking");
+                speaking.put("unclearWords", clarity.path("count").asLong());
+                scorecards.putProgress(id, entry);
+            }
+        });
+    }
+
+    /**
      * A question judged again by the best model (SCORE-18), once per question. The new score also goes to
      * its Progress entry, and a good score takes its pending revision item away.
      */

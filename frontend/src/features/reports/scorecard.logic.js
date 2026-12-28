@@ -155,13 +155,27 @@ function weakTopicsOf(sc, max) {
   return out;
 }
 
-/** The user's words for question q: the saved turn that holds q.said, else the turn in the same position, else the gist. */
-function answerText(sc, q) {
+/** The saved user turn of question q: the one that holds q.said, else the one in the same position, or null. */
+function answerTurn(sc, q) {
   const me = (sc.turns || []).filter(t => t.who === 'me');
   const said = str(q.said, 200);
   const hit = said ? me.find(t => str(t.text, 100000).includes(said)) : null;
-  const turn = hit || me[q.n];
+  return hit || me[q.n] || null;
+}
+/** The user's words for question q: its turn's text, else the gist. */
+function answerText(sc, q) {
+  const turn = answerTurn(sc, q);
   return turn ? str(turn.text, 100000) : str(q.gist, 400);
+}
+/**
+ * SCORE-29: the recording of question q's spoken answer, {n, len: "0:42" or ""}, or null. recs: the turn numbers of
+ * GET /api/scorecards/{id}/recordings. Scorecards saved before 2026-12-28 kept no turn numbers, so they have none.
+ */
+function answerRecording(sc, q, recs) {
+  const t = answerTurn(sc, q);
+  if (!t || t.via !== 'voice' || !Number.isInteger(t.n) || !recs || !recs.has(t.n)) return null;
+  const s = Math.round((Number(t.recordedMs) || 0) / 1000);
+  return {n: t.n, len: s > 0 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : ''};
 }
 
 /** Recheck (SCORE-18): the question, the answer and the key points go to the best AI once. excerpt: the topic's note text (From my notes). */
@@ -319,7 +333,7 @@ const answerEnglish = q => Array.isArray(q && q.english) ? q.english.filter(c =>
 export {
   ROUND_LABEL, EXP_LABEL, COMPETENCY_LABEL, RED_FLAG_LABEL, CHECK_LABEL, STAR_LABEL, TOLD_LABEL, dayKey, fmt1,
   dayLabel, dateTime, kindLine, metaLine, fixLabel, listRow, isToday, sinceChips, sinceTitle, areasOf,
-  revisionPicks, revisionBody, weakTopicsOf, answerText, plural, buildRecheckPrompt, normalizeRecheck,
+  revisionPicks, revisionBody, weakTopicsOf, answerText, answerTurn, answerRecording, plural, buildRecheckPrompt, normalizeRecheck,
   questionsOf as questionsOfScorecard, questionNames, explainGroups, explainLine, questionsLine, englishView,
   englishLine, samplesText, answerEnglish, SAMPLES_FOR_PATTERN,
 };

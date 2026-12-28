@@ -128,7 +128,7 @@ class DependencyRulesTest {
     @Test
     void theVoiceRulesNameNoService() throws IOException {
         List<String> ids = List.of("google", "azure", "sarvam", "deepgram", "cartesia", "elevenlabs", "smallest",
-                "speechmatics",
+                "speechmatics", "local",
                 "gemini", "gnani", "vartaloop");
         List<String> found = new ArrayList<>();
         for (String file : List.of("service/VoiceService.java", "service/TtsProvider.java", "service/UsagePolicy.java",
@@ -214,10 +214,53 @@ class DependencyRulesTest {
 
     /** Drops block comments, line comments and string literals, so only code is read. */
     private static String withoutComments(String src) {
-        return withoutCommentsKeepStrings(src).replaceAll("\"(?:\\\\.|[^\"\\\\])*\"", "\"\"");
+        return scan(src, false);
     }
 
     private static String withoutCommentsKeepStrings(String src) {
-        return src.replaceAll("(?s)/\\*.*?\\*/", " ").replaceAll("//[^\\n]*", " ");
+        return scan(src, true);
+    }
+
+    /**
+     * One pass over the source that knows where strings, text blocks, characters and comments start and end, so a
+     * "//" inside a string (such as an address) is not taken for a comment. Comments become a space; strings stay, or
+     * become "" when {@code keepStrings} is false.
+     */
+    private static String scan(String src, boolean keepStrings) {
+        StringBuilder out = new StringBuilder(src.length());
+        int i = 0;
+        int n = src.length();
+        while (i < n) {
+            char c = src.charAt(i);
+            if (src.startsWith("/*", i)) {
+                int end = src.indexOf("*/", i + 2);
+                i = end < 0 ? n : end + 2;
+                out.append(' ');
+            } else if (src.startsWith("//", i)) {
+                int end = src.indexOf('\n', i);
+                i = end < 0 ? n : end;
+                out.append(' ');
+            } else if (src.startsWith("\"\"\"", i)) {
+                int end = i + 3;
+                while (end < n && !src.startsWith("\"\"\"", end)) {
+                    end += src.charAt(end) == '\\' ? 2 : 1;
+                }
+                end = Math.min(n, end + 3);
+                out.append(keepStrings ? src.substring(i, end) : "\"\"");
+                i = end;
+            } else if (c == '"' || c == '\'') {
+                int end = i + 1;
+                while (end < n && src.charAt(end) != c && src.charAt(end) != '\n') {
+                    end += src.charAt(end) == '\\' ? 2 : 1;
+                }
+                end = Math.min(n, end + 1);
+                out.append(keepStrings || c == '\'' ? src.substring(i, end) : "\"\"");
+                i = end;
+            } else {
+                out.append(c);
+                i++;
+            }
+        }
+        return out.toString();
     }
 }

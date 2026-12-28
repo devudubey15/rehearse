@@ -9,7 +9,7 @@ const W = +process.argv[4] || 1280, H = +process.argv[5] || 900, DARK = process.
 if (!OUT || !fs.existsSync(path.join(FIX, 'prep'))) { console.error('usage: node chapters-flow.mjs <out-dir> <fixtures-dir> [w h]'); process.exit(2); }
 const PORT = 9361;
 fs.mkdirSync(OUT, {recursive: true});
-const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', `--remote-debugging-port=${PORT}`, '--user-data-dir=/home/devu/rehearse-front-night/scratch/chrome-chapters-f20', `--window-size=${W},${H}`, 'about:blank'], {stdio: 'ignore'});
+const chrome = spawn('google-chrome', ['--headless=new', '--mute-audio', '--no-sandbox', `--remote-debugging-port=${PORT}`, '--user-data-dir=/home/devu/rehearse-front-night/scratch/chrome-chapters-f20', `--window-size=${W},${H}`, 'about:blank'], {stdio: 'ignore'});
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let tabs; for (let i = 0; i < 40; i++) { try { tabs = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json(); break; } catch { await sleep(250); } }
 const ws = new WebSocket(tabs.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);

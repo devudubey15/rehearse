@@ -190,6 +190,7 @@
 .scr .qa .sub{display:flex;align-items:center;gap:8px;margin:0}
 .scr .qa-n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--surface);font-size:12px;letter-spacing:0}
 .scr .qa-you{margin:0;padding:10px 14px;border-left:3px solid var(--line);background:var(--surface);border-radius:0 10px 10px 0;font-size:15px;line-height:1.5;white-space:pre-wrap;color:var(--text-1)}
+.scr .qa-rec{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
 .scr .qa-w{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:15px;line-height:1.45}
 .scr .qa-w li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:6px}
 .scr .qa-w .mk{font-weight:700;color:var(--text-3)}
@@ -203,3 +204,4 @@
 .scr .qmore[aria-expanded="true"] .chv{transform:rotate(90deg)}
 .scr .qmore-b{display:flex;flex-direction:column;gap:10px}
 @media (prefers-reduced-motion:reduce){.scr .qmore .chv{transition:none}}
+.scr .clr{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}

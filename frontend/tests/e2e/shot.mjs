@@ -21,7 +21,7 @@ fs.mkdirSync(OUT, {recursive: true});
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const port = 9500 + Math.floor(Math.random() * 400);
 const profile = path.join(os.homedir(), 'rehearse-front-night/scratch/chrome-shot');
-const chrome = spawn('google-chrome', ['--headless=new', '--remote-debugging-port=' + port, '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', 'about:blank'], {stdio: 'ignore'});
+const chrome = spawn('google-chrome', ['--headless=new', '--mute-audio', '--remote-debugging-port=' + port, '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', 'about:blank'], {stdio: 'ignore'});
 const problems = [];
 let ws, seq = 0, route = '';
 const pending = new Map();

@@ -1,6 +1,6 @@
 # Voice: text-to-speech and speech-to-text services
 
-Requirements: `VOICE-01` to `VOICE-05`, `VOICE-07`, `VOICE-08`, `VOICE-12`, `VOICE-13`, `SEC-05`, `PRIV-02`, `INT-18`, `INT-32` ([../product/04-interview-setup.md](../product/04-interview-setup.md#interviewer-voice-indian-and-natural)).
+Requirements: `VOICE-01` to `VOICE-05`, `VOICE-07`, `VOICE-08`, `VOICE-12`, `VOICE-13`, `VOICE-15` to `VOICE-17`, `ENG-07`, `SEC-05`, `PRIV-02`, `INT-18`, `INT-32` ([../product/04-interview-setup.md](../product/04-interview-setup.md#interviewer-voice-indian-and-natural)).
 
 The browser voices (`VOICE-01`, `VOICE-02`), speech recognition in en-IN and hi-IN (`VOICE-05`), and falling back to the browser voice when a service fails (`VOICE-03`) all live in the page. The backend is needed only for the optional **voice service** (`VOICE-03`): it keeps the service's key like the AI keys, sends the interviewer's line to the service, and gives the audio back to the page.
 
@@ -11,6 +11,7 @@ The browser voices (`VOICE-01`, `VOICE-02`), speech recognition in en-IN and hi-
 | `google` | Google Cloud Text-to-Speech | API key | en-IN, hi-IN |
 | `azure` | Microsoft Azure Speech | key and region | en-IN, hi-IN (such as Neerja, Prabhat, Swara) |
 | `sarvam` | Sarvam AI | API subscription key | Indian English, Hindi, Hinglish |
+| `local` | Rehearse voice, on this laptop (`VOICE-15`, Release 2, 2026-12-28) | none | none: US English (Kokoro, Piper) |
 | `deepgram` | Deepgram Aura-2 (`VOICE-13`, 2026-12-26) | the mic's Deepgram key (`stt.services.deepgram.key`), one key for both | none: English with American, British, Australian or Filipino accents |
 
 The exact request of each service is checked against its own documentation during the build; the shapes below are what the page sees, and they stay the same whichever service is used.
@@ -24,6 +25,7 @@ The exact request of each service is checked against its own documentation durin
 | `GET /api/tts/voices?service=<id>` | The service's voices for en-IN and hi-IN, with their type and free amount (Google: only Standard, WaveNet, Neural2, Chirp 3: HD, Studio and Polyglot; never Gemini-TTS) | `VOICE-03`, `VOICE-04` |
 | `POST /api/tts` | Turn one sentence into audio | `VOICE-03`, `INT-18` |
 | `POST /api/tts/check/{service}` | Check one service: it speaks "Hello." (a few characters are counted) | `VOICE-08` |
+| `POST /api/speech/listen` | Listen to one saved answer again on this laptop: its words with their times | `ENG-07`, `VOICE-17` |
 
 ### `GET /api/tts/config`
 
@@ -162,4 +164,24 @@ The last stream that ended can still be read, so its last words are not lost whe
 
 Tells Deepgram the answer ended. The words stream sends the last final lines and ends. Reply 204.
 
-**Privacy:** the audio goes only to Deepgram, with the opt-out from its model improvement. The backend never writes audio or words to disk or to `server.log` (`PRIV-07`), only the time, the path and the error code.
+**Privacy:** the audio goes only to Deepgram, with the opt-out from its model improvement. A stream never writes audio or words to disk or to `server.log` (`PRIV-07`), only the time, the path and the error code. Keeping the answers' recordings is a separate request of the page (`SCORE-29`, [02-interview.md](02-interview.md#put-apiinterviewrecordingsn)).
+
+## Rehearse voice and mic on this laptop (`VOICE-15` to `VOICE-17`)
+
+Added on 2026-12-28 (Release 2). The models run in a Python helper, `speech/helper.py` in the repo, set up once with `speech/setup.sh` (`VOICE-17`). The page sees no new endpoint for speaking or for the mic: the voice is one more service in `/api/tts` (id `local`), and the mic one more choice in `/api/stt` (`use: "local"`). Only the second listen for `ENG-07` is new.
+
+**The helper.** The backend starts `~/.local/share/rehearse/speech/venv/bin/python <repo>/speech/helper.py` when the local voice or mic is first used, with `OMP_NUM_THREADS=4`, at `nice` 10, and keeps it until it has been unused for 5 minutes (draft) or the server stops. They talk through the helper's standard input and output, one request at a time: a JSON line, then the audio bytes when there are any; the reply is a JSON line, then its bytes. The requests (written at the top of `speech/helper.py`): `ping` (which models are there), `voices`, `speak` (`voice`, `text`, `speed` → WAV), `open`, `feed` and `close` for one live mic stream (16 kHz mono 16-bit PCM in; the pieces written so far out), `listen` (a whole recording, `webm` or `pcm` → its words with times) and `quit`. Words are `{"w", "start", "end", "c"}`, `c` being the model's confidence from 0 to 1 (the lowest of the word's pieces). The mic and the voice share the one helper, so they never run at the same moment (`VOICE-17`). Its error lines are `{"ok": false, "code": "…", "message": "…"}`; nothing the user said or the helper heard goes to `server.log` (`PRIV-07`).
+
+**Ready or not.** The engine is ready when the environment, the helper and the models are all there and the helper answers `ping`. `GET /api/system` has its line (`APP-14`, [12-system.md](12-system.md)). The first time `GET /api/tts/config` or `GET /api/stt/config` finds it ready, the backend moves `local` to the top of the voice order and sets the mic's `use` to `local`, once (kept as `speech.placed` in `config.json`); the user can change both afterwards.
+
+**The voice.** In `GET /api/tts/config`, `local` has `hasKey: true` and `needsKey: false`, `limitEvery: "none"`, no `usage`, and `check` `ok` or `not_set_up` (with `setupCommand`, the command to run). `GET /api/tts/voices?service=local` gives the fixed list of `VOICE-15` (`kokoro:am_michael` first). `POST /api/tts` with `local` answers `audio/wav`; `rate` becomes the model's speed. A Hindi line (`lang: "hi-IN"`) is 400 `setup`, so the next voice speaks. Errors: `setup` 400 (not set up, or Hindi), `upstream_error` 502 (the helper failed, or a piece took more than 15 s, draft); the page then speaks the line with the next voice.
+
+**The mic.** `GET /api/stt/config` lists `local` among the services (`hasKey: true`, `check` `ok` or `not_set_up`, no `usage`), and `POST /api/stt/config {"use": "local"}` chooses it. A stream works as with Deepgram (`POST /api/stt/streams`, its audio and words), but `keyterms` are ignored and `lang` must be `en-IN` (`hi-IN` is 400 `setup`, so the page uses Chrome). With `local` the page sends 16 kHz mono 16-bit PCM (`Content-Type: audio/L16; rate=16000`, from an audio worklet, about every 250 ms, 8 KB a part) instead of Opus, so nothing has to be decoded while the user speaks. The helper cuts the audio at each pause (draft: 0.6 s without speech, and a piece longer than 15 s at its quietest moment), writes each piece once, and the backend sends one `final: true` line per piece; there are no `final: false` lines. Errors before the stream: `setup` 400; after: the `upstream_error` line. On any error the page falls back to Chrome (`VOICE-16`).
+
+### `POST /api/speech/listen`
+
+```json
+{"scorecard": "mj9x2k4qa7f3e", "n": 4}
+```
+
+The second listen of `ENG-07`: the helper listens to answer `n`'s recording of that scorecard (`SCORE-29`) and gives each word with its time in seconds. Reply 200 `{"words": [{"w": "HashMap", "start": 3.12, "end": 3.58, "c": 0.41}]}` (`c` only when the model gives it). Errors: `setup` 400 (not set up), `not_found` 404 (no such scorecard or recording), `upstream_error` 502 (the helper failed, or took longer than 60 s plus the recording's length). A word without times is left out; the helper's `text` is not sent back. The page asks for one answer at a time, the first time the scorecard is opened with recordings while the engine is set up (Settings › Voice › Your mic shows `local` with `check: "ok"`), and compares the words itself (`ENG-07`, `features/reports/clarity.logic.js`); the result is saved with `PUT /api/scorecards/{id}/clarity` ([03-scorecards.md](03-scorecards.md)).

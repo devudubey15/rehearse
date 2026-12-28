@@ -68,7 +68,7 @@ To keep everything on the computer, choose Ollama and keep voice off.
 - **The interviewer's voice:** Chrome's voices named "Google …" send the text to Google's servers to make the audio. System voices run on the computer itself.
 - **Explain practice, Explain it again and My answers practice:** these use the same Chrome speech recognition, so the audio goes to Google.
 
-So today, when voice is on, your voice, and the interviewer's lines if a Google voice is chosen, go to Google. This is separate from the AI provider you chose. In Release 1 this exception stays, but with a clear message (`PRIV-05`). In the next release, after our own voice service (`P2-03`) arrives, voice will stay on the computer too.
+So today, when voice is on, your voice, and the interviewer's lines if a Google voice is chosen, go to Google. This is separate from the AI provider you chose. In Release 1 this exception stays, but with a clear message (`PRIV-05`). In Release 2, with Rehearse voice and Rehearse mic on this laptop (`VOICE-15`, `VOICE-16`), the voice stays on the computer too; the exception remains only for Chrome's recognition, Chrome's "Google …" voices and the voice services the user chooses. The recordings of answers (`SCORE-29`) stay in the data folder and are never sent.
 
 ## Security
 

@@ -22,6 +22,16 @@ public interface TtsProvider {
 
     String name();
 
+    /** False for a voice that runs on this laptop (VOICE-15): it has no key and is ready when it is set up. */
+    default boolean needsKey() {
+        return true;
+    }
+
+    /** For a voice without a key: whether it can speak now (set up on this laptop). */
+    default boolean available() {
+        return true;
+    }
+
     /** Azure needs a region next to the key. */
     default boolean needsRegion() {
         return false;

@@ -40,7 +40,7 @@ What the server does keep right is the **data**: each scorecard writes one Progr
     {
       "scorecard": "mj9x2k4qa7f3e", "at": 1766300000000, "round": "technical", "type": "industry", "minutes": 22,
       "overall": 6.4, "english": 5.5, "communication": 7,
-      "speaking": {"fillersPerMin": 0.8, "wpm": 112, "pauseBeforeSecs": 3.2, "pauseInsideSecs": 1.1, "hedges": 4, "hindiAnswers": 2, "voicePct": 80},
+      "speaking": {"fillersPerMin": 0.8, "wpm": 112, "pauseBeforeSecs": 3.2, "pauseInsideSecs": 1.1, "hedges": 4, "hindiAnswers": 2, "voicePct": 80, "unclearWords": 3},
       "englishPatterns": [{"name": "past tense", "count": 3, "tip": "…", "examples": [{"said": "I use Redis there", "better": "I used Redis there"}]}],
       "habit": "answer_first",
       "habits": [{"id": "answer_first", "count": 4, "of": 6}],
@@ -50,6 +50,8 @@ What the server does keep right is the **data**: each scorecard writes one Progr
   ]
 }
 ```
+
+`speaking.unclearWords` (since 2026-12-28, `ENG-07`): the count of Words that were not clear, set when `PUT /api/scorecards/{id}/clarity` saves them, and missing until then (and in interviews without the voice and mic on this laptop or recordings). The Speaking window charts it only once an interview has it (`PROG-07`).
 
 - `entries` are oldest first. `questions[].topic` is already resolved to the final topic (merges followed), so the page only groups by it.
 - `kind` is `question`, `coding`, `sql`, `design` or `hands_on`. Coding, SQL and System design count under the subjects "DSA", "SQL" and "System design"; a hands-on task counts under its own topic, not DSA (`SCORE-19`, [../product/06-scorecard-and-history.md](../product/06-scorecard-and-history.md#progress-where-you-stand)).

@@ -79,9 +79,10 @@ class MoreVoicesTest extends ApiTestBase {
     @Test
     void threeMoreServicesWaitBelowTheBrowserVoice() throws Exception {
         JsonNode c = get("/api/tts/config").json();
-        assertEquals(11, c.path("services").size());
+        assertEquals(12, c.path("services").size());
         assertEquals(
-                "[\"browser\",\"google\",\"azure\",\"sarvam\",\"deepgram\",\"cartesia\",\"elevenlabs\",\"smallest\","
+                "[\"browser\",\"local\","
+                + "\"google\",\"azure\",\"sarvam\",\"deepgram\",\"cartesia\",\"elevenlabs\",\"smallest\","
                 + "\"speechmatics\",\"gemini\",\"gnani\",\"vartaloop\"]",
                 c.path("order").toString());
         assertEquals(20_000, row("cartesia").path("usage").path("free").asLong());

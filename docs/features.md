@@ -9,7 +9,8 @@ State on 2026-12-27, checked against the code (on 2026-12-28 only the lines for 
 ## Where we are
 
 - **Last finished (2026-12-27):** the backend split into controllers, services and repositories for every feature; `/api/store` and its import removed; Cut from the end in the study timer stops at the finish time.
-- **Next:** From my notes until every point is covered (`SETUP-14`, `INT-38`; built on 2026-12-28) passed its browser checks with a note of 3,300 words and a fake AI; it needs a try with a real AI.
+- **Now (2026-12-28):** Release 2, at the user's word: the local engine, voice and mic first (`VOICE-15` to `VOICE-17`), then recordings (`SCORE-29`) and clear words (`ENG-07`); the reminder (`DAILY-19`) was dropped the same day.
+- **Also waiting:** From my notes until every point is covered (`SETUP-14`, `INT-38`; built on 2026-12-28) passed its browser checks with a note of 3,300 words and a fake AI; it needs a try with a real AI.
 - **Then (suggested):** real interviews on free AI with real keys (`AI-01`, `AI-36`, the AI tests `AI-22` to `AI-26`), then the coding, SQL and design parts of the scorecard screen (`SCORE-11` to `SCORE-13`) and "How do I say this in English?" (`DAILY-13`).
 - **Paused at the user's word:** "Add your own service" for the voice (see `product/12-open-questions.md`).
 
@@ -42,12 +43,23 @@ What the columns mean: **Total** is how many requirements the feature has; **Bui
 | [Accessibility](#accessibility) (`A11Y-`) | 3 | 3 | 0 | 0 | 0 | 0 |
 | [Maintainability](#maintainability) (`MAINT-`) | 4 | 4 | 0 | 0 | 0 | 0 |
 | **Release 1** | **305** | **262** | **18** | **12** | **8** | **5** |
+| [Release 2](#release-2) (started 2026-12-28) | 6 | 0 | 1 | 4 | 0 | 1 |
 
-Later (`P2-`): 14 items, plus 5 moved into Release 1 and 2 dropped.
+Later (`P2-`): 11 items, plus 5 moved into Release 1, 2 moved into Release 2 and 3 dropped (the daily reminder moved to Release 2 and was then dropped).
 
 ## What is left
 
 Everything not yet ✓, in one list.
+
+### Release 2 (6)
+
+Built in this order (decided 2026-12-28):
+
+- `VOICE-17` The local engine (Release 2): `speech/` (setup, helper, tests) and the backend's helper process with its System check line are built (2026-12-28); left: `install.sh` asking for it (with `APP-13`), and a setup on the user's own data folder.
+- `VOICE-15` Rehearse voice, on this laptop (Release 2): built on 2026-12-28 (the `local` voice, four voices, English only, put first once, its row in Settings › Voice, `local-speech-flow.mjs`); needs a real test: interviews with it, once `speech/setup.sh` runs on the user's own data folder.
+- `VOICE-16` Rehearse mic, on this laptop (Release 2): built on 2026-12-28 (the `local` mic, the page's PCM worklet `features/voice/pcm.worklet.js`, "On this laptop" in Your mic, Hindi and failures go to Chrome); needs a real test: the user's own voice on the real mic, in interviews.
+- `SCORE-29` Listen to your answer (Release 2): built on 2026-12-28 (the page's `features/voice/answer-recorder.js`, `PUT /api/interview/recordings/{n}`, the move with the scorecard, trash and Undo, ▶ Play under each spoken answer, Save my answers' recordings in Settings › Voice, `recordings-flow.mjs`); needs a real test: Play on the user's own interviews.
+- `ENG-07` Words that were not clear (Release 2): built on 2026-12-28 (`POST /api/speech/listen`, `PUT /api/scorecards/{id}/clarity`, `heard` on spoken turns, the page's comparison `features/reports/clarity.logic.js`, the scorecard section with ▶ Your voice and ▶ Rehearse voice, the Speaking window's count, `clarity-flow.mjs`); needs a real test: the user's own interviews, and the draft rules (which words are left out, how sure is "not sure").
 
 ### To do (8)
 
@@ -556,6 +568,19 @@ Everything not yet ✓, in one list.
 | MAINT-03 | One end-to-end test runs a whole interview without a real AI. | P1 | ✓ Built |  |
 | MAINT-04 | Every API and data design is written in docs/, and is updated along with the… | P1 | ✓ Built |  |
 
+### Release 2
+
+Requirements decided on 2026-12-28 and written next to their features in `product/` (`VOICE-15` to `VOICE-17` in [product/04-interview-setup.md](product/04-interview-setup.md), `SCORE-29` and `ENG-07` in [product/06-scorecard-and-history.md](product/06-scorecard-and-history.md), `DAILY-19` in [product/13-daily-practice.md](product/13-daily-practice.md)). They are not counted in the Release 1 rows above.
+
+| ID | Requirement | Priority | Status | What is left |
+| --- | --- | --- | --- | --- |
+| VOICE-15 | Rehearse voice, on this laptop | P1 | 🧪 Needs a real test | Built: backend `local` voice and its Settings row; tested with the real helper in `local-speech-flow.mjs`. Left: interviews with it. |
+| VOICE-16 | Rehearse mic, on this laptop | P1 | 🧪 Needs a real test | Built: backend `local` mic, the page's PCM worklet and "On this laptop"; tested with a WAV as Chrome's fake mic. Left: the user's own voice. |
+| VOICE-17 | The local engine | P1 | ◐ Partly | `speech/` and the backend's helper process (`worker/SpeechHelper`) with the System check line are built; left: `install.sh` asking for it (`APP-13`). |
+| SCORE-29 | Listen to your answer | P1 | 🧪 Needs a real test | Built: recorder, upload, move, trash, ▶ Play, the Settings switch; tested with Chrome's fake mic in `recordings-flow.mjs`. Left: the user's own interviews. |
+| ENG-07 | Words that were not clear | P1 | 🧪 Needs a real test | Built: the second listen, the comparison, the section and the Speaking count; tested with the real helper on a voice-made answer in `clarity-flow.mjs`. Left: the user's own interviews and the draft rules. |
+| DAILY-19 | Daily reminder | P1 | ✗ Dropped | Dropped on 2026-12-28: the user does not want a notification. |
+
 ### Later (after Release 1)
 
 `P2-` requirements, written in [product/11-roadmap.md](product/11-roadmap.md).
@@ -564,7 +589,7 @@ Everything not yet ✓, in one list.
 | --- | --- | --- | --- | --- |
 | P2-01 | Progress over time |  | → Moved | Now PROG-09 (in Release 1). |
 | P2-02 | Scorecard export |  | ⏭ Later |  |
-| P2-03 | Rehearse's own voice service (next release, decided) |  | ⏭ Later |  |
+| P2-03 | Rehearse's own voice service (next release, decided) |  | → Moved | Now VOICE-15 to VOICE-17 (in Release 2). |
 | P2-04 | Better control of notes |  | ⏭ Later |  |
 | P2-05 | Export and import |  | ⏭ Later |  |
 | P2-06 | Search and filters in history |  | ⏭ Later |  |
@@ -576,13 +601,13 @@ Everything not yet ✓, in one list.
 | P2-12 | Panel interview |  | ⏭ Later |  |
 | P2-13 | The full interview loop |  | ⏭ Later |  |
 | P2-14 | English progress |  | → Moved | Now PROG-07, PROG-09 (in Release 1). |
-| P2-15 | Accent and pronunciation |  | ⏭ Later |  |
+| P2-15 | Accent and pronunciation |  | ⏭ Later | Its clear-words part is ENG-07 (in Release 2); the tone of voice and the accent stay later. |
 | P2-16 | More languages in coding |  | ⏭ Later |  |
 | P2-17 | Machine coding round |  | ⏭ Later |  |
-| P2-18 | Daily reminder |  | ⏭ Later |  |
+| P2-18 | Daily reminder |  | ✗ Dropped | Moved to DAILY-19, then dropped on 2026-12-28. |
 | P2-19 | Several accounts per provider |  | → Moved | Now AI-36 (in Release 1). |
 | P2-20 | Backup to Google Drive |  | ⏭ Later |  |
-| P2-21 | Listening to your own voice |  | ⏭ Later |  |
+| P2-21 | Listening to your own voice |  | → Moved | Now SCORE-29 (in Release 2). |
 
 ## Keeping this file current
 

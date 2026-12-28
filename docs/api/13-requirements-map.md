@@ -51,6 +51,9 @@ Every Release 1 requirement in [../product/](../product/README.md) is listed her
 | VOICE-12 | `GET`, `POST /stt/config`, `DELETE /stt/config/deepgram/key`, `POST /stt/check/deepgram`, `POST /stt/streams`, `POST /stt/streams/{id}/audio`, `GET /stt/streams/{id}/words`, `DELETE /stt/streams/{id}` |
 | VOICE-13 | `GET`, `POST /tts/config` (`deepgram`, the mic's key), `GET /tts/voices?service=deepgram`, `POST /tts`, `POST /tts/check/deepgram` |
 | VOICE-14 | `GET`, `POST /tts/config`, `GET /tts/voices`, `POST /tts`, `POST /tts/check/{service}` (`cartesia`, `elevenlabs`, `smallest`, `speechmatics`, `gemini`, `gnani`, `vartaloop`) |
+| VOICE-15 | `GET`, `POST /tts/config` (`local`), `GET /tts/voices?service=local`, `POST /tts` |
+| VOICE-16 | `GET`, `POST /stt/config` (`use: "local"`), `POST /stt/streams`, `POST /stt/streams/{id}/audio`, `GET /stt/streams/{id}/words`, `DELETE /stt/streams/{id}` |
+| VOICE-17 | `GET /system` (`speech`); the helper (`speech/helper.py`, `speech/setup.sh`) is not an endpoint |
 
 ## Live interview (`INT-*`)
 
@@ -121,12 +124,14 @@ Every Release 1 requirement in [../product/](../product/README.md) is listed her
 | SCORE-26 | `POST /chat`, `PUT /interview/parts/{key}`, `POST /scorecards` (`questions[].english`, `questions[].explain.note`, `english.corrections[].questions`), `GET /scorecards/{id}`; the summing up by question is in the page |
 | SCORE-27 | `PUT /scorecards/{id}` (the page keeps `wrong` in each question; the server checks only the form) |
 | SCORE-28 | `PUT /interview/parts/{key}` (one piece per part), `POST /scorecards` (`evaluation.topics` joined by topic in the page) |
+| SCORE-29 | `PUT /interview/recordings/{n}`, `PUT /interview/turns/{n}` (`recorded`), `POST /scorecards` (moves them), `GET /scorecards/{id}/recordings`, `GET /scorecards/{id}/recordings/{n}`, `GET /recordings`, `DELETE /scorecards/{id}`, `DELETE /interview` |
 | HIST-01, HIST-05 | `GET /scorecards` |
 | HIST-02 | `GET /scorecards/{id}` |
 | HIST-03 | `DELETE /scorecards/{id}`, `POST /undo/{undoId}` |
 | HIST-04 | `GET /scorecards/{id}`, `PUT /settings` (`ask`, `weak`), `POST /chat` |
 | ENG-01, ENG-03 to ENG-06 | `POST /chat`, `POST /scorecards` (`evaluation.english`, `revision`) |
 | ENG-02 | `POST /chat`, `POST /scorecards` (`evaluation.english.patterns`, `englishPatterns` with every sample), `GET /english/patterns` (`level`, `sampleCount`: "Your patterns" and "New this time") |
+| ENG-07 | `PUT /interview/turns/{n}` (`heard`), `POST /speech/listen`, `GET /scorecards/{id}/recordings/{n}`, `PUT /scorecards/{id}/clarity`, `POST /tts` (`local`) |
 
 ## Progress (`PROG-*`)
 
@@ -157,6 +162,7 @@ Every Release 1 requirement in [../product/](../product/README.md) is listed her
 | DAILY-15 | `GET /revision?view=due`, `POST /revision/{id}/attempts`, `POST /revision/results` (`parts` for a story), `GET /revision?view=waiting`, `POST /chat` |
 | DAILY-17 | `POST /scorecards` (`englishPatterns`), `POST /english/checks`, `POST /explain/{date}/tries` (`check.corrections`), `GET /english/patterns` (`level`, `chart`, `sessions`), `GET /english/patterns/{id}` (every sample), `PUT /english/patterns/{id}` |
 | DAILY-18 | `GET /explain`, `GET /explain/{date}`, `PUT /explain/{date}`, `POST /explain/{date}/tries`, `POST /explain/{date}/tries/{prompt}/{n}/check`, `GET /calendar` |
+| DAILY-19 | Dropped on 2026-12-28: no endpoints |
 | DAILY-16 | `GET`, `POST /my-answers` (`kind: "story"`), `GET`, `PUT`, `DELETE /my-answers/{id}`, `POST /my-answers/{id}/practice` (`partsHit`), `POST /chat` |
 
 ## Study timer (`STUDY-*`)
@@ -279,5 +285,5 @@ These are done entirely by the page, the launcher, `install.sh`, or a test scrip
 ## Room left for later ideas
 
 - `P2-05` (export and import), `P2-20` (Drive backup): the data folder is plain files, and keys are apart, so both can copy the folder.
-- `P2-03` (our own voice service): a new id in [08-voice.md](08-voice.md) that runs on this computer.
+- `P2-03` (our own voice service): now `VOICE-15` to `VOICE-17` (Release 2, 2026-12-28), the id `local` in [08-voice.md](08-voice.md).
 - `P2-16` (more languages): `POST /run/<language>` next to `POST /run/java`.

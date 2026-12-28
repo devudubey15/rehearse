@@ -11,6 +11,34 @@ export const pillCls = s => s <= 2 ? 'pill weak' : 'pill';
 
 export const chips = (names, flags, prefix, okWord, noWord) => names.map((n, i) => html`<li class="${flags[i] ? '' : 'no'}"><span aria-hidden="true">${flags[i] ? '✓' : '✕'}</span><span class="vh">${flags[i] ? okWord : noWord}</span>${n}</li>`);
 
+/** SCORE-29: ▶ Play and the length of the spoken answer's recording. */
+export function recHtml(S, q) {
+  const r = C.answerRecording(S.sc, q, S.recs);
+  if (!r) return '';
+  const on = S.playing === r.n;
+  return html`<div class="qa-rec"><button type="button" class="btn ghost sm" data-act="play" data-n="${r.n}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${on ? 'Stop your answer' : 'Play your answer'}">${on ? '■ Stop' : '▶ Play'}</button>${r.len ? html`<span class="tiny muted">${r.len}</span>` : ''}<span class="tiny muted">Your voice, kept on this computer</span></div>`;
+}
+
+/**
+ * ENG-07: Words that were not clear. S.clear: the saved view (C.clarityView), S.listen: {done, of} while the second
+ * listen runs. Each word: its sentence, ▶ the user's voice at that moment and ▶ the word said by Rehearse voice.
+ */
+export function clarityBody(S) {
+  const v = S.clear;
+  if (!v) return html`<div class="scr-p soft" role="status">Listening to your answers again on this laptop… ${S.listen ? S.listen.done + ' of ' + S.listen.of : ''}</div>`;
+  if (!v.words.length) return html`<div class="scr-p soft">Every word came through clearly.</div>`;
+  return html`<ol class="clr">${v.words.map(w => {
+    const on = S.playing === 'clip' + w.i;
+    return html`<li><div class="scr-row start"><span class="grow1"><strong class="scr-big">${w.w}</strong>${w.note ? html` <span class="scr-s">· ${w.note}</span>` : ''}</span>
+        ${w.times > 1 ? html`<span class="tagx">${w.times} times</span>` : ''}</div>
+      ${w.line ? html`<div class="scr-s2">“${w.line}”</div>` : ''}
+      <div class="qa-rec"><button type="button" class="btn ghost sm" data-act="clip" data-i="${w.i}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${'Your voice saying ' + w.w}">${on ? '■ Stop' : '▶ Your voice'}</button>
+        <button type="button" class="btn ghost sm" data-act="sayword" data-i="${w.i}" aria-label="${'Rehearse voice saying ' + w.w}">▶ Rehearse voice</button>
+        <span class="tiny muted">Q${(Number(w.q) || 0) + 1}</span></div></li>`;
+  })}</ol>
+    ${v.count > v.words.length ? html`<div class="scr-s">The ${v.words.length} most frequent of ${v.count} words.</div>` : ''}`;
+}
+
 /** SCORE-27: ① the user's own words, ② the right answer, ③ where they went wrong. */
 export function qThree(S, q) {
   const said = C.answerText(S.sc, q).trim();
@@ -19,7 +47,8 @@ export function qThree(S, q) {
   const old = !Array.isArray(q.wrong); // scorecards before 2026-12-23 kept wrong and missed points together
   return html`<div class="qa3">
     <div class="qa"><div class="sub"><span class="qa-n">1</span>Your answer</div>
-      ${said ? html`<blockquote class="qa-you">${said}</blockquote>` : html`<div class="scr-p soft">You skipped this question.</div>`}</div>
+      ${said ? html`<blockquote class="qa-you">${said}</blockquote>` : html`<div class="scr-p soft">You skipped this question.</div>`}
+      ${recHtml(S, q)}</div>
     <div class="qa"><div class="sub"><span class="qa-n">2</span>The right answer</div>
       <div class="scr-p">${q.better || 'Not given for this question.'}</div></div>
     <div class="qa"><div class="sub"><span class="qa-n">3</span>Where you went wrong · ${q.score} / 5</div>
@@ -286,6 +315,9 @@ export function mainHtml(S) {
     next: S.engView.count || S.engView.yours.length || S.engView.fresh.length
       ? html`read each better sentence aloud once. Your patterns come back in today's focus and explain practice. <button type="button" class="lnk2 inl" data-act="patterns">All your patterns</button>`
       : html`keep explaining in full sentences. <button type="button" class="lnk2 inl" data-act="patterns">All your patterns</button>`}));
+  if (S.clear || S.listen) sections.push(sectionHtml(S, 'clear', 'Words that were not clear', S.clear ? C.clarityLineOf(S.clear) : 'Listening…', clarityBody(S), {
+    intro: 'Words from your recordings that did not come through clearly: you fixed them by typing, the second listen heard another word, or it was not sure. Your accent is not judged, and these are not English mistakes: they lower no score.',
+    next: S.clear && S.clear.words.length ? 'play your voice, then Rehearse voice, and say each word clearly once.' : ''}));
   const sqlList = e.sql || [];
   if (sqlList.length) sections.push(sectionHtml(S, 'sql', 'SQL query', sqlList.length === 1 ? str1(sqlList[0].title || sqlList[0].problem) + ((sqlList[0].results || {}).hidden ? ' · ' + sqlList[0].results.hidden.join(' of ') + ' hidden passed' : '') : plural(sqlList.length, 'query problem'), sqlBody(S)));
   if (e.design) sections.push(sectionHtml(S, 'design', 'System design', (e.design.kind === 'lld' ? 'Low-level design' : 'High-level design') + ' · ' + plural((e.design.parts || []).length, 'part'), designBody(S)));

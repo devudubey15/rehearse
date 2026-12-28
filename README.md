@@ -78,4 +78,4 @@ docs/       product, API and data design
 
 ## License
 
-Rehearse is licensed under the [MIT License](LICENSE). Notices for third-party software and fonts are in [`THIRD-PARTY-NOTICES`](THIRD-PARTY-NOTICES).
+Rehearse is licensed under the [MIT License](LICENSE), except the optional local voice and mic in [`speech/`](speech/), which is under the [GPL-3.0-or-later](speech/LICENSE) because it uses GPL packages. Notices for third-party software and fonts are in [`THIRD-PARTY-NOTICES`](THIRD-PARTY-NOTICES).

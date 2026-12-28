@@ -246,6 +246,7 @@ How the files load: `index.html` loads `src/main.js` as a module. `main.js` impo
 | `reports.screen.js` | Reports (board Scorecard, HIST-01..05, SCORE-07, SCORE-14, SCORE-15, SCORE-17, SCORE-18, SCORE-25): the list of past |
 | `score.logic.js` | fixed lists (HABITS, COMPETENCIES, RED_FLAGS, ENGLISH_PATTERNS),<br>answerStats, scorecardPieces/pieceTurns,<br>buildPiecePrompt/normalizePiece,<br>buildFinalPrompt/normalizeFinal,<br>countHabits/countPatterns/mergeCorrections,<br>sinceLast, pickRevision, coverageOf,<br>assembleScorecard (→ the POST /api/scorecards body),<br>scorecardMarkdown |
 | `scorecard.logic.js` | the scorecard screen's pure parts: labels,<br>listRow (past list), sinceChips,<br>areasOf, revisionPicks/revisionBody,<br>weakTopicsOf, answerText, buildRecheckPrompt/normalizeRecheck |
+| `clarity.logic.js` | Words that were not clear (ENG-07): `clarityOf` compares each spoken answer's sent text, the mic's own text (`heard`) and the second listen's words (no AI); `clarityView`, `clarityLine`, `clarityTurns`; draft rules at the top |
 
 #### `features/revision/`: Revision list and session
 
@@ -289,6 +290,8 @@ How the files load: `index.html` loads `src/main.js` as a module. `main.js` impo
 | --- | --- |
 | `voice.js` | Voice: browser speech (interviewer voice) and the mic (Chrome recognition, en-IN; online by default, `start(h, {onDevice})` from the Settings switch `micOnDevice`; `onHeard(fin, interim, unsurePieces)`) |
 | `voice.logic.js` | Voice and the quiet parts of the live interview (pure logic, no DOM): the signs for long answers and silence |
+| `pcm.worklet.js` | The mic on this laptop (VOICE-16): an AudioWorklet that turns the mic into 16 kHz mono 16-bit PCM parts of 250 ms; loaded by `voice.js` with `audioWorklet.addModule`, so it imports nothing |
+| `answer-recorder.js` | Listen to your answer (SCORE-29): `AnswerRecorder` records the mic with `MediaRecorder` (Opus, 16 kbps) only while the mic is on during an answer (`on()`, `off()` pause it), `take()` gives `{ms, blob}` for the spoken answer, `drop()` throws it away |
 
 #### `tests/unit/`: node:test tests of the pure logic and the source rules (`npm test`)
 
@@ -313,6 +316,7 @@ How the files load: `index.html` loads `src/main.js` as a module. `main.js` impo
 | `report.test.mjs` | building the scorecard: pieces,<br>steps, figures, Since last time from Progress,<br>the transcript without fixed lines |
 | `revision.test.mjs` | Tests for revision (features/revision/revision.logic.js): counts, filters, rows, tries, session items, check prompt and reply, outcomes. |
 | `scview.test.mjs` | the scorecard screen's pure parts |
+| `clarity.test.mjs` | Tests for features/reports/clarity.logic.js: differs, typed, unsure, the words left out, "hash map" = "HashMap", rewrites, counts and the cut, the view |
 | `setup.test.mjs` | ratings, weak lists, estimate, Start rules |
 | `source-rules.test.mjs` | Rules every source file of the page keeps: the page shell, the module imports, nothing from the internet |
 | `sql.test.mjs` | Tests for the SQL round (features/sql/sql.logic.js): which topics get a problem, picking, run requests, run summaries, the |
@@ -320,6 +324,7 @@ How the files load: `index.html` loads `src/main.js` as a module. `main.js` impo
 | `sysset.test.mjs` | Settings voice/data/system logic |
 | `tools.test.mjs` | seed.mjs and shot.mjs parse; seed.mjs refuses a folder outside the night scratch |
 | `voice.test.mjs` | Tests for features/voice/voice.logic.js: signs, sleep, breaks, voices, speech chunks. |
+| `pcm-worklet.test.mjs` | Tests for features/voice/pcm.worklet.js (run in a `vm` with the audio thread's globals): 48 and 44.1 kHz to 16 kHz in parts of 4,000 samples, flush. |
 
 #### `tests/e2e/`: browser flows against the jar on scratch data, and their tools (see Test tools)
 
@@ -352,6 +357,9 @@ How the files load: `index.html` loads `src/main.js` as a module. `main.js` impo
 | `voice-flow.mjs` | browser flow of voice, mic,<br>Repeat, Say it simpler, breaks,<br>sleep, offline and the signs (fake speech, mic and AI) |
 | `mic-service-flow.mjs` | Browser flow of the mic's speech service (VOICE-12): Settings › Voice › Your mic with Deepgram, audio through the backend to a fake Deepgram, the fall-back to Chrome |
 | `voice-service-flow.mjs` | Browser flow of the voice service (F24, VOICE-03, VOICE-07, VOICE-08): Settings › Voice with the Browser voice \| Google voice |
+| `local-speech-flow.mjs` | Browser flow of the voice and mic on this laptop (VOICE-15 to VOICE-17) with the real speech helper: `node local-speech-flow.mjs <out> <speech-dir>` (a folder set up by `speech/setup.sh`, linked into the scratch data; skipped without one). The fake mic plays a WAV the local voice made; 24 checks |
+| `recordings-flow.mjs` | Browser flow of the recordings (SCORE-29): `node recordings-flow.mjs <out>` (its own fresh seeded server, Chrome's fake mic): the recorder pauses and resumes, the upload, the move with the scorecard, ▶ Play and Stop, the Settings switch and size, delete and Undo; 19 checks |
+| `clarity-flow.mjs` | Browser flow of Words that were not clear (ENG-07) with the real speech helper: `node clarity-flow.mjs <out> <speech-dir>` (skipped without one). The fake mic plays an answer the local voice made; the second listen, the saved words, ▶ Your voice, ▶ Rehearse voice, no second listen on a second open, the Speaking window; 17 checks |
 
 </details>
 
@@ -903,7 +911,7 @@ Page: `Voice` (features/voice/voice.js) has `loadService()` (called at start and
 
 Backend: `service/MicService` with `provider/mic/DeepgramStt` ( settings under `"stt"` in `config.json`, the key check and the credit left, one live WebSocket to Deepgram per answer, KeepAlive every 4 s, a stream with no audio for 30 s ends), `controller/MicController` (8 routes under `/api/stt`; no writer role needed, so `core/api.js` `NO_STORE` lists them). Tests point it at a fake with `REHEARSE_STT_BASE_DEEPGRAM`.
 
-Page: `Voice.mic` (features/voice/voice.js) keeps its shape: `start(h, {onDevice, keyterms, lang})`, `stop()`, plus `service` ('deepgram' or 'chrome') and `loadService()` (called with `Voice.loadService()` and at each interview start, which also gives Deepgram its two tries again).
+Page: `Voice.mic` (features/voice/voice.js) keeps its shape: `start(h, {onDevice, keyterms, lang})`, `stop()`, plus `service` ('local', 'deepgram' or 'chrome') and `loadService()` (called with `Voice.loadService()` and at each interview start, which also gives Deepgram its two tries again).
 
 - With Deepgram ready, `start` records with `MediaRecorder` (webm/opus, 250 ms parts, sent in order to `POST /api/stt/streams/{id}/audio`) and reads `GET /api/stt/streams/{id}/words` line by line; `C.sttLine` turns a line into `onHeard(fin, interim, unsure)`, unsure words next to each other being one piece (`STT_UNSURE_BELOW`, draft 0.7).
 - Any failure (open, a part, an error line, the words ending while the mic is on) moves the answer to Chrome's recognition with one toast; after two failures Chrome hears until `loadService()` runs again.
@@ -915,6 +923,30 @@ Page: `Voice.mic` (features/voice/voice.js) keeps its shape: `start(h, {onDevice
 - Drag and drop (VOICE-08, AI-12): Settings › Voice rows have `[data-vgrip]`, the list is `[data-vlist]`, the chips box `[data-vadd]`; `C.placeVoice(order, id, at)` gives the new order and the voices that fell below the browser voice. Settings › AI uses `[data-ailist]` and `[data-aiadd]`; a dropped row only opens the usual remove confirm. A box that takes a drop gets `dz-over`.
 - Deepgram's voice (VOICE-13): a fourth row in Your voices (`deepgram`, after the browser voice until moved up). The backend reads its key from the mic's settings, so saving the key in either place shows it in both (`reloadTts` and `reloadStt` read both). The mic's row is `data-row="mic-deepgram"`, so it never clashes with the voice row. `ACCENT` turns `en-GB` into "British" in the voice list, and `voiceOptions` groups Deepgram's voices by accent with `<optgroup>`. `dgCreditHtml` is the one Deepgram credit bar (`C.sttCredit`: mic seconds plus voice characters), shown under Your mic and in the Deepgram voice row, also below the browser voice.
 - Browser check: `tests/e2e/mic-service-flow.mjs <out>` (its own fresh server, a fake Deepgram in Node for the mic, the check and the voice, Chrome's fake microphone, 26 checks).
+
+### Voice and mic on this laptop (VOICE-15, VOICE-16, 2026-12-28)
+
+- The backend lists `local` first under both `GET /api/tts/config` and `GET /api/stt/config`, with `needsKey: false`, `check` `ok` or `not_set_up`, and `setupCommand` while it is not set up. The first time it is found ready, the backend puts the voice first and chooses the mic once (`speech.placed`).
+- Your voices: `localBody` gives ① Set up (done, or `setupHtml`: the command with Copy and Look again), ② Voice (`voiceStep`, shared with the key services) and ③ Hear it. `C.ttsStatus` says "Not set up"; `C.voicesTogether` marks it `unlimited`, so the box says "No limit". Its chip sits in the "On this laptop" group.
+- Your mic: "Chrome (free) | On this laptop | Deepgram" (`S.sttPick`); `localMicHtml` is `data-row="mic-local"`. "On this laptop" is saved only once it is ready; until then the panel shows the command, and Look again (`data-act=local-again`) saves it once the setup is there.
+- `Voice.mic`: with `use: "local"` ready, `start` loads `pcm.worklet.js` in an `AudioContext`, sends its PCM parts with `Content-Type: audio/L16; rate=16000`, and on Stop flushes the worklet, then ends the stream. The words come as final lines only, one per piece after a pause (no guesses). `serviceFor(lang)` is `chrome` for a Hindi answer, because the mic on this laptop hears English only. Failures fall back to Chrome with "Rehearse mic is not working, so the mic uses Chrome now." The interview shows Google's mic notice only when Chrome hears.
+- Settings' mic test waits up to 15 s for the laptop's words (`micTest` `here`), because it loads the model the first time and writes at a pause.
+
+### Listen to your answer (SCORE-29, 2026-12-28)
+
+- `features/voice/answer-recorder.js`: the interview screen's `paintMic` calls `AnswerRecorder.on()` while the mic is on in the answer phase and Save my answers' recordings (`saveRecordings`, default on) is on, `off()` otherwise; it has its own `getUserMedia`, so it records whichever mic writes (Chrome, the laptop or Deepgram). A new answer, a phase change and leaving the screen `drop()` it.
+- `Live.send` gets `recording: AnswerRecorder.take()` for a spoken answer, marks the turn `recorded: true, recordedMs`, and queues `PUT /api/interview/recordings/<n>?interview=<id>` (raw `audio/webm`); the scorecard POST waits for that queue. A failed upload is quiet: the answer keeps no Play.
+- `score.logic.js` keeps `n` and `recordedMs` on the scorecard's answers; `scorecard.logic.js` `answerRecording(sc, q, recs)` gives `{n, len}` when the answer was spoken and its recording is in `GET /api/scorecards/<id>/recordings`.
+- The scorecard's question shows `.qa-rec` under "Your answer": ▶ Play / ■ Stop (`data-act=play`), the length and "Your voice, kept on this computer". Play fetches the audio with the token and plays it from a `blob:` URL (CSP `media-src blob:`).
+- Settings › Voice › Your mic: the switch `data-act=saverec` and "Kept now: N recordings, X MB." from `GET /api/recordings`.
+
+### Words that were not clear (ENG-07, 2026-12-28)
+
+- The interview screen keeps `micAll`, everything the mic wrote for the answer; `Live.send` saves it as the turn's `heard` when the sent text differs, and `assembleScorecard` keeps it.
+- `reports.screen.js` `listenAgain`: the first time a scorecard with recordings opens while `GET /api/stt/config` shows `local` with `check: "ok"`, it asks `POST /api/speech/listen` for each recorded answer, one at a time ("Listening to your answers again on this laptop… 1 of 3"), then `C.clarityOf` and `PUT /api/scorecards/<id>/clarity`. It goes on if the screen is left; `setup` stops it quietly, so the section stays hidden.
+- `clarity.logic.js` (drafts): a word counts when the user typed over the mic's word (`typed`), when the second listen heard another word in that place (`differs`), or heard it with confidence under 0.5 (`unsure`). Changed places longer than 3 words are rewrites and do not count; names (Title case inside a sentence, unless the interviewer said the word), numbers, fillers and short common words are left out; "hash map" = "HashMap". The same word in several places is one item with `times`; at most 10, the most frequent first.
+- The scorecard's section **Words that were not clear** (its own section after English mistakes, because these are not mistakes): the word, why, its words around it, ▶ Your voice (`data-act=clip`: the recording decoded with `decodeAudioData`, played from 0.3 s before to 0.3 s after the word) and ▶ Rehearse voice (`data-act=sayword`: `Voice.speak(word, {service: 'local'})`).
+- Home › Speaking: `C.speakingFigures` adds "Words that were not clear" (`speaking.unclearWords`) once any interview has it.
 
 ### Unsure mic pieces and pauses (E3, 2026-12-23)
 

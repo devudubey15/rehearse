@@ -125,7 +125,7 @@ ok((conf.providers.find(p => p.id === 'custom') || {}).ready === true, 'the cust
 
 // ---------- Chrome ----------
 const port = 9300 + Math.floor(Math.random() * 300);
-const chrome = spawn('google-chrome', ['--headless=new', '--remote-debugging-port=' + port, '--user-data-dir=' + path.join(NIGHT, 'scratch/chrome-drive'), '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', 'about:blank'], {stdio: 'ignore'});
+const chrome = spawn('google-chrome', ['--headless=new', '--mute-audio', '--remote-debugging-port=' + port, '--user-data-dir=' + path.join(NIGHT, 'scratch/chrome-drive'), '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', 'about:blank'], {stdio: 'ignore'});
 let legacyCalls = 0;
 const chatProviders = [];
 

@@ -90,7 +90,16 @@ test('every import points at a file that exists and exports the names asked for'
 test('main.js reaches every script, and styles/index.css lists every style sheet once', () => {
   const seen = new Set();
   const reexports = f => [...read(f).matchAll(/^export\s*\*\s*from\s*['"]([^'"]+)['"]/gm)].map(m => path.resolve(path.dirname(f), m[1]));
-  const visit = f => { if (seen.has(f)) return; seen.add(f); importsOf(f).forEach(i => visit(i.from)); reexports(f).forEach(visit); };
+  // an AudioWorklet module is loaded with audioWorklet.addModule(new URL('./x.worklet.js', import.meta.url))
+  const worklets = f => [...read(f).matchAll(/new URL\(\s*['"](\.{1,2}\/[^'"]+\.worklet\.js)['"]\s*,\s*import\.meta\.url\s*\)/g)]
+    .map(m => path.resolve(path.dirname(f), m[1]));
+  const visit = f => {
+    if (seen.has(f)) return;
+    seen.add(f);
+    importsOf(f).forEach(i => visit(i.from));
+    reexports(f).forEach(visit);
+    worklets(f).forEach(visit);
+  };
   visit(path.join(SRC, 'main.js'));
   seen.add(path.join(SRC, 'theme-early.js'));
   for (const f of jsFiles) assert.ok(seen.has(f), `${rel(f)} is never loaded: import it from main.js or a module it loads`);

@@ -19,7 +19,8 @@ const get = async p => { const r = await fetch(URL_ + p.replace(/^\//, ''), {hea
 
 const port = 9600 + Math.floor(Math.random() * 300);
 const profile = path.join(os.homedir(), 'rehearse-front-night/scratch/chrome-f8');
-const chrome = spawn('google-chrome', ['--headless=new', '--remote-debugging-port=' + port, '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', 'about:blank'], {stdio: 'ignore'});
+const chrome = spawn('google-chrome', ['--headless=new', '--mute-audio', '--remote-debugging-port=' + port, '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars',
+  '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', 'about:blank'], {stdio: 'ignore'});   // the fake device: the answer's recording (SCORE-29)
 const problems = [], checks = [];
 let ws, seq = 0;
 const pending = new Map();
@@ -214,6 +215,10 @@ try {
   await sleep(300);
   let doc = await get('/api/interview');
   ok(doc.turns[1].via === 'voice' && doc.turns[1].text.startsWith('I am a final year student'), 'saved with via voice', doc.turns[1]);
+  ok(doc.turns[1].recorded === true && doc.turns[1].recordedMs > 0, 'the spoken answer was recorded while the mic was on (SCORE-29)', {r: doc.turns[1].recorded, ms: doc.turns[1].recordedMs});
+  { const f = path.join(os.homedir(), 'rehearse-front-night/scratch/server/data/rehearse/data/interview/recordings/1.webm');
+    let there = false; for (let i = 0; i < 50 && !(there = fs.existsSync(f)); i++) await sleep(100);
+    ok(there, 'its recording is saved with the interview', {f}); }
   ok(Number.isFinite(doc.turns[1].pauseBefore) && doc.turns[1].longPauses === 1 && doc.turns[1].pauseInside >= 2, 'the spoken answer saves its pauses (SCORE-05)', {b: doc.turns[1].pauseBefore, i: doc.turns[1].pauseInside, n: doc.turns[1].longPauses});
   ok(await ev(`!document.querySelector('.ans-mirror u.uns') && document.querySelector('#ans').value === ''`), 'sending clears the box and its underlines');
   ok(await ev(`[...document.querySelectorAll('.ln-you .who')].some(e => e.textContent === 'You · spoken')`), 'the transcript says spoken');

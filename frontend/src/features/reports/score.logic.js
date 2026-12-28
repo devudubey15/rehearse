@@ -509,7 +509,7 @@ function assembleScorecard(o) {
     stats: o.stats || answerStats(o.turns), focus: o.focus || null, problems: o.problems || [],
     turns: (o.turns || []).filter(t => !t.fixed).map(t => {   // fixed lines (Take your time, breaks) are not part of the transcript
       const x = {who: t.who, text: t.text};
-      if (t.who === 'me') { x.via = t.via; x.isCode = !!t.isCode; x.seconds = t.seconds; if (t.judgement) x.judgement = t.judgement; }
+      if (t.who === 'me') { x.n = t.n; x.via = t.via; x.isCode = !!t.isCode; x.seconds = t.seconds; if (t.judgement) x.judgement = t.judgement; if (t.recorded) x.recordedMs = Number(t.recordedMs) || 0; if (t.via === 'voice' && typeof t.heard === 'string') x.heard = t.heard; }   // n and recordedMs: SCORE-29; heard: ENG-07
       return x;
     }),
   };

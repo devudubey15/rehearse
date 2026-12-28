@@ -11,7 +11,7 @@ const URL_ = 'http://127.0.0.1:42017/';
 fs.mkdirSync(OUT, {recursive: true});
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const port = 9500 + Math.floor(Math.random() * 400);
-const chrome = spawn('google-chrome', ['--headless=new', '--remote-debugging-port=' + port, '--user-data-dir=' + path.join(os.homedir(), 'rehearse-front-night/scratch/chrome-f13'),
+const chrome = spawn('google-chrome', ['--headless=new', '--mute-audio', '--remote-debugging-port=' + port, '--user-data-dir=' + path.join(os.homedir(), 'rehearse-front-night/scratch/chrome-f13'),
   '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', 'about:blank'], {stdio: 'ignore'});
 let ws, seq = 0, fails = 0, total = 0;
 const pending = new Map(), problems = [];
@@ -50,7 +50,7 @@ try {
   // fake speech so nothing is played
   await ev(`(() => { window.__said = []; Rehearse.Voice.speak = (t, o) => { window.__said.push([t, o.rate, o.voice]); setTimeout(() => o.onEnd && o.onEnd(), 50); return true; }; return true; })()`);
   check('voice: title and sections', await ev(`document.querySelector('#v-h').textContent === 'Voice' && !!document.querySelector('#iv-h') && !!document.querySelector('#mic-h')`));
-  check('voice: like Settings › AI, Your voices has the browser voice, ready; the services are chips in Add a voice service (VOICE-08)', await ev(`(() => { const r = [...document.querySelectorAll('.vlist [data-row]')]; return r.map(x => x.dataset.row).join() === 'browser' && /Ready/.test(r[0].querySelector('.stat').textContent) && [...document.querySelectorAll('[data-vadd] [data-act=vadd]')].map(x => x.dataset.id).join() === 'google,azure,cartesia,elevenlabs,gemini,sarvam,deepgram,speechmatics,gnani,smallest,vartaloop'; })()`));
+  check('voice: like Settings › AI, Your voices has the browser voice, ready; the services are chips in Add a voice service (VOICE-08)', await ev(`(() => { const r = [...document.querySelectorAll('.vlist [data-row]')]; return r.map(x => x.dataset.row).join() === 'browser' && /Ready/.test(r[0].querySelector('.stat').textContent) && [...document.querySelectorAll('[data-vadd] [data-act=vadd]')].map(x => x.dataset.id).join() === 'local,google,azure,cartesia,elevenlabs,gemini,sarvam,deepgram,speechmatics,gnani,smallest,vartaloop'; })()`));
   await click('[data-act=vadd][data-id=google]'); await sleep(400);
   check('voice: Speaking now names the browser voice', await ev(`/Browser voice/.test(document.querySelector('[data-now]').textContent)`));
   check('voice: no yellow boxes (VOICE-08)', await ev(`!document.querySelector('#iv-h').closest('.scard').parentElement.querySelector('.note-hl')`));
@@ -135,7 +135,7 @@ try {
 
   // ---- System ----
   await go('#/settings/system');
-  check('system: five rows, each with a status pill like Settings › AI', await ev(`document.querySelectorAll('.crow').length === 5 && [...document.querySelectorAll('.crow')].every(r => r.querySelector('.stat'))`));
+  check('system: six rows (speech since Release 2), each with a status pill like Settings › AI', await ev(`document.querySelectorAll('.crow').length === 6 && [...document.querySelectorAll('.crow')].every(r => r.querySelector('.stat'))`));
   check('system: Chrome and Java ready', await ev(`[...document.querySelectorAll('.crow')].slice(0, 2).every(r => r.querySelector('.stat.ok'))`));
   check('system: a red row has "How to fix" with three steps, a green one has none', await ev(`[...document.querySelectorAll('.crow')].every(r => !r.querySelector('.fixbox') || (r.querySelector('.stat.bad') && r.querySelectorAll('.fix-steps li').length === 3))`));
   await ev(`(() => { window.__clip = null; Object.defineProperty(navigator, 'clipboard', {value: {writeText: async t => { window.__clip = t; }}, configurable: true}); return true; })()`);
@@ -144,7 +144,7 @@ try {
   else console.log('note no install command shown on this computer');
   await click('[data-act=recheck]');
   check('system: Check again shows "Looking at this computer…"', await ev(`document.body.innerText.includes('Looking at this computer')`));
-    check('system: and comes back', await waitFor(`!document.body.innerText.includes('Looking at this computer') && document.querySelectorAll('.crow').length === 5`));
+    check('system: and comes back', await waitFor(`!document.body.innerText.includes('Looking at this computer') && document.querySelectorAll('.crow').length === 6`));
   await send('Page.captureScreenshot', {format: 'png'}).then(s => fs.writeFileSync(path.join(OUT, 'flow-system.png'), Buffer.from(s.data, 'base64')));
 
   // ---- the part list ----

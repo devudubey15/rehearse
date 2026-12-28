@@ -20,7 +20,8 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * The System check in Settings (APP-14, docs/api/12-system.md "GET /api/system"): Google Chrome,
- * Java and javac, bubblewrap, the Claude Code CLI and Ollama, each with what it is needed for and the
+ * Java and javac, bubblewrap, the Claude Code CLI, Ollama and the local voice and mic (VOICE-17), each with what it
+ * is needed for and the
  * command that installs it.
  *
  * It only looks. It never installs anything and never runs sudo. It runs only three small things:
@@ -33,14 +34,17 @@ public final class SystemCheck {
     private final AiSettings config;
     private final Upstream upstream;
     private final Sandbox sandbox;
+    private final SpeechService speech;
     private final Path tmp;
 
     /** {@code tmp}: a folder for the short output of "google-chrome --version". */
-    public SystemCheck(Env env, AiSettings config, Upstream upstream, Sandbox sandbox, Path tmp) {
+    public SystemCheck(Env env, AiSettings config, Upstream upstream, Sandbox sandbox, SpeechService speech,
+            Path tmp) {
         this.env = env;
         this.config = config;
         this.upstream = upstream;
         this.sandbox = sandbox;
+        this.speech = speech;
         this.tmp = tmp;
     }
 
@@ -54,6 +58,7 @@ public final class SystemCheck {
         items.add(bwrap(s));
         items.add(claude());
         items.add(ollama());
+        items.add(speech.systemItem());
         return out;
     }
 

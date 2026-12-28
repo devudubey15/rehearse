@@ -113,6 +113,26 @@ public final class Store {
         }
     }
 
+    /** A file's size in bytes, or 0 when it does not exist. */
+    public long size(String rel) {
+        try {
+            return Files.size(path(rel));
+        } catch (IOException e) {
+            return 0;
+        }
+    }
+
+    /** A file's bytes, or null when it does not exist. */
+    public byte[] readBytes(String rel) {
+        try {
+            return Files.readAllBytes(path(rel));
+        } catch (NoSuchFileException e) {
+            return null;
+        } catch (IOException e) {
+            throw new ApiException(500, "server_error", "A saved file could not be read: " + rel);
+        }
+    }
+
     public boolean exists(String rel) {
         return Files.exists(path(rel));
     }
@@ -210,6 +230,20 @@ public final class Store {
     public void put(String rel, ObjectNode doc) throws IOException {
         mustHoldLock();
         SafeFiles.write(path(rel), Json.MAPPER.writeValueAsBytes(versioned(doc)));
+    }
+
+    /** Writes a file's bytes safely, as they are (a recording; no "v": it is not JSON). Call inside {@link #write}. */
+    public void putBytes(String rel, byte[] bytes) throws IOException {
+        mustHoldLock();
+        SafeFiles.write(path(rel), bytes);
+    }
+
+    /** Moves a file or folder to another place in the data folder (one rename). Call inside {@link #write}. */
+    public void move(String fromRel, String toRel) throws IOException {
+        mustHoldLock();
+        Path to = path(toRel);
+        Files.createDirectories(to.getParent());
+        SafeFiles.rename(path(fromRel), to);
     }
 
     /** Deletes one file or folder. Call inside {@link #write}. */

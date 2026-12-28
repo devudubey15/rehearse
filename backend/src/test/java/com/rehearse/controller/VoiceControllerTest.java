@@ -68,9 +68,9 @@ class VoiceControllerTest extends ApiTestBase {
     @Test
     void settingsAreSavedWithoutEverShowingTheKey() throws Exception {
         JsonNode first = get("/api/tts/config").json();
-        assertEquals(11, first.path("services").size(),
-                "Google, Azure, Sarvam AI, Deepgram (VOICE-13), Cartesia, ElevenLabs, Smallest.ai, Speechmatics, "
-                + "Gemini, Gnani and Vartaloop (VOICE-14)");
+        assertEquals(12, first.path("services").size(),
+                "Rehearse voice (VOICE-15), Google, Azure, Sarvam AI, Deepgram (VOICE-13), Cartesia, ElevenLabs, "
+                + "Smallest.ai, Speechmatics, Gemini, Gnani and Vartaloop (VOICE-14)");
         assertTrue(first.path("selected").isNull());
         assertFalse(service(first, "google").path("hasKey").asBoolean());
 
@@ -254,15 +254,15 @@ class VoiceControllerTest extends ApiTestBase {
         assertEquals("bad_key", bad.code());
         assertFalse(bad.text().contains("\"k\""));
         // a key that does not work is left out of the order until a new key is saved
-        assertEquals("bad_key", get("/api/tts/config").json().path("services").get(0).path("check").asText());
+        assertEquals("bad_key", service(get("/api/tts/config").json(), "google").path("check").asText());
         assertEquals("setup", post("/api/tts", j("{text:'Hi'}")).code());
         post("/api/tts/config", j("{service:'google', key:'k2'}"));
-        assertEquals("not_checked", get("/api/tts/config").json().path("services").get(0).path("check").asText());
+        assertEquals("not_checked", service(get("/api/tts/config").json(), "google").path("check").asText());
 
         assertEquals("rate_limited", post("/api/tts", j("{text:'Hi'}")).code());
         // VOICE-08: after a 429 the service is left alone (an hour, as Google gave no time), so nothing above the
         // browser voice is left
-        assertTrue(get("/api/tts/config").json().path("services").get(0).path("limitedUntil")
+        assertTrue(service(get("/api/tts/config").json(), "google").path("limitedUntil")
                 .asLong() > System.currentTimeMillis() + 3_500_000L);
         assertEquals("setup", post("/api/tts", j("{text:'Hi'}")).code());
         // Check asks again: the 500 comes back
@@ -317,7 +317,8 @@ class VoiceControllerTest extends ApiTestBase {
         c = get("/api/tts/config").json();
         assertEquals("google", c.path("selected").asText());
         assertEquals(
-                "[\"google\",\"sarvam\",\"browser\",\"azure\",\"deepgram\",\"cartesia\",\"elevenlabs\",\"smallest\","
+                "[\"google\",\"sarvam\",\"browser\",\"azure\",\"local\","
+                + "\"deepgram\",\"cartesia\",\"elevenlabs\",\"smallest\","
                 + "\"speechmatics\",\"gemini\",\"gnani\",\"vartaloop\"]",
                 c.path("order").toString(), "a service not in the saved order comes last");
         assertEquals(400, post("/api/tts/config", j("{order:['nope']}")).status());
@@ -329,8 +330,8 @@ class VoiceControllerTest extends ApiTestBase {
         Reply r = post("/api/tts", j("{text:'Hello there'}"));
         assertEquals(200, r.status());
         c = get("/api/tts/config").json();
-        assertEquals("failed", c.path("services").get(0).path("check").asText());
-        assertEquals("ok", c.path("services").get(2).path("check").asText());
+        assertEquals("failed", service(c, "google").path("check").asText());
+        assertEquals("ok", service(c, "sarvam").path("check").asText());
 
         // the check of one service (POST /api/tts/check/{service})
         fake.ok("/text-to-speech",

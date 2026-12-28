@@ -21,6 +21,9 @@ public final class DataLayout {
     public static final String INTERVIEW_DIR = "interview";
     public static final String INTERVIEW_STATE = "interview/interview.json";
 
+    /** The spoken answers' recordings of the ongoing interview, one {@code <n>.webm} per turn (SCORE-29). */
+    public static final String INTERVIEW_RECORDINGS = "interview/recordings";
+
     // ---------- notes ----------
 
     public static String noteDir(String id) {
@@ -69,6 +72,16 @@ public final class DataLayout {
 
     public static String summaryFile(String id) {
         return scorecardDir(id) + "/summary.json";
+    }
+
+    /** A scorecard's recordings, moved there from the interview when the scorecard was saved (SCORE-29). */
+    public static String recordingsDir(String scorecardId) {
+        return scorecardDir(scorecardId) + "/recordings";
+    }
+
+    /** One recording's file name: the turn number. */
+    public static String recordingName(int n) {
+        return n + ".webm";
     }
 
     public static String fixFile(String id) {

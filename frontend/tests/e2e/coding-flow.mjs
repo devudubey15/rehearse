@@ -21,7 +21,7 @@ const get = async p => { const r = await fetch(URL_ + p.replace(/^\//, ''), {hea
 
 const port = 9600 + Math.floor(Math.random() * 300);
 const profile = path.join(os.homedir(), 'rehearse-front-night/scratch/chrome-f21');
-const chrome = spawn('google-chrome', ['--headless=new', '--remote-debugging-port=' + port, '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', 'about:blank'], {stdio: 'ignore'});
+const chrome = spawn('google-chrome', ['--headless=new', '--mute-audio', '--remote-debugging-port=' + port, '--user-data-dir=' + profile, '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', 'about:blank'], {stdio: 'ignore'});
 const problems = [], checks = [];
 let ws, seq = 0;
 const pending = new Map();

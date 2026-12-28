@@ -24,6 +24,7 @@ There is no "start interview" or "send answer" endpoint (decided 2026-12-19).
 | `PUT /api/interview/turns/{n}` | Save one turn | `INT-19`, `INT-08`, `INT-15`, `AI-28` |
 | `PUT /api/interview/editor` | Save the editor text | `CODE-04`, `SQL-03`, `SD-03`, `HANDS-02` |
 | `PUT /api/interview/parts/{key}` | Save one finished scorecard piece | `AI-30`, `SCORE-06`, `SCORE-17` |
+| `PUT /api/interview/recordings/{n}` | Save the recording of spoken answer `n` | `SCORE-29` |
 | `DELETE /api/interview` | Discard the interview, with Undo; with `?practised=1`, end it without a scorecard | `REL-06`, `J8`, `INT-37` |
 
 Finishing the interview is `POST /api/scorecards` ([03-scorecards.md](03-scorecards.md)): the server saves the scorecard first and only then removes the ongoing interview, so nothing is lost in between ([../product/10-data.md](../product/10-data.md#rules)).
@@ -100,6 +101,7 @@ Saves turn number `n` (0, 1, 2…). Saving the same `n` again replaces it, which
   ```
 
 - The unsure pieces the mic underlined (`VOICE-06`) are **not** stored: the underline only helps the user fix the text before sending, and what is sent is judged as it is. If a later need comes (such as a figure for how often the mic was unsure), an optional field can be added to the turn.
+- **What the mic wrote** (`ENG-07`, Release 2, 2026-12-28), on spoken answers only: `heard`, the answer's text as the mic wrote it, before the user typed into it (absent when nothing was typed, so `text` is what was heard), and `recorded: true` when its recording was saved (`SCORE-29`). Both are missing in older turns.
 - `n` is 0 to 99,999; one turn is at most 256 KB.
 
 Reply 204. Errors: 400, 404 (no ongoing interview), 409 `conflict`, 409 `not_writer`, 413, 507.
@@ -125,6 +127,14 @@ Saves one finished piece of the scorecard as soon as it is ready (`AI-30`). If a
 ```
 
 Reply 204. Errors as for turns (one piece is at most 1 MB).
+
+## `PUT /api/interview/recordings/{n}`
+
+Added on 2026-12-28 (`SCORE-29`, Release 2). The body is the whole recording of the spoken answer of turn `n` (`Content-Type: audio/webm`, Opus from the page's `MediaRecorder`), sent once when the answer is sent, at most 16 MiB (about 9 hours of speech, so in practice never reached). Saved as `interview/recordings/<n>.webm` by the usual safe write. Saving the same `n` again replaces it. When Save my answers' recordings is off, the page does not send it. The page adds `?interview=<id>`, the ongoing interview's id, so a recording that arrives late never lands in the next interview (409 `conflict` when it differs). The page records only while the mic is on during the answer (`MediaRecorder` paused otherwise), and sends it only when the answer was spoken. The recording is never sent anywhere else and never logged (`PRIV-07`).
+
+Reply 204. Errors: 400 (not audio: the type must be `audio/webm` or `audio/ogg` and the bytes must start like one), 404 (no ongoing interview), 409 `not_writer` or `conflict`, 413, 507.
+
+When the scorecard is saved (`POST /api/scorecards`), the recordings move with it to `scorecards/<scorecardId>/recordings/` in the same step. Discarding the interview, and ending it without a scorecard (`INT-37`), move them to the trash with the interview, so Undo brings them back.
 
 ## `DELETE /api/interview`
 

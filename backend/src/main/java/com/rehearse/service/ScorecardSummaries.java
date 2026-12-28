@@ -73,6 +73,7 @@ public final class ScorecardSummaries {
         }
         copy(speaking, "hindiAnswers", eval.path("english").get("hindiCount"));
         copy(speaking, "voicePct", stats.get("voicePct"));
+        copy(speaking, "unclearWords", eval.path("english").path("clarity").get("count"));   // ENG-07
         JsonNode patterns = eval.path("english").get("patterns");
         e.set("englishPatterns", patterns instanceof ArrayNode ? patterns.deepCopy() : Json.MAPPER.createArrayNode());
         JsonNode habit = sc.path("focus").get("habit");

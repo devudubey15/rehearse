@@ -55,7 +55,7 @@ const H = {'X-MI-Token': TOKEN, 'Content-Type': 'application/json'};
 const getJson = async p => (await fetch(URL_ + p, {headers: H})).json();
 
 const port = 9700 + Math.floor(Math.random() * 200);
-const chrome = spawn('google-chrome', ['--headless=new', '--remote-debugging-port=' + port, '--user-data-dir=' + path.join(NIGHT, 'scratch/chrome-f12'),
+const chrome = spawn('google-chrome', ['--headless=new', '--mute-audio', '--remote-debugging-port=' + port, '--user-data-dir=' + path.join(NIGHT, 'scratch/chrome-f12'),
   '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', '--window-size=1280,900', 'about:blank'], {stdio: 'ignore'});
 let ws, seq = 0;
 const pending = new Map();

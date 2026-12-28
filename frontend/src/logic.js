@@ -16,6 +16,7 @@ export * from './features/settings/system.logic.js';
 export * from './features/reports/score.logic.js';
 export * from './features/reports/report.logic.js';
 export * from './features/reports/scorecard.logic.js';
+export * from './features/reports/clarity.logic.js';
 export * from './features/home/home.logic.js';
 export * from './features/fix/fix.logic.js';
 export * from './features/prepare/setup.logic.js';

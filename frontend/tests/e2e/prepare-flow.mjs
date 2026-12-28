@@ -17,7 +17,7 @@ const TOKEN = execFileSync(path.join(os.homedir(), 'rehearse-front-night/serve.s
 const settings = async () => (await fetch(URL_ + 'api/settings', {headers: {'X-MI-Token': TOKEN}})).json();
 
 const port = 9600 + Math.floor(Math.random() * 300);
-const chrome = spawn('google-chrome', ['--headless=new', '--remote-debugging-port=' + port, '--user-data-dir=' + path.join(os.homedir(), 'rehearse-front-night/scratch/chrome-f6'),
+const chrome = spawn('google-chrome', ['--headless=new', '--mute-audio', '--remote-debugging-port=' + port, '--user-data-dir=' + path.join(os.homedir(), 'rehearse-front-night/scratch/chrome-f6'),
   '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--hide-scrollbars', '--window-size=1280,900', 'about:blank'], {stdio: 'ignore'});
 const problems = [], checks = [];
 const ok = (c, what) => { checks.push((c ? 'ok   ' : 'FAIL ') + what); if (!c) problems.push('check failed: ' + what); };

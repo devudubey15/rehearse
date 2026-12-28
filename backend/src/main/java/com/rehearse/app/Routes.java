@@ -13,6 +13,7 @@ import com.rehearse.controller.NotesController;
 import com.rehearse.controller.PdfController;
 import com.rehearse.controller.ProblemsController;
 import com.rehearse.controller.ProgressController;
+import com.rehearse.controller.RecordingController;
 import com.rehearse.controller.ResumeController;
 import com.rehearse.controller.RevisionController;
 import com.rehearse.controller.RunController;
@@ -37,6 +38,7 @@ final class Routes {
         new ResumeController(s.noteService).register(router);
         new InterviewController(s.interviewService).register(router);
         new ScorecardController(s.scorecards).register(router);
+        new RecordingController(s.recordings).register(router);
         new RevisionController(s.revision).register(router);
         new MyAnswersController(s.myAnswers).register(router);
         new CalendarController(s.calendar).register(router);

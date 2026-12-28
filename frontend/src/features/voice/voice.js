@@ -1,6 +1,6 @@
-// Voice in the page (VOICE-01, VOICE-02, VOICE-05, PRIV-05, VOICE-12): the interviewer's voice from the browser's speech
-// synthesis, and the mic from Chrome's speech recognition (en-IN) or Deepgram through the backend. The pure parts are in
-// features/voice/voice.logic.js.
+// Voice in the page (VOICE-01, VOICE-02, VOICE-05, PRIV-05, VOICE-12, VOICE-16): the interviewer's voice from the
+// browser's speech synthesis, and the mic from Chrome's speech recognition (en-IN), the mic on this laptop or Deepgram
+// through the backend. The pure parts are in features/voice/voice.logic.js; the PCM worklet is pcm.worklet.js.
 import * as C from '../../logic.js';
 import {api, TOKEN, WINDOW_ID} from '../../shared/api.js';
 import {toast} from '../../shared/ui.js';
@@ -182,11 +182,16 @@ export const Voice = (() => {
   const mic = (() => {
     let rec = null, wanted = false, handlers = null, local = false, startedAt = 0;
     const msub = new Set();
-    // VOICE-12: Deepgram when it is chosen and ready. After two failures Chrome hears the rest, until the service is loaded
-    // again (an interview start, or Settings).
-    const canRecord = !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    // VOICE-12, VOICE-16: Deepgram or the mic on this laptop when it is chosen and ready. After two failures Chrome hears
+    // the rest, until the service is loaded again (an interview start, or Settings). The mic on this laptop hears
+    // English only, so a Hindi answer goes to Chrome.
+    const media = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    const canRecord = media && !!window.MediaRecorder;
+    const canPcm = media && !!(window.AudioContext && window.AudioWorkletNode);
     let stt = {use: 'chrome', ready: false}, sttFails = 0, dg = null;
-    const useDg = () => stt.ready && canRecord && sttFails < 2;
+    const useSvc = () => stt.ready && (stt.use === 'local' ? canPcm : canRecord) && sttFails < 2;
+    const svcFor = o => useSvc() && !(stt.use === 'local' && o && o.lang && o.lang !== 'en-IN');
+    const SVC_NAME = {local: 'Rehearse mic', deepgram: 'Deepgram'};
     const mEmit = () => { for (const f of msub) { try { f(); } catch (e) { console.error(e); } } };
 
     function make() {
@@ -232,14 +237,17 @@ export const Voice = (() => {
       mEmit();
     }
 
-    /* ---- Deepgram (VOICE-12): the recording goes to the backend in parts of 250 ms; the words come back as lines ---- */
+    /* ---- a speech service (VOICE-12, VOICE-16): the audio goes to the backend in parts of 250 ms (Deepgram: webm from
+       MediaRecorder; the mic on this laptop: 16 kHz PCM from the worklet); the words come back as lines ---- */
+    const WORKLET = new URL('./pcm.worklet.js', import.meta.url).href;
+    const PCM_TYPE = 'audio/L16; rate=16000';
     const hdr = extra => Object.assign({'X-MI-Token': TOKEN, 'X-MI-Window': WINDOW_ID}, extra || {});
     const streamUrl = (my, tail) => '/api/stt/streams/' + encodeURIComponent(my.id) + (tail || '');
     const stopTracks = my => { if (my.stream) { my.stream.getTracks().forEach(t => t.stop()); my.stream = null; } };
     const endStream = my => (my.id ? fetch(streamUrl(my), {method: 'DELETE', headers: hdr()}).catch(() => {}) : Promise.resolve());
 
-    async function startDg(o) {
-      const my = dg = {id: null, rec: null, stream: null, h: handlers, ctl: new AbortController(), chain: Promise.resolve(), dead: false};
+    async function startSvc(o) {
+      const my = dg = {svc: stt.use, id: null, rec: null, pcm: null, stream: null, h: handlers, ctl: new AbortController(), chain: Promise.resolve(), dead: false};
       try {
         my.stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: true, noiseSuppression: true}});
         if (dg !== my || !wanted) { my.dead = true; stopTracks(my); return; }
@@ -248,17 +256,52 @@ export const Voice = (() => {
         if (!my.id) throw new Error('no stream');
         if (dg !== my || !wanted) { my.dead = true; stopTracks(my); endStream(my); return; }
         readWords(my);
-        const mime = window.MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
-        my.rec = new window.MediaRecorder(my.stream, mime ? {mimeType: mime} : undefined);
-        my.rec.ondataavailable = ev => { if (ev.data && ev.data.size) my.chain = my.chain.then(() => sendPart(my, ev.data)); };
-        my.rec.onstop = () => { stopTracks(my); my.chain = my.chain.then(() => endStream(my)); };
-        my.rec.start(250);
+        if (my.svc === 'local') await startPcm(my); else startRecorder(my);
         mEmit();
       } catch (e) { dgFailed(my, e); }
     }
-    async function sendPart(my, blob) {
+    function startRecorder(my) {
+      const mime = window.MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
+      my.rec = new window.MediaRecorder(my.stream, mime ? {mimeType: mime} : undefined);
+      my.rec.ondataavailable = ev => { if (ev.data && ev.data.size) my.chain = my.chain.then(() => sendPart(my, ev.data)); };
+      my.rec.onstop = () => { stopTracks(my); my.chain = my.chain.then(() => endStream(my)); };
+      my.rec.start(250);
+    }
+    /** VOICE-16: the worklet posts 16 kHz PCM parts; the audio context only runs it (its output is silence). */
+    async function startPcm(my) {
+      const ctx = new window.AudioContext();
+      my.pcm = {ctx, node: null, flushed: null};
+      await ctx.audioWorklet.addModule(WORKLET);
+      if (my.dead || !my.pcm) { ctx.close().catch(() => {}); return; }   // the answer ended while it loaded
+      const node = my.pcm.node = new window.AudioWorkletNode(ctx, 'pcm16k', {processorOptions: {rate: 16000, partMs: 250}});
+      node.port.onmessage = ev => {
+        if (ev.data === 'flushed') { if (my.pcm.flushed) my.pcm.flushed(); return; }
+        if (ev.data instanceof ArrayBuffer && ev.data.byteLength) my.chain = my.chain.then(() => sendPart(my, ev.data, PCM_TYPE));
+      };
+      ctx.createMediaStreamSource(my.stream).connect(node);
+      node.connect(ctx.destination);
+      if (ctx.state !== 'running') await ctx.resume().catch(() => {});
+    }
+    /** The answer ended: the worklet's last part is sent, then the stream ends (at most half a second of waiting). */
+    async function stopPcm(my) {
+      const p = my.pcm;
+      if (p && p.node) {
+        await new Promise(res => { p.flushed = res; p.node.port.postMessage('flush'); setTimeout(res, 500); });
+      }
+      closePcm(my);
+      my.chain = my.chain.then(() => endStream(my));
+    }
+    function closePcm(my) {
+      const p = my.pcm;
+      if (!p) return;
+      my.pcm = null;
+      try { if (p.node) { p.node.port.onmessage = null; p.node.disconnect(); } } catch (e) { /* already gone */ }
+      p.ctx.close().catch(() => {});
+      stopTracks(my);
+    }
+    async function sendPart(my, body, type) {
       if (my.dead || !my.id) return;
-      const res = await fetch(streamUrl(my, '/audio'), {method: 'POST', headers: hdr({'Content-Type': 'application/octet-stream'}), body: blob, signal: my.ctl.signal}).catch(() => null);
+      const res = await fetch(streamUrl(my, '/audio'), {method: 'POST', headers: hdr({'Content-Type': type || 'application/octet-stream'}), body, signal: my.ctl.signal}).catch(() => null);
       if (!my.dead && (!res || !res.ok)) dgFailed(my, null);
     }
     async function readWords(my) {
@@ -284,43 +327,50 @@ export const Voice = (() => {
           }
         }
       } catch (e) { dgFailed(my, null); return; }
-      // The words ended: after the answer was stopped, or because Deepgram went away during it.
+      // The words ended: after the answer was stopped, or because the service went away during it.
       if (my.dead) return;
       my.dead = true;
+      closePcm(my);
       stopTracks(my);
       if (dg !== my) return;
       dg = null;
-      if (wanted) { sttFails++; fallBack(); } else mEmit();
+      if (wanted) { sttFails++; fallBack(my.svc); } else mEmit();
     }
     function dgFailed(my, e) {
       if (my.dead) return;
       my.dead = true;
       try { my.ctl.abort(); } catch (x) { /* already stopped */ }
       if (my.rec && my.rec.state !== 'inactive') { my.rec.onstop = null; try { my.rec.stop(); } catch (x) { /* already stopped */ } }
+      closePcm(my);
       stopTracks(my);
       endStream(my);
       if (dg !== my) return;
       dg = null;
       if (e && e.name === 'NotAllowedError') { wanted = false; if (my.h && my.h.onError) my.h.onError('not-allowed'); mEmit(); return; }
       sttFails++;
-      if (wanted) fallBack(); else mEmit();
+      if (wanted) fallBack(my.svc); else mEmit();
     }
-    /** What was written stays; Chrome hears the rest of the answer (VOICE-12). */
-    function fallBack() {
-      if (Rec) toast('Deepgram is not working, so the mic uses Chrome now.');
+    /** What was written stays; Chrome hears the rest of the answer (VOICE-12, VOICE-16). */
+    function fallBack(svc) {
+      if (Rec) toast((SVC_NAME[svc] || 'The speech service') + ' is not working, so the mic uses Chrome now.');
       start2();
     }
     return {
-      get supported() { return !!Rec || useDg(); },
+      get supported() { return !!Rec || useSvc(); },
       get on() { return wanted; },
-      /** Who turns the voice into text now: 'deepgram' or 'chrome' (VOICE-12). */
-      get service() { return useDg() ? 'deepgram' : 'chrome'; },
-      /** Reads the mic's choice from GET /api/stt/config and gives Deepgram its two tries again. */
+      /** Who turns the voice into text now: 'local', 'deepgram' or 'chrome' (VOICE-12, VOICE-16). */
+      get service() { return useSvc() ? stt.use : 'chrome'; },
+      /** Who hears an answer in this language: the mic on this laptop hears English only. */
+      serviceFor: lang => (svcFor({lang}) ? stt.use : 'chrome'),
+      /** Reads the mic's choice from GET /api/stt/config and gives the service its two tries again. */
       async loadService() {
         try {
           const c = await api.find('/api/stt/config');
-          const d = ((c && c.services) || []).find(x => x.id === 'deepgram') || {};
-          stt = {use: c && c.use, ready: !!(c && c.use === 'deepgram' && d.hasKey && d.check !== 'bad_key' && !(d.usage && d.usage.creditGone))};
+          const use = c && c.use;
+          const d = ((c && c.services) || []).find(x => x.id === use) || {};
+          const ready = use === 'local' ? d.check === 'ok'
+            : use === 'deepgram' && d.hasKey && d.check !== 'bad_key' && !(d.usage && d.usage.creditGone);
+          stt = {use: use || 'chrome', ready: !!ready};
         } catch (e) { stt = {use: 'chrome', ready: false}; }
         sttFails = 0;
         mEmit();
@@ -335,12 +385,13 @@ export const Voice = (() => {
       },
       /**
        * Start listening. h: {onHeard(finalText, interimText, unsurePieces), onError(code)}; o.onDevice: the Settings switch;
-       * o.keyterms: the question's key terms for Deepgram (VOICE-12); o.lang: 'en-IN' (default) or 'hi-IN' for Deepgram.
+       * o.keyterms: the question's key terms for Deepgram (VOICE-12); o.lang: 'en-IN' (default) or 'hi-IN' (Deepgram or
+       * Chrome; the mic on this laptop hears English only, so Chrome hears a Hindi answer).
        */
       start(h, o = {}) {
-        if (wanted || (!Rec && !useDg())) return false;
+        if (wanted || (!Rec && !svcFor(o))) return false;
         handlers = h; local = !!o.onDevice; wanted = true;
-        if (useDg()) { startDg(o); mEmit(); } else start2();
+        if (svcFor(o)) { startSvc(o); mEmit(); } else start2();
         return true;
       },
       stop() {
@@ -350,6 +401,7 @@ export const Voice = (() => {
         if (my && !my.dead) {
           // The last part is sent, then the stream ends; the last words still come to this answer's handlers.
           if (my.rec && my.rec.state !== 'inactive') { try { my.rec.stop(); } catch (e) { dgFailed(my, null); } }
+          else if (my.pcm) stopPcm(my);
           else if (my.id) { stopTracks(my); endStream(my); }
         }
         mEmit();

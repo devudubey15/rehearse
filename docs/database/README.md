@@ -41,11 +41,13 @@ $XDG_DATA_HOME/rehearse/                      folder mode 700
 │   │   ├── interview.json                    state: settings copy, plan, phase, diary, problem copies…
 │   │   ├── turns/00000.json …                one turn each
 │   │   ├── editor.json                       the code, query or design notes being typed
-│   │   └── parts/<key>.json                  finished scorecard pieces (AI-30)
+│   │   ├── parts/<key>.json                  finished scorecard pieces (AI-30)
+│   │   └── recordings/<n>.webm               spoken answers' audio, Opus (SCORE-29, Release 2)
 │   ├── scorecards/<scorecardId>/
 │   │   ├── scorecard.json                    the whole scorecard
 │   │   ├── summary.json                      the small line for the history list (PERF-03)
-│   │   └── fix.json                          how far Fix my mistakes got (DAILY-06)
+│   │   ├── fix.json                          how far Fix my mistakes got (DAILY-06)
+│   │   └── recordings/<n>.webm               the interview's recordings, moved here with the scorecard (SCORE-29)
 │   ├── progress/<scorecardId>.json           each question's topic and score, speaking figures (PROG-*)
 │   ├── topics/<topicId>.json                 the subject and topic list (PROG-02, PROG-03)
 │   ├── revision/<itemId>.json                one revision item with its tries (DAILY-10)
@@ -66,6 +68,9 @@ $XDG_DATA_HOME/rehearse/                      folder mode 700
 ├── cache/pdfbox/                             PDFBox's list of the computer's fonts, made on the first PDF, not data
 ├── profile/                                  the app window's Chrome profile (APP-07), not data
 ├── claude-code/                              Claude Code's empty working folder, not data
+├── speech/                                   the local voice and mic (VOICE-17, Release 2), not data: made by speech/setup.sh
+│   ├── venv/                                 the helper's Python environment
+│   └── models/                               Parakeet, Kokoro and Piper files (about 0.9 GB)
 ├── app/                                      the jar, the page and the problem bank, put here by install.sh (draft, APP-13)
 ├── server.json                               {"port": 41917, "pid": 12345} of the running server
 ├── server.lock                               locked while a server runs on this data

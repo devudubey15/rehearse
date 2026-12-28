@@ -8,6 +8,7 @@ import com.rehearse.provider.ai.OllamaProvider;
 import com.rehearse.provider.ai.OpenAiCompatibleProvider;
 import com.rehearse.provider.ai.OpenRouterProvider;
 import com.rehearse.provider.mic.DeepgramStt;
+import com.rehearse.provider.mic.LocalStt;
 import com.rehearse.provider.voice.AzureTts;
 import com.rehearse.provider.voice.CartesiaTts;
 import com.rehearse.provider.voice.DeepgramTts;
@@ -15,6 +16,7 @@ import com.rehearse.provider.voice.ElevenLabsTts;
 import com.rehearse.provider.voice.GeminiTts;
 import com.rehearse.provider.voice.GnaniTts;
 import com.rehearse.provider.voice.GoogleTts;
+import com.rehearse.provider.voice.LocalTts;
 import com.rehearse.provider.voice.SarvamTts;
 import com.rehearse.provider.voice.SmallestTts;
 import com.rehearse.provider.voice.SpeechmaticsTts;
@@ -25,6 +27,7 @@ import com.rehearse.repository.InterviewRepository;
 import com.rehearse.repository.NoteRepository;
 import com.rehearse.repository.ProblemRepository;
 import com.rehearse.repository.ProgressRepository;
+import com.rehearse.repository.RecordingRepository;
 import com.rehearse.repository.ScorecardRepository;
 import com.rehearse.repository.StudyRepository;
 import com.rehearse.repository.SystemRepository;
@@ -49,10 +52,13 @@ import com.rehearse.service.ProblemService;
 import com.rehearse.service.ProgressService;
 import com.rehearse.service.RevisionItems;
 import com.rehearse.service.RevisionService;
+import com.rehearse.service.RecordingService;
 import com.rehearse.service.ScorecardService;
 import com.rehearse.service.SqlRunService;
 import com.rehearse.service.StudyService;
+import com.rehearse.service.SpeechService;
 import com.rehearse.service.SystemCheck;
+import com.rehearse.worker.SpeechHelper;
 import com.rehearse.service.SystemService;
 import com.rehearse.service.TtsProviderRegistry;
 import com.rehearse.service.Usage;
@@ -60,6 +66,7 @@ import com.rehearse.service.VoiceService;
 import com.rehearse.service.VoiceSettings;
 
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -87,6 +94,7 @@ public final class Services {
     public final ProgressRepository progressFiles;
     public final ProgressService progress;
     public final ScorecardService scorecards;
+    public final RecordingService recordings;
     public final StudyService study;
     public final RevisionItems revisionItems;
     public final RevisionService revision;
@@ -95,6 +103,7 @@ public final class Services {
     public final EnglishPatterns englishPatterns;
     public final EnglishService english;
     public final ExplainService explain;
+    public final SpeechService speech;
     public final SystemCheck systemCheck;
     public final SystemService system;
     public final VoiceService voices;
@@ -137,9 +146,20 @@ public final class Services {
                 englishPatterns,
                 progressFiles::topics, app.time);
         this.study = new StudyService(new StudyRepository(app.store), app.time);
-        this.voices = voices(ai);
-        this.mic = new MicService(new DeepgramStt(ai.upstream), new MicSettings(ai.configFile), ai.upstream, ai.env);
-        this.systemCheck = new SystemCheck(ai.env, aiSettings, ai.upstream, sandbox, app.dirs.tmp().resolve("check"));
+        // The local voice and mic (VOICE-17): the helper's code sits in speech/ next to the problem bank (the project,
+        // or app/ after install); its Python environment and models in the data folder's speech/.
+        Path speechCode = problemsDir.toAbsolutePath().getParent().resolve("speech");
+        SpeechHelper.Setup speechSetup = SpeechHelper.Setup.of(speechCode, app.dirs.root().resolve("speech"));
+        this.speech = new SpeechService(new SpeechHelper(speechSetup, ai.env.vars(), Duration.ofMinutes(5)),
+                ai.configFile);
+        this.recordings = new RecordingService(new RecordingRepository(app.store), speech);
+        // The first time it is set up, the voice and the mic on this laptop come first, once (VOICE-15, VOICE-16).
+        Runnable placeLocal = this::placeLocal;
+        this.voices = voices(ai, speech, placeLocal);
+        this.mic = new MicService(new DeepgramStt(ai.upstream), new LocalStt(speech), placeLocal,
+                new MicSettings(ai.configFile), ai.upstream, ai.env);
+        this.systemCheck = new SystemCheck(ai.env, aiSettings, ai.upstream, sandbox, speech,
+                app.dirs.tmp().resolve("check"));
         this.system = new SystemService(new SystemRepository(app.store, app.dirs, app.gate, app::migration),
                 AppContext.VERSION, ai.env, notes);
     }
@@ -160,9 +180,10 @@ public final class Services {
     }
 
     /** The interviewer's voice services, in the order Settings › Voice lists them (VOICE-14). */
-    private static VoiceService voices(Ai ai) {
+    private static VoiceService voices(Ai ai, SpeechService speech, Runnable placeLocal) {
         VoiceSettings settings = new VoiceSettings(ai.configFile);
         TtsProviderRegistry registry = new TtsProviderRegistry(List.of(
+                new LocalTts(speech),
                 new GoogleTts(ai.upstream),
                 new AzureTts(ai.upstream),
                 new SarvamTts(ai.upstream, settings),
@@ -174,12 +195,21 @@ public final class Services {
                 new GeminiTts(ai.upstream),
                 new GnaniTts(ai.upstream),
                 new VartaloopTts(ai.upstream, settings)));
-        return new VoiceService(registry, settings, ai.env);
+        return new VoiceService(registry, settings, ai.env, placeLocal);
+    }
+
+    /** VOICE-15, VOICE-16: once, when the local engine is first found ready, its voice and mic come first. */
+    private void placeLocal() {
+        speech.placeOnce(() -> {
+            voices.putFirst(LocalTts.ID);
+            mic.choose(LocalStt.ID);
+        });
     }
 
     /** Stops background work (PDF reading, the mic's streams) when the server stops. */
     public void close() {
         pdf.close();
         mic.close();
+        speech.close();
     }
 }

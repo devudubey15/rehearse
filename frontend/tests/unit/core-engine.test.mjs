@@ -491,6 +491,15 @@ test('assembling the scorecard: numbering, Explain it better kept for the weakes
   assert.equal(out.englishPatterns.patterns[0].hits, 5);
   assert.equal(out.scorecard.sinceLast, null);
   assert.equal(out.scorecard.turns[1].via, 'voice');
+  assert.equal(out.scorecard.turns[1].n, 1, 'SCORE-29: a user turn keeps its number, so its recording is found');
+  assert.equal(out.scorecard.turns[1].recordedMs, undefined);
+  const rec = C.assembleScorecard({id: 'r', at: 1, minutes: 5, settings: s, plan: planN, pieces: [], final: null, stats: C.answerStats([]),
+    turns: [{n: 0, who: 'ai', text: 'Q'}, {n: 1, who: 'me', text: 'A', via: 'voice', recorded: true, recordedMs: 41000}]});
+  assert.deepEqual(J(rec.scorecard.turns[1]), {who: 'me', text: 'A', n: 1, via: 'voice', isCode: false, recordedMs: 41000});
+  // ENG-07: what the mic wrote before the user typed into it stays with a spoken answer
+  const typedOver = C.assembleScorecard({id: 'r2', at: 1, minutes: 5, settings: s, plan: planN, pieces: [], final: null, stats: C.answerStats([]),
+    turns: [{n: 0, who: 'ai', text: 'Q'}, {n: 1, who: 'me', text: 'A hash', via: 'voice', heard: 'A wash'}]});
+  assert.equal(typedOver.scorecard.turns[1].heard, 'A wash');
   assert.match(C.scorecardMarkdown(out.scorecard), /### 1\. Q0-0/);
   assert.match(C.scorecardMarkdown(out.scorecard), /English: "I am having" → "I have"/);
   assert.match(C.scorecardMarkdown(out.scorecard), /\(question 1, 2, 3, 4, 5\)/);

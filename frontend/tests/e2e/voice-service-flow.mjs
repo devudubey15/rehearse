@@ -47,7 +47,7 @@ const started = spawnSync(path.join(NIGHT, 'serve.sh'), ['start', '--fresh'], {e
 if (started.status !== 0) { console.log(started.stdout + started.stderr); process.exit(1); }
 
 const port = 9500 + Math.floor(Math.random() * 400);
-const chrome = spawn('google-chrome', ['--headless=new', '--remote-debugging-port=' + port, '--user-data-dir=' + path.join(NIGHT, 'scratch/chrome-f24'),
+const chrome = spawn('google-chrome', ['--headless=new', '--mute-audio', '--remote-debugging-port=' + port, '--user-data-dir=' + path.join(NIGHT, 'scratch/chrome-f24'),
   '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--autoplay-policy=no-user-gesture-required', 'about:blank'], {stdio: 'ignore'});
 const problems = [];
 let ws, seq = 0;
@@ -87,8 +87,8 @@ try {
   const rowsNow = `[...document.querySelectorAll('.vlist [data-row]')].map(x => x.dataset.row).join()`;
   const statOf = id => `(document.querySelector('[data-row=${id}] .stat') || {}).textContent || ''`;
   const chipsNow = `[...document.querySelectorAll('[data-vadd] [data-act=vadd]')].map(x => x.dataset.id).join()`;
-  check('Your voices has only the browser voice, speaking now; the four services wait in Add a voice service (VOICE-08, VOICE-13)', await ev(`${rowsNow} === 'browser' && /Speaks now/.test(document.querySelector('[data-row=browser]').innerText)`) && await ev(chipsNow) === 'google,azure,cartesia,elevenlabs,gemini,sarvam,deepgram,speechmatics,gnani,smallest,vartaloop'
-    && await ev(`[...document.querySelectorAll('[data-vadd] .addg-h')].map(x => x.textContent).join() === 'Free every day or month,Free credit, once,Paid'`), await ev(chipsNow));
+  check('Your voices has only the browser voice, speaking now; the four services wait in Add a voice service (VOICE-08, VOICE-13)', await ev(`${rowsNow} === 'browser' && /Speaks now/.test(document.querySelector('[data-row=browser]').innerText)`) && await ev(chipsNow) === 'local,google,azure,cartesia,elevenlabs,gemini,sarvam,deepgram,speechmatics,gnani,smallest,vartaloop'
+    && await ev(`[...document.querySelectorAll('[data-vadd] .addg-h')].map(x => x.textContent).join() === 'On this laptop,Free every day or month,Free credit, once,Paid'`), await ev(chipsNow));
   check('AI-42: chips and rows say when the free amount comes back; All your voices together ends with the browser voice', await ev(`(document.querySelector('[data-vadd] [data-id=gemini] .ltag-s') || {}).textContent === 'daily'
     && (document.querySelector('[data-vadd] [data-id=gnani] .ltag-s') || {}).textContent === 'one-time' && document.querySelector('[data-row=browser] .ltag').textContent === 'No limit'
     && /Only the browser voice/.test(document.querySelector('[data-vcap]').textContent) && !!document.querySelector('[data-vcap-row=browser]')`));
@@ -102,7 +102,7 @@ try {
 
   // Google: added from the chips (it opens, as it needs a key), then its key, and it is checked by itself
   await click('[data-act=vadd][data-id=google]');
-  check('Add puts Google just above the browser voice, open, and leaves the chips', await waitFor(`${rowsNow} === 'google,browser' && !!document.querySelector('[data-row=google] .vdet')`) && await ev(chipsNow) === 'azure,cartesia,elevenlabs,gemini,sarvam,deepgram,speechmatics,gnani,smallest,vartaloop');
+  check('Add puts Google just above the browser voice, open, and leaves the chips', await waitFor(`${rowsNow} === 'google,browser' && !!document.querySelector('[data-row=google] .vdet')`) && await ev(chipsNow) === 'local,azure,cartesia,elevenlabs,gemini,sarvam,deepgram,speechmatics,gnani,smallest,vartaloop');
   check('Smallest.ai is under Paid, and its chip says it costs money (VOICE-14)', await ev(`(() => { const b = document.querySelector('[data-act=vadd][data-id=smallest]'); return b.closest('.addg').querySelector('.addg-h').textContent === 'Paid' && /No free plan/.test(b.title); })()`));
   check('status kinds look different: Needs a key is a dashed "to do"', /Needs a key/.test(await ev(statOf('google'))) && await toneOf('google') === 'todo' && await toneOf('browser') === 'ok');
   check('a first voice that is not ready is said, like the AI list', await ev(`/Google is first in your voices, but it is not ready \\(needs a key\\)/.test(document.querySelector('#view .warnbox').textContent)`), await ev(`(document.querySelector('#view .warnbox') || {}).textContent`));

@@ -38,3 +38,6 @@ chrome-profile/
 *~
 .directory
 .DS_Store
+
+# Python caches (speech/)
+__pycache__/

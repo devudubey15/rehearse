@@ -44,8 +44,14 @@ public final class VoiceService {
     private final TtsProviderRegistry providers;
     private final VoiceSettings settings;
     private final Env env;
+    private final Runnable beforeView;
 
-    public VoiceService(TtsProviderRegistry providers, VoiceSettings settings, Env env) {
+    /**
+     * @param beforeView runs before the settings are read for the page (it may place the voice on this laptop first,
+     *                   once, VOICE-15)
+     */
+    public VoiceService(TtsProviderRegistry providers, VoiceSettings settings, Env env, Runnable beforeView) {
+        this.beforeView = beforeView;
         this.providers = providers;
         this.settings = settings;
         this.env = env;
@@ -73,6 +79,9 @@ public final class VoiceService {
     }
 
     private static boolean ready(TtsProvider p, ObjectNode sc) {
+        if (!p.needsKey()) {
+            return p.available();
+        }
         return !sc.path("key").asText("").isEmpty() && (!p.needsRegion() || !sc.path("region").asText("").isEmpty());
     }
 
@@ -205,6 +214,7 @@ public final class VoiceService {
 
     /** GET /api/tts/config. No key in it, only "hasKey". */
     public ObjectNode view() {
+        beforeView.run();
         ObjectNode conf = settings.read();
         long now = System.currentTimeMillis();
         ObjectNode out = Json.MAPPER.createObjectNode();
@@ -214,19 +224,23 @@ public final class VoiceService {
             ObjectNode v = list.addObject();
             v.put("id", p.id());
             v.put("name", p.name());
-            v.put("hasKey", !sc.path("key").asText("").isEmpty());
+            v.put("hasKey", !p.needsKey() || !sc.path("key").asText("").isEmpty());
+            v.put("needsKey", p.needsKey());
             v.put("region", sc.path("region").asText(""));
             v.put("needsRegion", p.needsRegion());
             String voice = voiceOf(p, sc);
             v.put("voice", voice);
             v.put("ready", ready(p, sc));
-            v.put("check", checkState(p.engine(), sc));
+            v.put("check", p.needsKey() ? checkState(p.engine(), sc) : p.available() ? "ok" : "not_set_up");
             v.put("keyUrl", p.keyUrl());
             v.put("limitEvery", p.limitEvery());
             if (UsagePolicy.limited(sc, now)) {
                 v.put("limitedUntil", sc.path("limitedUntil").asLong());
             }
             p.viewExtra(v, sc);
+            if (!p.needsKey()) {
+                continue; // nothing is counted for a voice on this laptop
+            }
             String t = p.type(voice);
             String m = UsagePolicy.month(now);
             ObjectNode u = v.putObject("usage");
@@ -306,6 +320,20 @@ public final class VoiceService {
             }
             p.afterSave(conf, sc);
             keep(conf, p, sc);
+            return true;
+        });
+    }
+
+    /** Puts one service at the top of the order (VOICE-15: the voice on this laptop, once, when it is set up). */
+    public void putFirst(String id) {
+        settings.change(conf -> {
+            List<String> ord = order(conf);
+            if (!ord.remove(id)) {
+                return false;
+            }
+            ord.add(0, id);
+            ArrayNode a = VoiceSettings.tts(conf).putArray("order");
+            ord.forEach(a::add);
             return true;
         });
     }
@@ -426,7 +454,8 @@ public final class VoiceService {
         if (!only.isEmpty()) {
             TtsProvider p = providers.find(only);
             if (p == null || !ready(p, saved(conf, p))) {
-                throw new AiError("setup", "This voice service has no key yet.", 400);
+                throw new AiError("setup", p != null && !p.needsKey() ? p.name() + " is not set up on this laptop."
+                        : "This voice service has no key yet.", 400);
             }
             return speakWith(p, conf, text, lang, rate);
         }
@@ -551,6 +580,9 @@ public final class VoiceService {
      * Adds what the service spoke to this month's count (keeping only this and the last month), and to its own counts.
      */
     private void count(TtsProvider p, String type, long chars) {
+        if (!p.needsKey()) {
+            return;
+        }
         long now = System.currentTimeMillis();
         String m = UsagePolicy.month(now);
         String last = UsagePolicy.monthBefore(m);

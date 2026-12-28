@@ -105,7 +105,8 @@ function miniChart(values, w = 290, h = 110) {
 }
 
 /**
- * The small charts of the Speaking window (PROG-07): filler words, pause before answering, speed and how you explain.
+ * The small charts of the Speaking window (PROG-07): filler words, pause before answering, speed, how you explain and
+ * the words that were not clear (ENG-07, only once an interview has that figure).
  * Voice-only figures are left out of an interview that has none. → [{id, title, text, hint, chart, alt}]
  */
 function speakingFigures(entries) {
@@ -115,8 +116,10 @@ function speakingFigures(entries) {
     {id: 'pauseIn', title: 'Long pauses inside an answer', unit: ' s', pick: e => e.speaking && e.speaking.pauseInsideSecs, better: 'lower', dp: 1},
     {id: 'wpm', title: 'Speed', unit: ' words per min', pick: e => e.speaking && e.speaking.wpm, better: '', dp: 0},
     {id: 'explain', title: 'How you explain', unit: ' out of 10', pick: e => e.communication, better: 'higher', dp: 1},
+    // ENG-07: only with the voice and mic on this laptop and saved recordings, so it is left out until it has a figure
+    {id: 'unclear', title: 'Words that were not clear', unit: ' words', pick: e => e.speaking && e.speaking.unclearWords, better: 'lower', dp: 0, only: true},
   ];
-  return defs.map(d => {
+  return defs.filter(d => !d.only || arr(entries).some(e => isNum(d.pick(e)))).map(d => {
     const pts = arr(entries).map(e => ({at: e.at, v: d.pick(e)})).filter(p => isNum(p.v));
     const f = v => (d.dp ? fmt0(v) : String(Math.round(v)));
     const hint = d.better === 'lower' ? ' · lower is better' : d.better === 'higher' ? ' · higher is better' : '';

@@ -93,13 +93,13 @@ class DeepgramVoiceTest extends ApiTestBase {
     void theVoicesCharactersCountIntoTheOneSharedCredit() throws Exception {
         post("/api/stt/config", Map.of("key", KEY));
         assertEquals(200, speak("{\"text\":\"Tell me about yourself.\",\"service\":\"deepgram\"}").statusCode());
-        JsonNode u = get("/api/stt/config").json().path("services").path(0).path("usage");
+        JsonNode u = micDeepgram().path("usage");
         assertEquals(23, u.path("voiceChars").asInt(), "the voice's characters show under Your mic too");
         assertEquals(0.030, u.path("voiceUsdPer1000").asDouble(), 1e-9);
         assertEquals(23, row().path("usage").path("spent").asInt());
         post("/api/stt/config", Map.of("key", KEY + "-new"));
         assertEquals(0,
-                get("/api/stt/config").json().path("services").path(0).path("usage").path("voiceChars").asInt(),
+                micDeepgram().path("usage").path("voiceChars").asInt(),
                 "a new key starts a new credit");
     }
 
@@ -119,7 +119,7 @@ class DeepgramVoiceTest extends ApiTestBase {
     @Test
     void aKeySavedInYourVoicesIsTheMicsKeyAndNeverKeptUnderTts() throws Exception {
         assertEquals(200, post("/api/tts/config", Map.of("service", "deepgram", "key", KEY)).status());
-        JsonNode mic = get("/api/stt/config").json().path("services").path(0);
+        JsonNode mic = micDeepgram();
         assertTrue(mic.path("hasKey").asBoolean());
         String conf = Files.readString(app.dirs.configFile());
         JsonNode saved = com.rehearse.common.json.Json.MAPPER.readTree(conf);
@@ -136,7 +136,7 @@ class DeepgramVoiceTest extends ApiTestBase {
 
         fake.speakStatus = 402;
         assertEquals(429, speak("{\"text\":\"Hello.\",\"service\":\"deepgram\"}").statusCode());
-        assertTrue(get("/api/stt/config").json().path("services").path(0).path("usage").path("creditGone").asBoolean(),
+        assertTrue(micDeepgram().path("usage").path("creditGone").asBoolean(),
                 "the mic stops asking too");
         assertTrue(row().path("usage").path("creditGone").asBoolean(), "the voice row says the credit is used up");
         assertEquals("credit_gone", post("/api/stt/streams", Map.of("lang", "en-IN")).code(),
@@ -162,5 +162,15 @@ class DeepgramVoiceTest extends ApiTestBase {
             a.forEach(n -> out.add(n.asText()));
             return out;
         }
+    }
+
+    /** Deepgram's row under Your mic (the mic on this laptop is listed first). */
+    JsonNode micDeepgram() throws Exception {
+        for (JsonNode s : get("/api/stt/config").json().path("services")) {
+            if (s.path("id").asText().equals("deepgram")) {
+                return s;
+            }
+        }
+        throw new AssertionError("no deepgram row");
     }
 }

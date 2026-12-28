@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Map;
 
 import static com.rehearse.storage.DataLayout.INTERVIEW_DIR;
+import static com.rehearse.storage.DataLayout.INTERVIEW_RECORDINGS;
+import static com.rehearse.storage.DataLayout.recordingsDir;
 import static com.rehearse.storage.DataLayout.INTERVIEW_STATE;
 import static com.rehearse.storage.DataLayout.fixFile;
 import static com.rehearse.storage.DataLayout.progressFile;
@@ -124,10 +126,16 @@ public final class ScorecardRepository {
         Activity.fix(store, day, id);
     }
 
-    /** The ongoing interview is finished once its scorecard is saved: its folder goes. */
+    /**
+     * The ongoing interview is finished once its scorecard is saved: its recordings move to the scorecard
+     * (SCORE-29), then its folder goes.
+     */
     public void endInterview(String id) throws IOException {
         ObjectNode ongoing = store.read(INTERVIEW_STATE);
         if (ongoing != null && id.equals(ongoing.path("id").asText())) {
+            if (store.exists(INTERVIEW_RECORDINGS) && !store.exists(recordingsDir(id))) {
+                store.move(INTERVIEW_RECORDINGS, recordingsDir(id));
+            }
             store.remove(INTERVIEW_DIR);
         }
     }

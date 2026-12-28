@@ -92,17 +92,20 @@ The System check in Settings (`APP-14`).
     {"id": "java", "name": "Java and javac", "ok": true, "required": true, "detail": "17.0.13", "neededFor": "The app itself, and compiling code in the Coding round", "install": "sudo apt install openjdk-17-jdk-headless"},
     {"id": "bwrap", "name": "bubblewrap", "ok": false, "required": false, "detail": "not installed", "neededFor": "Needed for Run and Submit (Coding, hands-on tasks, SQL)", "install": "sudo apt install bubblewrap"},
     {"id": "claude", "name": "Claude Code CLI", "ok": true, "required": false, "detail": "found", "neededFor": "The Claude subscription provider", "install": "Install Claude Code, then run claude once in a terminal to sign in"},
-    {"id": "ollama", "name": "Ollama", "ok": false, "required": false, "detail": "not running at http://127.0.0.1:11434", "neededFor": "A free AI on this computer", "install": "Install it from ollama.com, then run: ollama pull <model>"}
+    {"id": "ollama", "name": "Ollama", "ok": false, "required": false, "detail": "not running at http://127.0.0.1:11434", "neededFor": "A free AI on this computer", "install": "Install it from ollama.com, then run: ollama pull <model>"},
+    {"id": "speech", "name": "Voice and mic on this laptop", "ok": false, "required": false, "detail": "not set up", "neededFor": "Rehearse voice and mic, and the words that were not clear", "install": "bash ~/rehearse/speech/setup.sh"},
   ]
 }
 ```
 
 For items that are not required, red is information, not an error (`APP-14`). The check only looks: it never installs anything and never runs `sudo`. It runs only three small things: `google-chrome --version` (5-second limit, else the detail is just "found"), a tiny sandbox to make sure `bwrap` really works here, and a GET of Ollama's `/api/version` at the saved Ollama address (3-second limit). The Claude check only looks for the command (on `PATH`, `~/.local/bin/claude` or `~/.claude/local/claude`); it never runs it.
 
-- The items always come in this order: `chrome`, `java`, `bwrap`, `claude`, `ollama`. Every item has every field; `install` is shown only when the item is red.
+- The items always come in this order: `chrome`, `java`, `bwrap`, `claude`, `ollama`, `speech`, `notify` (the last two since 2026-12-28, Release 2). Every item has every field; `install` is shown only when the item is red.
 - `chrome`: `google-chrome` or `google-chrome-stable` on `PATH`. Without them, if Chromium is there, the detail says "not installed; Chromium was found, so answers are typed".
 - `java`: the detail is this server's Java version, or "…, but javac is missing". `install` and the `bwrap` one follow the package manager found (`apt`, `dnf`, `pacman`, `zypper`), as in `GET /api/run/status`.
 - `bwrap`: the detail is "works", "not installed", or why the sandbox could not be made (with `bwrap`'s own error line). When `bwrap` is installed but AppArmor stops it (`/proc/sys/kernel/apparmor_restrict_unprivileged_userns` is 1, Ubuntu 23.10 and later), `install` is one command that writes `/etc/apparmor.d/bwrap`, the same small profile Ubuntu ships for Chrome and VS Code (`flags=(unconfined)` with `userns`), and loads it with `apparmor_parser -r` (added 2026-12-24). The page shows it under a line in plain words, with Copy. Without a working sandbox Run and Submit are off, so the page shows `bwrap` red ("Missing" or "Not working"), never "Optional". Each check runs the sandbox test again, so Run and Submit turn on as soon as the user has installed it, without a restart.
+
+- `speech` (`VOICE-17`): the detail is "ready", "not set up" (no environment), "models missing" (with the model's name), or "the helper did not start" (its error code only). The check asks the helper `ping` only when it is already running; otherwise it only looks at the files. `install` is the setup script, run in a terminal (it asks before it downloads).
 
 ## `POST /api/data-folder/open`
 

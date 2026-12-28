@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const OUT = process.argv[2], BASE = 'http://127.0.0.1:42017/';
 const PORT = 9351;
 fs.mkdirSync(OUT, {recursive: true});
-const chrome = spawn('google-chrome', ['--headless=new', '--no-sandbox', `--remote-debugging-port=${PORT}`, '--user-data-dir=/home/devu/rehearse-front-night/scratch/chrome-fix-f10flow', '--window-size=1280,900', 'about:blank'], {stdio: 'ignore'});
+const chrome = spawn('google-chrome', ['--headless=new', '--mute-audio', '--no-sandbox', `--remote-debugging-port=${PORT}`, '--user-data-dir=/home/devu/rehearse-front-night/scratch/chrome-fix-f10flow', '--window-size=1280,900', 'about:blank'], {stdio: 'ignore'});
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let tabs; for (let i = 0; i < 40; i++) { try { tabs = await (await fetch(`http://127.0.0.1:${PORT}/json`)).json(); break; } catch { await sleep(250); } }
 const tab = tabs.find(t => t.type === 'page');

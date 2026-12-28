@@ -6,8 +6,9 @@ const MIC_PHRASE = 'I worked on a Java project.';
 /**
  * The mic test (VOICE-09): what to show now. o: {peak (loudest sound, 0–1), ms (since the test started),
  * sinceSound (ms since the voice was first heard, or -1), words (what the mic wrote), quietMs (ms since the last words),
- * canWrite (this browser turns speech into text), onDevice (the Settings switch)}.
- * Returns listening | writing | heard | ok | quiet | nowords | nowords-local; the last five end the test.
+ * canWrite (this browser turns speech into text), onDevice (the Settings switch), here (the mic on this laptop writes:
+ * it loads for a few seconds the first time and writes at a pause, so it gets longer)}.
+ * Returns listening | writing | heard | ok | quiet | nowords | nowords-local | nowords-here; the last six end the test.
  */
 function micTest(o) {
   const sound = (Number(o.peak) || 0) >= 0.06, ms = Number(o.ms) || 0;
@@ -15,6 +16,7 @@ function micTest(o) {
   if (!sound) return ms >= 6000 ? 'quiet' : 'listening';
   if (!o.canWrite) return 'ok';
   const since = Number(o.sinceSound);
+  if (o.here) return since >= 15000 ? 'nowords-here' : 'listening';
   return since >= (o.onDevice ? 5000 : 8000) ? (o.onDevice ? 'nowords-local' : 'nowords') : 'listening';
 }
 const MIC_TEXTS = {
@@ -25,6 +27,7 @@ const MIC_TEXTS = {
   ok: 'The mic works. This browser cannot turn speech into text, so answers are typed.',
   quiet: 'No sound was heard. Check the mic is on, speak a little louder, and test again.',
   nowords: 'Your voice is heard, but nothing was written. Google\'s online service needs the internet: check it and test again.',
+  'nowords-here': 'Your voice is heard, but Rehearse mic wrote nothing. Pause for a moment after the sentence, and test again.',
   'nowords-local': 'Your voice is heard, but nothing was written. Recognition on this computer may be missing its Indian English language pack.',
   blocked: 'The mic cannot be used here. Allow the mic for this page in the browser, or open the app on its own and test again.',
   none: 'This browser has no mic access here. Answers can be typed.',
@@ -44,6 +47,7 @@ function statusTone(status) {
 
 /** The status of a voice service row (VOICE-08, decided on 2026-12-24: "Ready" only after a check passed). */
 function ttsStatus(c) {
+  if (c && c.needsKey === false) return c.check === 'ok' ? '✓ Ready' : 'Not set up';   // VOICE-15: on this laptop
   if (!c || !c.hasKey) return 'Needs a key';
   if (c.needsRegion && !c.region) return 'Needs a region';
   const u = c.usage;
@@ -89,10 +93,11 @@ function voicesTogether(services, used) {
   let total = 0;
   for (const id of used || []) {
     const c = (services || []).find(x => x.id === id);
-    if (!c || !c.hasKey) continue;
+    if (!c || (!c.hasKey && c.needsKey !== false)) continue;
     const u = c.usage || {};
-    let left = null, from;
-    if (c.check === 'bad_key') from = 'the key does not work';
+    let left = null, from, unlimited = false;
+    if (c.needsKey === false) { unlimited = c.check === 'ok'; from = unlimited ? 'on this laptop' : 'not set up yet'; }
+    else if (c.check === 'bad_key') from = 'the key does not work';
     else if (c.limitedUntil && c.limitedUntil > Date.now()) { left = 0; from = 'limit reached until ' + new Date(c.limitedUntil).toLocaleTimeString('en-IN', {hour: 'numeric', minute: '2-digit'}); }
     else if (u.period === 'day' && u.perDay) { left = 0; from = `${u.perDay} lines a day: not enough for an interview`; }
     else if (u.creditGone) { left = 0; from = 'used up'; }
@@ -104,9 +109,9 @@ function voicesTogether(services, used) {
     else if (c.limitEvery === 'day') from = 'daily limit not published';
     else from = 'not known: the app only counts';
     if (left != null) total += left;
-    rows.push({id, name: c.name, left, from, every: c.limitEvery});
+    rows.push({id, name: c.name, left, from, every: c.limitEvery, unlimited});
   }
-  return {total, rows, known: rows.some(r => r.left != null)};
+  return {total, rows, known: rows.some(r => r.left != null), unlimited: rows.some(r => r.unlimited)};
 }
 
 /** Your voices as the list shows them: the services above "browser", then "browser". order: the saved order. */

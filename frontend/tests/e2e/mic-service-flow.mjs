@@ -69,7 +69,7 @@ const started = spawnSync(path.join(NIGHT, 'serve.sh'), ['start', '--fresh'], {e
 if (started.status !== 0) { console.log(started.stdout + started.stderr); process.exit(1); }
 
 const port = 9500 + Math.floor(Math.random() * 400);
-const chrome = spawn('google-chrome', ['--headless=new', '--remote-debugging-port=' + port, '--user-data-dir=' + path.join(NIGHT, 'scratch/chrome-mic'),
+const chrome = spawn('google-chrome', ['--headless=new', '--mute-audio', '--remote-debugging-port=' + port, '--user-data-dir=' + path.join(NIGHT, 'scratch/chrome-mic'),
   '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', 'about:blank'], {stdio: 'ignore'});
 const problems = [];
 let ws, seq = 0;
@@ -103,6 +103,7 @@ try {
 
   const T = await (await fetch(URL_)).text().then(t => t.match(/name="mi-token" content="([^"]+)"/)[1]);
   const cfg = () => fetch(URL_ + 'api/stt/config', {headers: {'X-MI-Token': T}}).then(r => r.json());
+  const deepgramOf = c => (c.services || []).find(x => x.id === 'deepgram') || {};   // the mic on this laptop is listed first
   const pressed = use => ev(`document.querySelector('[data-act=stt-use][data-use=${use}]').getAttribute('aria-pressed') === 'true'`);
   const stat = `(document.querySelector('[data-row=mic-deepgram] .stat') || {}).textContent || ''`;
   const okBtn = `document.querySelector('.win [data-ok]')`;
@@ -158,14 +159,14 @@ try {
   check('after Stop the last words come, with the unsure word', await waitFor(`__heard.some(h => h.f === 'Hello, HashMap stores keys.' && h.u.join() === 'stores')`), JSON.stringify(await ev('__heard')));
   check('the stream ended with CloseStream', fake.closeStreams === 1);
   check('the mic is off', !(await ev(`__V.mic.on`)));
-  check('the seconds heard are counted', await until(async () => (await cfg()).services[0].usage.seconds === 4), JSON.stringify((await cfg()).services[0].usage));
+  check('the seconds heard are counted', await until(async () => deepgramOf(await cfg()).usage.seconds === 4), JSON.stringify(deepgramOf(await cfg()).usage));
 
   // Deepgram fails: Chrome hears the rest, with one short line
   fake.failLive = true;
   await ev(`(window.__heard = [], __V.mic.start({onHeard: () => {}, onError: c => __heard.push({err: c})}, {}), true)`);
   check('when Deepgram fails, the mic moves to Chrome with one line', await waitFor(`document.getElementById('toasts').innerText.includes('Deepgram is not working, so the mic uses Chrome now.')`));
   await ev(`(__V.mic.stop(), true)`);
-  check('no credit: Deepgram is marked used up', (await cfg()).services[0].usage.creditGone === true);
+  check('no credit: Deepgram is marked used up', deepgramOf(await cfg()).usage.creditGone === true);
   fake.failLive = false;
 
   // remove the key: back to Chrome
