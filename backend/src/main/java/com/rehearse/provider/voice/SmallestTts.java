@@ -12,7 +12,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** Smallest.ai Lightning v3.1 Pro (VOICE-14): no free plan; it costs money from the first line, and the app does not stop it. */
+/**
+ * Smallest.ai Lightning v3.1 Pro (VOICE-14): no free plan; it costs money from the first line, and the app does not
+ * stop it.
+ */
 public final class SmallestTts extends BaseTts {
 
     static final String MODEL = "lightning_v3.1_pro";

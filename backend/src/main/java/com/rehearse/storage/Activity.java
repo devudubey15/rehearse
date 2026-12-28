@@ -39,7 +39,10 @@ public final class Activity {
         addId(store, day, "interviews", scorecard);
     }
 
-    /** Marks an interview ended without a scorecard (INT-37): the day counts, nothing else does. Call inside Store.write. */
+    /**
+     * Marks an interview ended without a scorecard (INT-37): the day counts, nothing else does. Call inside
+     * Store.write.
+     */
     public static void ended(Store store, String day, String interview) throws IOException {
         addId(store, day, "ended", interview);
     }
@@ -92,7 +95,9 @@ public final class Activity {
     }
 
     public static boolean practised(ObjectNode d) {
-        return d != null && (d.path("interviews").size() > 0 || d.path("ended").size() > 0 || d.path("fix").size() > 0 || d.path("revision").asInt() > 0
+        return d != null
+                && (d.path("interviews").size() > 0 || d.path("ended").size() > 0 || d.path("fix").size() > 0
+                || d.path("revision").asInt() > 0
                 || d.path("explain").asBoolean(false) || studyMinutes(d) >= STUDY_DAY_MIN);
     }
 

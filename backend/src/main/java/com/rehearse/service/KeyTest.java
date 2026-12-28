@@ -14,7 +14,8 @@ import java.util.regex.Pattern;
 
 /**
  * POST /api/ai/test/{account} without the HTTP part (AI-38, docs/api/06-settings-and-ai.md): sends each model one
- * tiny prompt through {@link ChatService#run}, so every try is counted and the limits a provider reports are kept, and says
+ * tiny prompt through {@link ChatService#run}, so every try is counted and the limits a provider reports are kept, and
+ * says
  * per model whether it answered.
  */
 public final class KeyTest {
@@ -24,7 +25,8 @@ public final class KeyTest {
     /** Gemini's 429 for a model outside the free plan: "... limit: 0, model: ...". */
     private static final Pattern LIMIT_ZERO = Pattern.compile("limit\\s*:\\s*0\\b");
     /** A model that does not do chat: Gemini's "only supports Interactions API", "does not support chat"… */
-    private static final Pattern NOT_CHAT = Pattern.compile("(?i)interactions api|not supported for (generatecontent|chat)|does not support chat|not a chat model");
+    private static final Pattern NOT_CHAT = Pattern.compile(
+            "(?i)interactions api|not supported for (generatecontent|chat)|does not support chat|not a chat model");
 
     private final AiSettings config;
     private final ChatService chat;
@@ -62,7 +64,8 @@ public final class KeyTest {
             ObjectNode r = results.addObject().put("model", model);
             if (stop != null) {
                 boolean plan = "needs_plan".equals(stop.path("code").asText());
-                fail(r, stop.path("code").asText(), plan ? stop.path("message").asText() : "Not tried: the key was not accepted.");
+                fail(r, stop.path("code").asText(),
+                        plan ? stop.path("message").asText() : "Not tried: the key was not accepted.");
                 if (plan) {
                     r.put("notTried", true);
                 }
@@ -80,7 +83,8 @@ public final class KeyTest {
             long start = System.nanoTime();
             try {
                 ChatRequest req = new ChatRequest(a.provider(), a.id(), "quick", model, "low",
-                        List.of(new ChatRequest.Part(PROMPT, false)), List.of(), a.key(), AiSettings.base(a.provider(), a.saved()));
+                        List.of(new ChatRequest.Part(PROMPT, false)), List.of(), a.key(),
+                        AiSettings.base(a.provider(), a.saved()));
                 Call call = chat.start(null);
                 call.keyCheck = true;
                 StringBuilder text = new StringBuilder();

@@ -14,14 +14,16 @@ class AppArmorFixTest {
         assertNull(Sandbox.appArmorFix("0", Path.of("/usr/bin/bwrap")));
         assertNull(Sandbox.appArmorFix(null, Path.of("/usr/bin/bwrap")));
         assertNull(Sandbox.appArmorFix("1", null));
-        assertNull(Sandbox.appArmorFix("1", Path.of("/opt/my bwrap")), "a path that needs quoting is never put in a command");
+        assertNull(Sandbox.appArmorFix("1", Path.of("/opt/my bwrap")),
+                "a path that needs quoting is never put in a command");
     }
 
     @Test
     void theCommandWritesUbuntusSmallProfile() throws Exception {
         String cmd = Sandbox.appArmorFix("1", Path.of("/no/such/bwrap"));
         assertTrue(cmd.startsWith("printf '"));
-        assertTrue(cmd.endsWith("| sudo tee /etc/apparmor.d/bwrap >/dev/null && sudo apparmor_parser -r /etc/apparmor.d/bwrap"));
+        assertTrue(cmd.endsWith(
+                "| sudo tee /etc/apparmor.d/bwrap >/dev/null && sudo apparmor_parser -r /etc/apparmor.d/bwrap"));
         // run only the printf part, to see the file it writes
         String printf = cmd.substring(0, cmd.indexOf(" | sudo"));
         Process p = new ProcessBuilder("bash", "-c", printf).redirectErrorStream(true).start();

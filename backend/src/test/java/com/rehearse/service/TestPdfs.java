@@ -46,11 +46,16 @@ public final class TestPdfs {
     }
 
     static final String[] SENTENCES = {
-        "Java runs on a virtual machine that hides the operating system.", "A class groups fields and the methods that use them.",
-        "Objects are created with the new keyword and live on the heap.", "Interfaces describe what a type can do, not how.",
-        "Inheritance lets a class reuse and extend another class.", "Polymorphism picks the method of the real object at run time.",
-        "Encapsulation keeps the fields private behind small methods.", "The garbage collector frees objects nobody points at.",
-        "Exceptions carry errors up the call stack until caught.", "Generics let a list hold one type and check it early.",
+        "Java runs on a virtual machine that hides the operating system.",
+                "A class groups fields and the methods that use them.",
+        "Objects are created with the new keyword and live on the heap.",
+        "Interfaces describe what a type can do, not how.",
+        "Inheritance lets a class reuse and extend another class.",
+        "Polymorphism picks the method of the real object at run time.",
+        "Encapsulation keeps the fields private behind small methods.",
+        "The garbage collector frees objects nobody points at.",
+        "Exceptions carry errors up the call stack until caught.",
+        "Generics let a list hold one type and check it early.",
         "A HashMap finds a value by its key in constant time.", "Threads run code side by side inside one program.",
         "Records are short classes that only carry data.", "Streams turn loops over lists into small steps.",
         "Lambdas are short functions passed as values.", "The final keyword stops a variable from changing.",
@@ -111,10 +116,12 @@ public final class TestPdfs {
                 if (n == 1) {
                     lines.addAll(List.of("Sample Java Book", "A Test Author"));
                 } else if (n == 2) {
-                    lines.addAll(List.of("Copyright 2026 Test Press", "All rights reserved.", "ISBN 978-0-00-000000-0"));
+                    lines.addAll(
+                            List.of("Copyright 2026 Test Press", "All rights reserved.", "ISBN 978-0-00-000000-0"));
                 } else if (n == 3) {
                     lines.addAll(List.of("Contents", "1 Introduction to Java .......... 1", "1.1 History .......... 2",
-                            "2 Classes and Objects .......... 20", "3 Inheritance .......... 50", "Index .......... 114"));
+                            "2 Classes and Objects .......... 20", "3 Inheritance .......... 50",
+                            "Index .......... 114"));
                 } else if (n == 60) {
                     continue; // blank
                 } else if (n == 61) {
@@ -125,7 +132,8 @@ public final class TestPdfs {
                     if (n == 117) {
                         lines.add("Index");
                     }
-                    String[] words = {"abstract class", "array", "boxing", "class", "constructor", "enum", "equals", "final",
+                    String[] words = {"abstract class", "array", "boxing", "class", "constructor", "enum", "equals",
+                            "final",
                         "generics", "hashmap", "interface", "lambda"};
                     for (int k = 0; k < words.length; k++) {
                         lines.add(words[k] + ", " + (n + k) + ", " + (2 * n + k));

@@ -22,15 +22,23 @@ public final class GnaniTts extends BaseTts {
 
     static final String MODEL = "timbre-v3.0";
     static final List<String[]> VOICES = List.of(
-            new String[]{"Shivani", "female"}, new String[]{"Anitasingh", "female"}, new String[]{"Chetana", "female"}, new String[]{"Kalpana", "female"},
-            new String[]{"Lakshmi", "female"}, new String[]{"Lakshmidevi", "female"}, new String[]{"Neelam", "female"}, new String[]{"Priyasharm", "female"},
-            new String[]{"Rajni", "female"}, new String[]{"Rekha", "female"}, new String[]{"Riyaa", "female"}, new String[]{"Shruthi", "female"},
-            new String[]{"Sneha", "female"}, new String[]{"Sohini", "female"}, new String[]{"Sunaina", "female"}, new String[]{"Swathi", "female"},
+            new String[]{"Shivani", "female"}, new String[]{"Anitasingh", "female"}, new String[]{"Chetana", "female"},
+            new String[]{"Kalpana", "female"},
+            new String[]{"Lakshmi", "female"}, new String[]{"Lakshmidevi", "female"}, new String[]{"Neelam", "female"},
+            new String[]{"Priyasharm", "female"},
+            new String[]{"Rajni", "female"}, new String[]{"Rekha", "female"}, new String[]{"Riyaa", "female"},
+            new String[]{"Shruthi", "female"},
+            new String[]{"Sneha", "female"}, new String[]{"Sohini", "female"}, new String[]{"Sunaina", "female"},
+            new String[]{"Swathi", "female"},
             new String[]{"Tarika", "female"}, new String[]{"Vasudha", "female"},
-            new String[]{"Arko", "male"}, new String[]{"Avinash", "male"}, new String[]{"Devansh", "male"}, new String[]{"Harshad", "male"},
-            new String[]{"Mahendra", "male"}, new String[]{"Manjunath", "male"}, new String[]{"Nitin", "male"}, new String[]{"Prakash", "male"},
-            new String[]{"Rahulmehta", "male"}, new String[]{"Rajeev", "male"}, new String[]{"Rakesh", "male"}, new String[]{"Santosh", "male"},
-            new String[]{"Shubham", "male"}, new String[]{"Vikramdasu", "male"}, new String[]{"Vinod", "male"}, new String[]{"Yashraj", "male"});
+            new String[]{"Arko", "male"}, new String[]{"Avinash", "male"}, new String[]{"Devansh", "male"},
+            new String[]{"Harshad", "male"},
+            new String[]{"Mahendra", "male"}, new String[]{"Manjunath", "male"}, new String[]{"Nitin", "male"},
+            new String[]{"Prakash", "male"},
+            new String[]{"Rahulmehta", "male"}, new String[]{"Rajeev", "male"}, new String[]{"Rakesh", "male"},
+            new String[]{"Santosh", "male"},
+            new String[]{"Shubham", "male"}, new String[]{"Vikramdasu", "male"}, new String[]{"Vinod", "male"},
+            new String[]{"Yashraj", "male"});
     static final long CREDIT_INR = 5000;
     static final double INR_PER_1000 = 1.8;
     public static final long CREDIT_CHARS = Math.round(CREDIT_INR / INR_PER_1000 * 1000);
@@ -73,7 +81,8 @@ public final class GnaniTts extends BaseTts {
     @Override
     public void checkFirst(ObjectNode sc, String lang, String text) {
         if (sc.path("spent").asLong(0) + text.length() > UsagePolicy.stopAt(CREDIT_CHARS)) {
-            throw new AiError("rate_limited", "90% of Gnani's free credit is used (the app's count), so the next voice speaks."
+            throw new AiError("rate_limited",
+                    "90% of Gnani's free credit is used (the app's count), so the next voice speaks."
                     + " Save another account's key to use it again.", 429, 0, "free_limit");
         }
     }

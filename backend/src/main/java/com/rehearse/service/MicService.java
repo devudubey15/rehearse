@@ -204,7 +204,8 @@ public final class MicService implements AutoCloseable {
             out.put("message", e.getMessage());
             return out;
         }
-        settings.changeService(provider.id(), sc -> sc.remove("creditGone")); // the user may have added credit; a 402 sets it again
+        // the user may have added credit; a 402 sets it again
+        settings.changeService(provider.id(), sc -> sc.remove("creditGone"));
         String base = base();
         JsonNode checked;
         try {
@@ -254,7 +255,8 @@ public final class MicService implements AutoCloseable {
         LiveStream l = new LiveStream(newId(), provider, this::stopped);
         WebSocket ws;
         try {
-            WebSocket.Builder b = upstream.clientFor(URI.create(http)).newWebSocketBuilder().connectTimeout(Duration.ofSeconds(15));
+            WebSocket.Builder b = upstream.clientFor(URI.create(http)).newWebSocketBuilder()
+                    .connectTimeout(Duration.ofSeconds(15));
             provider.auth(key).forEach(b::header);
             ws = b.buildAsync(uri, l).get(20, TimeUnit.SECONDS);
         } catch (ExecutionException e) {
@@ -278,14 +280,17 @@ public final class MicService implements AutoCloseable {
             int status = h.getResponse().statusCode();
             if (status == 401 || status == 403) {
                 mark("bad_key", "bad_key");
-                return new AiError("bad_key", name + " did not accept the key. Check it in Settings › Voice.", 502, status, null);
+                return new AiError("bad_key", name + " did not accept the key. Check it in Settings › Voice.", 502,
+                        status, null);
             }
             if (status == 402) {
                 settings.changeService(provider.id(), sc -> sc.put("creditGone", true));
-                return new AiError("credit_gone", name + "'s credit is used up. Add credit, then press Check.", 402, status, null);
+                return new AiError("credit_gone", name + "'s credit is used up. Add credit, then press Check.", 402,
+                        status, null);
             }
             if (status == 429) {
-                return new AiError("rate_limited", name + " says there are too many requests. Try again in a minute.", 429, status, null);
+                return new AiError("rate_limited", name + " says there are too many requests. Try again in a minute.",
+                        429, status, null);
             }
             return new AiError("upstream_error", name + " returned " + status + ".", 502, status, null);
         }
@@ -352,7 +357,9 @@ public final class MicService implements AutoCloseable {
         l.sendAudio(part);
     }
 
-    /** GET /api/stt/streams/{id}/words: the open stream's lines, or the last ended one's (its last words and the end). */
+    /**
+     * GET /api/stt/streams/{id}/words: the open stream's lines, or the last ended one's (its last words and the end).
+     */
     public synchronized Lines words(String id) {
         if (ended != null && ended.id.equals(id) && (live == null || !live.id.equals(id))) {
             return ended;

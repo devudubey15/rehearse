@@ -54,7 +54,8 @@ class MigrationTest {
         assertEquals(2, t.get("v").asInt());
         assertEquals("topics/t1.json", t.get("migrated").asText());
         assertNotNull(r.backup());
-        assertTrue(Files.readString(Path.of(r.backup()).resolve("topics/t1.json")).contains("\"v\":1"), "the backup has the old data");
+        assertTrue(Files.readString(Path.of(r.backup()).resolve("topics/t1.json")).contains("\"v\":1"),
+                "the backup has the old data");
         assertFalse(Files.exists(dirs.root().resolve("data.migrating")));
         assertFalse(store.readOnly());
     }
@@ -65,8 +66,10 @@ class MigrationTest {
         Migration.FolderStep step = (staging, current) -> {
             seen[0] = staging;
             assertEquals(2, current);
-            assertTrue(Files.readString(staging.resolve("topics/t1.json")).contains("\"migrated\""), "files are converted first");
-            assertTrue(Files.readString(dirs.data().resolve("topics/t1.json")).contains("\"v\":1"), "the data is not touched yet");
+            assertTrue(Files.readString(staging.resolve("topics/t1.json")).contains("\"migrated\""),
+                    "files are converted first");
+            assertTrue(Files.readString(dirs.data().resolve("topics/t1.json")).contains("\"v\":1"),
+                    "the data is not touched yet");
             Files.writeString(staging.resolve("settings.json"), "{\"v\":2,\"role\":\"from the step\"}");
         };
         Migration.Result r = new Migration(dirs, 2, TO_V2, Map.of(1, step)).run(store);

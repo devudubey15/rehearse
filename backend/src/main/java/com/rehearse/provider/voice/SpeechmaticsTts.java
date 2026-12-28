@@ -69,7 +69,8 @@ public final class SpeechmaticsTts extends BaseTts {
             throw new AiError("setup", "Speechmatics has no Hindi voice, so the next voice speaks this line.", 400);
         }
         if (sc.path("spent").asLong(0) + text.length() > UsagePolicy.stopAt(CREDIT_CHARS)) {
-            throw new AiError("rate_limited", "90% of Speechmatics' free credit is used (the app's count), so the next voice speaks."
+            throw new AiError("rate_limited",
+                    "90% of Speechmatics' free credit is used (the app's count), so the next voice speaks."
                     + " Save another account's key to use it again.", 429, 0, "free_limit");
         }
     }
@@ -99,6 +100,7 @@ public final class SpeechmaticsTts extends BaseTts {
     public Audio speak(SpeakCall c) throws IOException {
         ObjectNode req = Json.MAPPER.createObjectNode();
         req.put("text", c.text());
-        return audio(c.base() + "/generate/" + c.voice() + "?output_format=wav_16000", req, bearer(c.key()), "audio/wav");
+        return audio(c.base() + "/generate/" + c.voice() + "?output_format=wav_16000", req, bearer(c.key()),
+                "audio/wav");
     }
 }

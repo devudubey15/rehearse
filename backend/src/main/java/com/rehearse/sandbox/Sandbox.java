@@ -37,7 +37,8 @@ public final class Sandbox {
      * What {@code GET /api/run/status} says. Java code can run only when sandbox, java and javac are
      * true; SQL when sandbox, java and sql (the H2 jar was found) are.
      */
-    public record Status(boolean sandbox, boolean java, boolean javac, boolean sql, String reason, String install, String detail) {
+    public record Status(boolean sandbox, boolean java, boolean javac, boolean sql, String reason, String install,
+            String detail) {
         public boolean ready() {
             return sandbox && java && javac;
         }
@@ -127,7 +128,8 @@ public final class Sandbox {
         boolean sql = h2() != null;
         Path bwrap = env.which("bwrap");
         if (bwrap == null) {
-            return status = new Status(false, java, javac, sql, "bubblewrap is not installed", install("bubblewrap"), null);
+            return status = new Status(false, java, javac, sql, "bubblewrap is not installed", install("bubblewrap"),
+                    null);
         }
         if (!java) {
             return status = new Status(false, false, javac, sql, "Java was not found", install("jdk"), null);
@@ -137,7 +139,9 @@ public final class Sandbox {
         for (boolean sizedTmp : new boolean[] {true, false}) {
             List<String> b = baseCommand(bwrap, sizedTmp);
             List<String> cmd = new ArrayList<>(b);
-            cmd.addAll(withLimits(List.of(inside(jdk).resolve("bin/java").toString(), "-XX:-UsePerfData", "-Xshare:auto", "-version")));
+            cmd.addAll(withLimits(
+                    List.of(inside(jdk).resolve("bin/java").toString(), "-XX:-UsePerfData", "-Xshare:auto",
+                    "-version")));
             try {
                 Result r = exec(cmd, null, Duration.ofSeconds(20));
                 if (r.exit == 0) {
@@ -154,7 +158,8 @@ public final class Sandbox {
                     appArmorFix(restrictedUserns(), bwrap), detail);
         }
         if (!javac) {
-            return status = new Status(true, true, false, sql, "The Java compiler (javac) was not found", install("jdk"), null);
+            return status = new Status(true, true, false, sql, "The Java compiler (javac) was not found",
+                    install("jdk"), null);
         }
         return status = new Status(true, true, true, sql, null, null, null);
     }
@@ -167,8 +172,11 @@ public final class Sandbox {
         return run(work, writable, false, command, limit, out);
     }
 
-    /** As {@link #run(Path, boolean, List, Duration, Path)}, with the H2 jar mounted at {@link #H2} when {@code sql}. */
-    public Result run(Path work, boolean writable, boolean sql, List<String> command, Duration limit, Path out) throws IOException {
+    /**
+     * As {@link #run(Path, boolean, List, Duration, Path)}, with the H2 jar mounted at {@link #H2} when {@code sql}.
+     */
+    public Result run(Path work, boolean writable, boolean sql, List<String> command, Duration limit,
+            Path out) throws IOException {
         List<String> cmd;
         synchronized (this) {
             if (!status(false).sandbox || base == null) {
@@ -198,10 +206,12 @@ public final class Sandbox {
     // ---------- the command ----------
 
     private List<String> baseCommand(Path bwrap, boolean sizedTmp) {
-        List<String> c = new ArrayList<>(List.of(bwrap.toString(), "--unshare-all", "--die-with-parent", "--new-session",
+        List<String> c = new ArrayList<>(
+                List.of(bwrap.toString(), "--unshare-all", "--die-with-parent", "--new-session",
                 "--clearenv", "--cap-drop", "ALL"));
         // The system libraries only: /usr/lib and friends, not /usr/bin, /etc or /home.
-        for (String d : new String[] {"/usr/lib", "/usr/lib64", "/usr/lib32", "/usr/libx32", "/lib", "/lib64", "/lib32", "/libx32"}) {
+        for (String d : new String[] {"/usr/lib", "/usr/lib64", "/usr/lib32", "/usr/libx32", "/lib", "/lib64",
+                "/lib32", "/libx32"}) {
             Path p = Path.of(d);
             if (Files.isSymbolicLink(p)) {
                 try {

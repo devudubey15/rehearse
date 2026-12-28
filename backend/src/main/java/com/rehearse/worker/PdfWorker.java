@@ -123,7 +123,8 @@ public final class PdfWorker {
     }
 
     /** Bookmarks in order, with their depth. At most 5,000, and 8 levels deep, against loops. */
-    private static void walk(PDDocument doc, PDOutlineNode node, int level, ArrayNode out, int[] count) throws IOException {
+    private static void walk(PDDocument doc, PDOutlineNode node, int level, ArrayNode out,
+            int[] count) throws IOException {
         if (level > 8) {
             return;
         }

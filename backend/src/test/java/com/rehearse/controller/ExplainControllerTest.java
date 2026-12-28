@@ -18,8 +18,11 @@ class ExplainControllerTest extends ApiTestBase {
             + "{from:{kind:'topic', ref:'Java > HashMap'}, text:'Explain how a HashMap works.', seconds:[30, 90]}]}";
 
     static String check(int score, String pattern) {
-        String c = pattern == null ? "" : "{pattern:'" + pattern + "', label:'L " + pattern + "', rule:'R', said:'s', better:'b', why:'Because.'}";
-        return "{score:" + score + ", checks:{answerFirst:false}, fix:'Start with the answer.', corrections:[" + c + "],"
+        String c = pattern == null ? ""
+                : "{pattern:'" + pattern + "', label:'L " + pattern
+                + "', rule:'R', said:'s', better:'b', why:'Because.'}";
+        return "{score:" + score + ", checks:{answerFirst:false}, fix:'Start with the answer.', corrections:[" + c
+                + "],"
                 + " hindi:[], focus:{}, better:'An index makes reads fast.', fact:null}";
     }
 
@@ -38,7 +41,8 @@ class ExplainControllerTest extends ApiTestBase {
         // Still counted, but it stays hidden.
         post("/api/english/checks", j(againCheck("q2-t0", "basically", 1)));
         assertEquals(2, get("/api/english/patterns?status=hidden").json().path("patterns").get(0).path("seen").size());
-        assertEquals("active", put("/api/english/patterns/basically", j("{hidden:false}")).json().path("status").asText());
+        assertEquals("active",
+                put("/api/english/patterns/basically", j("{hidden:false}")).json().path("status").asText());
         assertEquals(404, put("/api/english/patterns/missing_one", j("{hidden:true}")).status());
         assertEquals(400, put("/api/english/patterns/Bad-Name", j("{hidden:true}")).status());
         assertEquals(400, put("/api/english/patterns/basically", j("{status:'learned'}")).status());
@@ -46,13 +50,20 @@ class ExplainControllerTest extends ApiTestBase {
 
     @Test
     void checksAreValidated() throws Exception {
-        assertEquals(400, post("/api/english/checks", j("{where:'interview', ref:'sc1', key:'k', answers:1, patterns:[]}")).status());
-        assertEquals(400, post("/api/english/checks", j("{where:'explain_again', ref:'sc1', key:'k', answers:0, patterns:[]}")).status());
-        assertEquals(400, post("/api/english/checks", j("{where:'explain_again', ref:'s/c', key:'k', answers:1, patterns:[]}")).status());
+        assertEquals(400,
+                post("/api/english/checks", j("{where:'interview', ref:'sc1', key:'k', answers:1, patterns:[]}"))
+                .status());
+        assertEquals(400,
+                post("/api/english/checks", j("{where:'explain_again', ref:'sc1', key:'k', answers:0, patterns:[]}"))
+                .status());
+        assertEquals(400,
+                post("/api/english/checks", j("{where:'explain_again', ref:'s/c', key:'k', answers:1, patterns:[]}"))
+                .status());
         assertEquals(400, post("/api/english/checks", j("{where:'explain_again', ref:'sc1', key:'k', answers:1,"
                 + " patterns:[{id:'NoCaps', label:'x', rule:'y', hits:1}]}")).status());
         assertEquals(400, post("/api/english/checks", j("{where:'explain_again', ref:'sc1', key:'k', answers:1,"
-                + " patterns:[{id:'a', label:'x', rule:'y', hits:1}, {id:'a', label:'x', rule:'y', hits:1}]}")).status());
+                + " patterns:[{id:'a', label:'x', rule:'y', hits:1}, {id:'a', label:'x', rule:'y', hits:1}]}"))
+                .status());
         assertEquals(400, post("/api/english/checks", j("{where:'explain_again', ref:'sc1', key:'k', answers:1,"
                 + " patterns:[{id:'a', label:'x', rule:'y', hits:1, examples:[{said:'s'}]}]}")).status());
     }
@@ -74,28 +85,35 @@ class ExplainControllerTest extends ApiTestBase {
         assertEquals(400, post("/api/explain/2026-12-21/tries", j("{prompt:3, n:0, answer:'x', check:null}")).status());
         assertEquals(400, post("/api/explain/2026-12-21/tries", j("{prompt:0, n:2, answer:'x', check:null}")).status());
 
-        Reply t0 = post("/api/explain/2026-12-21/tries", j("{prompt:0, n:0, answer:'So basically index is', seconds:84, voice:true,"
+        Reply t0 = post("/api/explain/2026-12-21/tries",
+                j("{prompt:0, n:0, answer:'So basically index is', seconds:84, voice:true,"
                 + " check:" + check(2, "basically") + "}"));
         assertEquals(201, t0.status(), t0.text());
         assertEquals("basically", get("/api/english/patterns").json().path("patterns").get(0).path("id").asText());
         assertTrue(get("/api/calendar").json().path("days").path("2026-12-21").path("explain").asBoolean());
         assertEquals(1, get("/api/calendar").json().path("streak").path("current").asInt());
         // A checked try cannot be replaced.
-        assertEquals(409, post("/api/explain/2026-12-21/tries", j("{prompt:0, n:0, answer:'again', check:null}")).status());
+        assertEquals(409,
+                post("/api/explain/2026-12-21/tries", j("{prompt:0, n:0, answer:'again', check:null}")).status());
         // The prompts cannot change after a try.
         assertEquals(409, put("/api/explain/2026-12-21", j(PROMPTS)).status());
 
         // "Try again with the fix", with no AI available: the check comes later (AI-31).
-        JsonNode waiting = post("/api/explain/2026-12-21/tries", j("{prompt:0, n:1, answer:'An index makes reads fast.', seconds:40,"
+        JsonNode waiting = post("/api/explain/2026-12-21/tries",
+                j("{prompt:0, n:1, answer:'An index makes reads fast.', seconds:40,"
                 + " check:null}")).json();
         assertTrue(waiting.path("tries").get(1).path("check").isNull());
         // Sent again while waiting: replaced, not added.
-        assertEquals(2, post("/api/explain/2026-12-21/tries", j("{prompt:0, n:1, answer:'An index makes reads fast!', check:null}"))
+        assertEquals(2,
+                post("/api/explain/2026-12-21/tries",
+                j("{prompt:0, n:1, answer:'An index makes reads fast!', check:null}"))
                 .json().path("tries").size());
         Reply late = post("/api/explain/2026-12-21/tries/0/1/check", j("{check:" + check(4, null) + "}"));
         assertEquals(200, late.status(), late.text());
-        assertEquals(409, post("/api/explain/2026-12-21/tries/0/1/check", j("{check:" + check(4, null) + "}")).status());
-        assertEquals(404, post("/api/explain/2026-12-21/tries/1/0/check", j("{check:" + check(4, null) + "}")).status());
+        assertEquals(409,
+                post("/api/explain/2026-12-21/tries/0/1/check", j("{check:" + check(4, null) + "}")).status());
+        assertEquals(404,
+                post("/api/explain/2026-12-21/tries/1/0/check", j("{check:" + check(4, null) + "}")).status());
         assertEquals(400, post("/api/explain/2026-12-21/tries/0/1/check", j("{check:{score:9}}")).status());
 
         assertEquals("done", put("/api/explain/2026-12-21", j("{status:'done'}")).json().path("status").asText());

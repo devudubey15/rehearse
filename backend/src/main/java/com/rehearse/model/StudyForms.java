@@ -24,7 +24,8 @@ public final class StudyForms {
     static final Set<String> MODES = Set.of("day", "single");
     static final Set<String> STATES = Set.of("waiting", "running", "paused", "interrupt", "done");
     static final Set<String> KINDS = Set.of("s", "b", "gap", "main");
-    static final Set<String> EVENTS = Set.of("breakStart", "breakEnd", "done", "day", "warn", "begin", "wake", "paused");
+    static final Set<String> EVENTS = Set.of("breakStart", "breakEnd", "done", "day", "warn", "begin", "wake",
+            "paused");
     static final Set<String> TONES = Set.of("gong", "chime", "fanfare", "beeps", "twonote", "rising", "ding");
     static final Pattern HHMM = Pattern.compile("([01][0-9]|2[0-3]):[0-5][0-9]");
     public static final Pattern DAY = Pattern.compile("[0-9]{4}-[0-9]{2}-[0-9]{2}");

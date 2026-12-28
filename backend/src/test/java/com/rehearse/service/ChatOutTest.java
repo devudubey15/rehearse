@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** The text filter between a provider and the page (server.py's ThinkStrip). */
+/** The text filter between a provider and the page. */
 class ChatOutTest {
 
     static String run(String... pieces) {

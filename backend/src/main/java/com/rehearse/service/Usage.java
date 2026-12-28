@@ -204,8 +204,10 @@ public final class Usage {
         Providers.Published pub = Providers.PUBLISHED.get(provider);
         boolean hasPub = pub != null && (pub.requestsPerDay() > 0 || pub.tokensPerDay() > 0);
         long[] learned = learned(doc, LocalDate.now(clock));
-        String source = positive(user.get("requestsPerDay")) != null || positive(user.get("tokensPerDay")) != null ? "user"
-                : rep != null && (positive(rep.get("requestsLimit")) != null || positive(rep.get("tokensLimit")) != null) ? "provider"
+        String source = positive(user.get("requestsPerDay")) != null
+                || positive(user.get("tokensPerDay")) != null ? "user"
+                : rep != null
+                && (positive(rep.get("requestsLimit")) != null || positive(rep.get("tokensLimit")) != null) ? "provider"
                 : learned != null ? "learned"
                 : hasPub ? "published"
                 : null;
@@ -214,11 +216,14 @@ public final class Usage {
             e.putNull("remaining");
             e.putNull("resetAt");
         } else {
-            boolean byUser = source.equals("user"), byPub = source.equals("published"), byLearned = source.equals("learned");
+            boolean byUser = source.equals("user"), byPub = source.equals("published"),
+                    byLearned = source.equals("learned");
             Long reqLimit = byLearned ? (learned[0] > 0 ? learned[0] : null)
-                    : byPub ? (pub.requestsPerDay() > 0 ? pub.requestsPerDay() : null) : positive(byUser ? user.get("requestsPerDay") : rep.get("requestsLimit"));
+                    : byPub ? (pub.requestsPerDay() > 0 ? pub.requestsPerDay() : null)
+                    : positive(byUser ? user.get("requestsPerDay") : rep.get("requestsLimit"));
             Long tokLimit = byLearned ? (learned[1] > 0 ? learned[1] : null)
-                    : byPub ? (pub.tokensPerDay() > 0 ? pub.tokensPerDay() : null) : positive(byUser ? user.get("tokensPerDay") : rep.get("tokensLimit"));
+                    : byPub ? (pub.tokensPerDay() > 0 ? pub.tokensPerDay() : null)
+                    : positive(byUser ? user.get("tokensPerDay") : rep.get("tokensLimit"));
             ObjectNode limit = e.putObject("limit");
             putOrNull(limit, "requests", reqLimit);
             putOrNull(limit, "tokens", tokLimit);
@@ -229,7 +234,8 @@ public final class Usage {
 
             long reportReset = rep == null ? 0 : rep.path("resetAt").asLong(0);
             boolean current = !byUser && !byPub && !byLearned && (reportReset > now
-                    || reportReset <= 0 && LocalDate.ofInstant(java.time.Instant.ofEpochMilli(rep.path("at").asLong(0)), clock.getZone())
+                    || reportReset <= 0
+                    && LocalDate.ofInstant(java.time.Instant.ofEpochMilli(rep.path("at").asLong(0)), clock.getZone())
                             .equals(LocalDate.now(clock)));
             ObjectNode remaining = e.putObject("remaining");
             if (current) {

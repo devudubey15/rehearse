@@ -16,7 +16,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/** Vartaloop (vartaloop.ai, read on 2026-12-26): prepaid, 10 paise per 1,000 characters plus GST; the exact balance from GET /v1/balance. */
+/**
+ * Vartaloop (vartaloop.ai, read on 2026-12-26): prepaid, 10 paise per 1,000 characters plus GST; the exact balance from
+ * GET /v1/balance.
+ */
 public final class VartaloopTts extends BaseTts {
 
     static final double INR_PER_1000 = 0.1;
@@ -65,7 +68,9 @@ public final class VartaloopTts extends BaseTts {
     @Override
     public void checkFirst(ObjectNode sc, String lang, String text) {
         if (sc.path("balance").has("chars") && sc.path("balance").path("chars").asLong(0) < text.length()) {
-            throw new AiError("rate_limited", "Vartaloop's balance is used up, so the next voice speaks. Add credit on Vartaloop and press Check.",
+            throw new AiError("rate_limited",
+                    "Vartaloop's balance is used up, so the next voice speaks. Add credit on Vartaloop and press "
+                    + "Check.",
                     429, 0, "free_limit");
         }
     }
@@ -79,7 +84,8 @@ public final class VartaloopTts extends BaseTts {
     @Override
     public void readBalance(String base, String key) {
         try {
-            JsonNode j = upstream.getJson(base + "/v1/balance", Map.of("x-api-key", key), name(), Duration.ofSeconds(20));
+            JsonNode j = upstream.getJson(base + "/v1/balance", Map.of("x-api-key", key), name(),
+                    Duration.ofSeconds(20));
             if (!j.path("balance_chars").isNumber()) {
                 return;
             }
@@ -104,7 +110,9 @@ public final class VartaloopTts extends BaseTts {
                 continue;
             }
             boolean hinglish = lang.contains("hi-IN");
-            (hinglish ? mixed : english).add(voice(id, capitalized(id) + (hinglish ? " (Hinglish)" : ""), "en-IN", v.path("gender").asText("")));
+            (hinglish ? mixed : english)
+                    .add(voice(id, capitalized(id) + (hinglish ? " (Hinglish)" : ""), "en-IN",
+                    v.path("gender").asText("")));
         }
         List<Map<String, String>> out = new ArrayList<>(mixed);
         out.addAll(english);

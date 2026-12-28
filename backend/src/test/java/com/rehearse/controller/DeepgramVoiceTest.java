@@ -37,7 +37,8 @@ class DeepgramVoiceTest extends ApiTestBase {
         } catch (java.io.IOException e) {
             throw new IllegalStateException(e);
         }
-        Env env = new Env(Map.of("REHEARSE_STT_BASE_DEEPGRAM", fake.base(), "REHEARSE_TTS_BASE_DEEPGRAM", fake.base()), tmp.resolve("home"));
+        Env env = new Env(Map.of("REHEARSE_STT_BASE_DEEPGRAM", fake.base(), "REHEARSE_TTS_BASE_DEEPGRAM", fake.base()),
+                tmp.resolve("home"));
         return new Api(app, new Ai(env, app.dirs.configFile(), 8000));
     }
 
@@ -66,20 +67,23 @@ class DeepgramVoiceTest extends ApiTestBase {
     void theMicsKeySpeaksTooButOnlyOnceMovedAboveTheBrowserVoice() throws Exception {
         assertFalse(row().path("hasKey").asBoolean());
         List<String> order = Json2.list(get("/api/tts/config").json().path("order"));
-        assertTrue(order.indexOf("deepgram") > order.indexOf("browser"), "a new service starts below the browser voice: " + order);
+        assertTrue(order.indexOf("deepgram") > order.indexOf("browser"),
+                "a new service starts below the browser voice: " + order);
 
         assertEquals(200, post("/api/stt/config", Map.of("key", KEY)).status());
         JsonNode r = row();
         assertTrue(r.path("hasKey").asBoolean(), "one key for the mic and the voice");
         assertEquals("aura-2-pandora-en", r.path("voice").asText());
         assertTrue(r.path("usage").path("free").isNull(), "no free amount is claimed");
-        assertTrue(get("/api/tts/config").json().path("selected").isNull(), "below the browser voice it does not speak");
+        assertTrue(get("/api/tts/config").json().path("selected").isNull(),
+                "below the browser voice it does not speak");
 
         HttpResponse<byte[]> a = speak("{\"text\":\"Tell me about yourself.\",\"service\":\"deepgram\",\"rate\":1.2}");
         assertEquals(200, a.statusCode());
         assertEquals("audio/mpeg", a.headers().firstValue("Content-Type").orElse(""));
         FakeDeepgram.Seen s = fake.last("/v1/speak");
-        assertTrue(s.path().contains("model=aura-2-pandora-en") && s.path().contains("encoding=mp3") && s.path().contains("speed=1.2"), s.path());
+        assertTrue(s.path().contains("model=aura-2-pandora-en") && s.path().contains("encoding=mp3")
+                && s.path().contains("speed=1.2"), s.path());
         assertEquals("Token " + KEY, s.headers().get("authorization"));
         assertTrue(fake.spoken.get(0).contains("Tell me about yourself."));
         assertEquals(23, row().path("usage").path("chars").asLong(), "the characters are counted");
@@ -94,7 +98,9 @@ class DeepgramVoiceTest extends ApiTestBase {
         assertEquals(0.030, u.path("voiceUsdPer1000").asDouble(), 1e-9);
         assertEquals(23, row().path("usage").path("spent").asInt());
         post("/api/stt/config", Map.of("key", KEY + "-new"));
-        assertEquals(0, get("/api/stt/config").json().path("services").path(0).path("usage").path("voiceChars").asInt(), "a new key starts a new credit");
+        assertEquals(0,
+                get("/api/stt/config").json().path("services").path(0).path("usage").path("voiceChars").asInt(),
+                "a new key starts a new credit");
     }
 
     @Test
@@ -133,7 +139,8 @@ class DeepgramVoiceTest extends ApiTestBase {
         assertTrue(get("/api/stt/config").json().path("services").path(0).path("usage").path("creditGone").asBoolean(),
                 "the mic stops asking too");
         assertTrue(row().path("usage").path("creditGone").asBoolean(), "the voice row says the credit is used up");
-        assertEquals("credit_gone", post("/api/stt/streams", Map.of("lang", "en-IN")).code(), "the mic does not ask Deepgram either");
+        assertEquals("credit_gone", post("/api/stt/streams", Map.of("lang", "en-IN")).code(),
+                "the mic does not ask Deepgram either");
     }
 
     @Test

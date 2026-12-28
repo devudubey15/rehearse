@@ -21,7 +21,12 @@ public final class ProblemsController {
 
     public void register(Router r) {
         r.get("/api/problems", this::list);
-        r.get("/api/problems/{id}", req -> Response.ok(problems.get(req.param("id"))));
+        r.get("/api/problems/{id}", this::one);
+    }
+
+    /** One problem, as the page sees it. */
+    private Response one(Request req) throws IOException {
+        return Response.ok(problems.get(req.param("id")));
     }
 
     private Response list(Request req) throws IOException {

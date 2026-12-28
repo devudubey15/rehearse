@@ -8,9 +8,11 @@ import com.rehearse.common.validation.Fields;
 import com.rehearse.service.NoteService;
 
 import java.io.IOException;
-import java.util.Map;
 
-/** The resume (NOTE-08, docs/api/01-notes.md, "The resume"): the controller. One resume, a PDF; the work is in {@link NoteService}. */
+/**
+ * The resume (NOTE-08, docs/api/01-notes.md, "The resume"): the controller. One resume, a PDF; the work is in
+ * {@link NoteService}.
+ */
 public final class ResumeController {
 
     private final NoteService notes;
@@ -20,14 +22,31 @@ public final class ResumeController {
     }
 
     public void register(Router r) {
-        r.get("/api/resume", req -> {
-            ObjectNode resume = notes.resume();
-            return resume == null ? Response.empty() : Response.ok(resume);
-        });
-        r.put("/api/resume", req -> Response.ok(notes.putResume(req.json(NoteService.NOTE_LIMIT))));
+        r.get("/api/resume", this::resume);
+        r.put("/api/resume", this::replace);
         r.patch("/api/resume", this::change);
-        r.delete("/api/resume", req -> Response.ok(Map.of("undo", notes.deleteResume())));
-        r.get("/api/resume/sections", req -> Response.ok(notes.resumeSections(req.flag("text"))));
+        r.delete("/api/resume", this::remove);
+        r.get("/api/resume/sections", this::sections);
+    }
+
+    /** The resume, or 204 when there is none. */
+    private Response resume(Request req) throws IOException {
+        return Response.okOrEmpty(notes.resume());
+    }
+
+    /** Sets the resume (one PDF), replacing the old one. */
+    private Response replace(Request req) throws IOException {
+        return Response.ok(notes.putResume(req.json(NoteService.NOTE_LIMIT)));
+    }
+
+    /** Removes the resume, with Undo. */
+    private Response remove(Request req) throws IOException {
+        return Response.undo(notes.deleteResume());
+    }
+
+    /** The resume's sections; with text=1 also their text. */
+    private Response sections(Request req) throws IOException {
+        return Response.ok(notes.resumeSections(req.flag("text")));
     }
 
     private Response change(Request req) throws IOException {

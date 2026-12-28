@@ -33,7 +33,8 @@ public final class SqlHarness {
      * MySQL mode. Names in lower case as MySQL shows them, and value, year, month, day and user may
      * be column names, as in MySQL (they are keywords in H2).
      */
-    public static final String URL = "jdbc:h2:mem:;MODE=MySQL;DATABASE_TO_LOWER=TRUE;NON_KEYWORDS=VALUE,YEAR,MONTH,DAY,USER";
+    public static final String URL = "jdbc:h2:mem:;MODE=MySQL;DATABASE_TO_LOWER=TRUE;"
+            + "NON_KEYWORDS=VALUE,YEAR,MONTH,DAY,USER";
 
     private static PrintStream channel;
 
@@ -71,7 +72,8 @@ public final class SqlHarness {
                 script(s, dir.resolve("schema.sql"));
                 script(s, dir.resolve("data").resolve(i + ".sql"));
             } catch (SQLException e) {
-                return "{" + label + ",\"kind\":\"error\",\"where\":\"setup\",\"error\":" + Harness.str(message(e)) + "}";
+                return "{" + label + ",\"kind\":\"error\",\"where\":\"setup\",\"error\":" + Harness.str(message(e))
+                        + "}";
             }
             String[] result = new String[1];
             Throwable[] failed = new Throwable[1];
@@ -114,7 +116,8 @@ public final class SqlHarness {
             }
             if (e != null) {
                 String text = e instanceof OutOfMemoryError ? "Out of memory: the result is too big." : message(e);
-                return "{" + label + ",\"kind\":\"error\",\"where\":\"" + where[0] + "\",\"error\":" + Harness.str(text) + "}";
+                return "{" + label + ",\"kind\":\"error\",\"where\":\"" + where[0] + "\",\"error\":"
+                        + Harness.str(text) + "}";
             }
             return "{" + label + ",\"kind\":\"ok\"," + result[0] + "}";
         } catch (Throwable e) {

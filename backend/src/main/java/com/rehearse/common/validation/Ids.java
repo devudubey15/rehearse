@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 /** Making and checking ids (docs/database/01-items.md, "Ids"). */
 public final class Ids {
 
-    /** Today's rule, kept from server.py: letters, digits, '_', '-' and '.', not starting with '.', at most 128. */
+    /** An item id: letters, digits, '_', '-' and '.', not starting with '.', at most 128. */
     public static final Pattern ID = Pattern.compile("[A-Za-z0-9_-][A-Za-z0-9._-]{0,127}");
 
     private static final SecureRandom RANDOM = new SecureRandom();

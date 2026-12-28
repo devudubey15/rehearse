@@ -4,8 +4,8 @@ import com.rehearse.common.validation.Ids;
 
 /**
  * Where the files that more than one feature reads or writes live in the data folder
- * (docs/database/). Keeping these paths here, below the features, means no feature needs another
- * feature's controller just to find a file. Paths only one feature uses stay in that feature.
+ * (docs/database/). Keeping these paths here, below the repositories, means no repository needs another
+ * one just to find a file. Paths only one repository uses stay in that repository.
  */
 public final class DataLayout {
 

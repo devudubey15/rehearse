@@ -28,7 +28,8 @@ public final class OpenRouterProvider extends OpenAiCompatibleProvider {
 
     @Override
     public ObjectNode readLimits(String base, String key, long now) {
-        JsonNode j = upstream.getJson(base + "/key", Map.of("Authorization", "Bearer " + key), "OpenRouter", Duration.ofSeconds(8));
+        JsonNode j = upstream.getJson(base + "/key", Map.of("Authorization", "Bearer " + key), "OpenRouter",
+                Duration.ofSeconds(8));
         return Limits.openRouter(j, now);
     }
 }

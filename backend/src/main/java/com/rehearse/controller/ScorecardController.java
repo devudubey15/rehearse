@@ -22,6 +22,9 @@ import java.util.Set;
  */
 public final class ScorecardController {
 
+    /** The largest finished interview with its scorecard and transcript. */
+    private static final long SCORECARD_BODY = 8 * Request.ONE_MB;
+
     private final ScorecardService scorecards;
 
     public ScorecardController(ScorecardService scorecards) {
@@ -56,7 +59,7 @@ public final class ScorecardController {
     }
 
     private Response save(Request req) throws IOException {
-        ObjectNode body = req.json(8 * Request.ONE_MB);
+        ObjectNode body = req.json(SCORECARD_BODY);
         ObjectNode sc = Fields.object(body, "scorecard", true);
         String id = Ids.check(Fields.str(sc, "id", 128, true));
         Fields.integer(sc, "at", 0, Long.MAX_VALUE, false);
@@ -89,12 +92,13 @@ public final class ScorecardController {
             Fields.bool(o, "story", false);
         }
         ObjectNode english = Fields.object(body, "englishPatterns", false);
-        ObjectNode summary = scorecards.save(new ScorecardService.NewScorecard(id, sc, coverage, noteIssues, revision, english));
+        ObjectNode summary = scorecards.save(
+                new ScorecardService.NewScorecard(id, sc, coverage, noteIssues, revision, english));
         return Response.created(summary);
     }
 
     private Response delete(Request req) {
-        return Response.ok(Map.of("undo", scorecards.delete(req.id("id"))));
+        return Response.undo(scorecards.delete(req.id("id")));
     }
 
     private Response fix(Request req) throws IOException {

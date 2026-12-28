@@ -19,7 +19,9 @@ import java.util.Set;
 import static com.rehearse.model.StoryForms.MAX_TEXT;
 import static com.rehearse.model.StoryForms.partNames;
 
-/** The revision list endpoints (docs/api/04-daily-practice.md): checks each request, then calls {@link RevisionService}. */
+/**
+ * The revision list endpoints (docs/api/04-daily-practice.md): checks each request, then calls {@link RevisionService}.
+ */
 public final class RevisionController {
 
     private final RevisionService revision;
@@ -29,13 +31,34 @@ public final class RevisionController {
     }
 
     public void register(Router r) {
-        r.get("/api/revision", req -> Response.ok(revision.list(req.query("view") == null ? "all" : req.query("view"))));
-        r.get("/api/revision/summary", req -> Response.ok(revision.summary()));
+        r.get("/api/revision", this::list);
+        r.get("/api/revision/summary", this::summary);
         r.post("/api/revision", this::addPicked);
         r.post("/api/revision/results", this::results);
-        r.get("/api/revision/{id}", req -> Response.ok(revision.one(req.id("id"))));
+        r.get("/api/revision/{id}", this::one);
         r.post("/api/revision/{id}/attempts", this::attempt);
-        r.delete("/api/revision/{id}", req -> Response.ok(Map.of("undo", revision.remove(req.id("id")))));
+        r.delete("/api/revision/{id}", this::remove);
+    }
+
+    /** The revision list: all, or only one view such as due. */
+    private Response list(Request req) throws IOException {
+        String view = req.query("view");
+        return Response.ok(revision.list(view == null ? "all" : view));
+    }
+
+    /** The counts for Home's revision card. */
+    private Response summary(Request req) throws IOException {
+        return Response.ok(revision.summary());
+    }
+
+    /** One revision item with its steps. */
+    private Response one(Request req) throws IOException {
+        return Response.ok(revision.one(req.id("id")));
+    }
+
+    /** Takes an item off the list, with Undo. */
+    private Response remove(Request req) throws IOException {
+        return Response.undo(revision.remove(req.id("id")));
     }
 
     private Response addPicked(Request req) throws IOException {
@@ -86,7 +109,8 @@ public final class RevisionController {
         List<RevisionService.Result> results = new ArrayList<>();
         for (JsonNode r : list) {
             results.add(new RevisionService.Result(r.path("item").asText(), r.path("attempt").asInt(),
-                    r.path("score").asDouble(), r.get("missing"), r.hasNonNull("parts") ? partNames(r, "parts") : null));
+                    r.path("score").asDouble(), r.get("missing"),
+                    r.hasNonNull("parts") ? partNames(r, "parts") : null));
         }
         return Response.ok(Map.of("items", revision.results(results)));
     }

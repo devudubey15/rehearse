@@ -119,7 +119,8 @@ public final class Harness {
         int limit = 32 << 20;
         // The fixed part of a run: the time on a tiny input, taken away from every size by the server.
         int tiny = Math.max(1, sizes[0] / 100);
-        Result g0 = run(loader(genClasses), gen, new String[] {Integer.toString(tiny)}, new byte[0], limit, timeMs, null);
+        Result g0 = run(loader(genClasses), gen, new String[] {Integer.toString(tiny)}, new byte[0], limit, timeMs,
+                null);
         if (g0.kind.equals("ok")) {
             Result base = fastest(loader(classes), main, g0.out, limit, timeMs, null);
             if (base.kind.equals("ok")) {
@@ -128,9 +129,11 @@ public final class Harness {
         }
         for (int n : sizes) {
             String label = "\"n\":" + n;
-            Result g = run(loader(genClasses), gen, new String[] {Integer.toString(n)}, new byte[0], limit, timeMs, null);
+            Result g = run(loader(genClasses), gen, new String[] {Integer.toString(n)}, new byte[0], limit, timeMs,
+                    null);
             if (!g.kind.equals("ok")) {
-                send("{" + label + ",\"kind\":\"gen_" + g.kind + "\"" + (g.error == null ? "" : ",\"error\":" + str(g.error)) + "}");
+                send("{" + label + ",\"kind\":\"gen_" + g.kind + "\""
+                        + (g.error == null ? "" : ",\"error\":" + str(g.error)) + "}");
                 return;
             }
             Result best = fastest(loader(classes), main, g.out, limit, timeMs, label);
@@ -147,10 +150,12 @@ public final class Harness {
      * small sizes look slow. At least 3 runs, and more (up to 10) while this size has taken under
      * 1.5 seconds; a slow run (a third of the limit) is not repeated.
      */
-    private static Result fastest(URLClassLoader loader, String main, byte[] input, int limit, long timeMs, String label) {
+    private static Result fastest(URLClassLoader loader, String main, byte[] input, int limit, long timeMs,
+            String label) {
         Result best = run(loader, main, new String[0], input, limit, timeMs, label);
         double spent = best.ms;
-        for (int runs = 1; runs < 10 && (runs < 3 || spent < 1500) && best.kind.equals("ok") && best.ms < timeMs / 3.0; runs++) {
+        for (int runs = 1; runs < 10 && (runs < 3 || spent < 1500) && best.kind.equals("ok")
+                && best.ms < timeMs / 3.0; runs++) {
             Result again = run(loader, main, new String[0], input, limit, timeMs, label);
             if (!again.kind.equals("ok")) {
                 break;
@@ -188,7 +193,8 @@ public final class Harness {
     }
 
     /** Runs main once with this input, in its own thread with a big stack. */
-    private static Result run(URLClassLoader loader, String main, String[] args, byte[] input, int limit, long timeMs, String label) {
+    private static Result run(URLClassLoader loader, String main, String[] args, byte[] input, int limit, long timeMs,
+            String label) {
         Capture cap = new Capture(limit);
         PrintStream out = new PrintStream(cap, false, StandardCharsets.UTF_8);
         InputStream in = new ByteArrayInputStream(input);
@@ -230,7 +236,8 @@ public final class Harness {
         current = null;
         if (t.isAlive()) {
             flush(out);
-            return new Result(cap.over ? "output_limit" : "timeout", (System.nanoTime() - start) / 1e6, cap.bytes(), null, 0);
+            return new Result(cap.over ? "output_limit" : "timeout", (System.nanoTime() - start) / 1e6, cap.bytes(),
+                    null, 0);
         }
         flush(out);
         double ms = (end[0] - start) / 1e6;
@@ -271,7 +278,8 @@ public final class Harness {
 
     /** The class to run: the given one if it has main, else the first class (by name) that has one. */
     static String findMain(Path classes, String preferred) throws IOException {
-        try (URLClassLoader l = new URLClassLoader(new URL[] {classes.toUri().toURL()}, ClassLoader.getPlatformClassLoader())) {
+        try (URLClassLoader l = new URLClassLoader(new URL[] {classes.toUri().toURL()},
+                ClassLoader.getPlatformClassLoader())) {
             List<String> names = new ArrayList<>();
             if (!preferred.equals("-")) {
                 names.add(preferred);

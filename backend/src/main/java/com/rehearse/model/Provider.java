@@ -3,8 +3,7 @@ package com.rehearse.model;
 import java.util.Map;
 
 /**
- * One AI provider from the providers table (server.py's PROVIDERS,
- * docs/product/07-ai.md).
+ * One AI provider from the providers table (model/Providers, docs/product/07-ai.md).
  *
  * @param kind        how the server talks to it: claude-code, anthropic, openai
  *                    (OpenAI-compatible), gemini, ollama
@@ -28,11 +27,4 @@ public record Provider(String id,
         String freeNote,
         String keyUrl,
         String baseHint) {
-
-    /** The usual provider: no address hint. */
-    public Provider(String id, String name, String kind, boolean needsKey, boolean keyRequired, String base,
-            boolean editableBase, boolean vision, Map<String, String> models, String help, String free,
-            String freeNote, String keyUrl) {
-        this(id, name, kind, needsKey, keyRequired, base, editableBase, vision, models, help, free, freeNote, keyUrl, null);
-    }
 }

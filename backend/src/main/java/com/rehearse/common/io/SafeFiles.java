@@ -47,7 +47,8 @@ public final class SafeFiles {
         Path tmp = dir.resolve("." + target.getFileName() + "." + Ids.random(8) + ".tmp");
         try {
             FileAttribute<?>[] attrs = ownerOnly ? new FileAttribute<?>[] {OWNER_ONLY} : new FileAttribute<?>[0];
-            try (FileChannel ch = FileChannel.open(tmp, Set.of(StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE), attrs)) {
+            try (FileChannel ch = FileChannel.open(tmp,
+                    Set.of(StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE), attrs)) {
                 ByteBuffer buf = ByteBuffer.wrap(bytes);
                 while (buf.hasRemaining()) {
                     ch.write(buf);

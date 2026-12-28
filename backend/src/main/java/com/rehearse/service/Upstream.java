@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 /**
- * Talking to AI providers over HTTP, with server.py's error rules plus the reasons from
+ * Talking to AI providers over HTTP, with the error rules and reasons from
  * docs/api/07-chat.md: a 401 is bad_key, a 429 is rate_limited (with retryAt), "context length" is
  * prompt_too_large, an address that cannot be reached is upstream_error with reason "network".
  *
@@ -45,7 +45,8 @@ import java.util.regex.Pattern;
  */
 public final class Upstream {
 
-    private static final Pattern TOO_LARGE = Pattern.compile("too long|too large|context length|context window|maximum context");
+    private static final Pattern TOO_LARGE = Pattern.compile(
+            "too long|too large|context length|context window|maximum context");
 
     private final HttpClient direct;
     private final HttpClient https;
@@ -66,7 +67,8 @@ public final class Upstream {
 
     private static HttpClient build(ProxySelector proxy, HttpClient.Version version) {
         return HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(30)).version(version)
-                .followRedirects(HttpClient.Redirect.NORMAL).proxy(proxy != null ? proxy : HttpClient.Builder.NO_PROXY).build();
+                .followRedirects(HttpClient.Redirect.NORMAL).proxy(proxy != null ? proxy : HttpClient.Builder.NO_PROXY)
+                .build();
     }
 
     private static ProxySelector proxy(Env env, String name) {
@@ -107,7 +109,7 @@ public final class Upstream {
         return send(url, body, headers, who, call, Duration.ofSeconds(120));
     }
 
-    /** GET a JSON reply (30-second limit), like server.py's get_json. */
+    /** GET a JSON reply (30-second limit). */
     public JsonNode getJson(String url, Map<String, String> headers, String who) {
         return getJson(url, headers, who, Duration.ofSeconds(30));
     }
@@ -125,14 +127,17 @@ public final class Upstream {
     }
 
     /**
-     * Sends a request and waits for the reply's status and headers (at most {@code headerTimeout}).
-     * {@code body} null means GET. {@code call} may be null when nobody can stop it.
+     * A request with no running chat call to cancel (voices, the mic): the reply's headers must come within
+     * {@code headerTimeout}.
      */
-    /** A request with no running chat call to cancel (voices, the mic): the reply's headers must come within {@code headerTimeout}. */
     public Stream send(String url, byte[] body, Map<String, String> headers, String who, Duration headerTimeout) {
         return send(url, body, headers, who, null, headerTimeout);
     }
 
+    /**
+     * Sends a request and waits for the reply's status and headers (at most {@code headerTimeout}).
+     * {@code body} null means GET. {@code call} may be null when nobody can stop it.
+     */
     Stream send(String url, byte[] body, Map<String, String> headers, String who, Call call, Duration headerTimeout) {
         URI uri;
         try {
@@ -145,7 +150,8 @@ public final class Upstream {
         }
         HttpRequest.Builder b = HttpRequest.newBuilder(uri).timeout(headerTimeout);
         headers.forEach(b::header);
-        b.method(body == null ? "GET" : "POST", body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofByteArray(body));
+        b.method(body == null ? "GET" : "POST",
+                body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofByteArray(body));
 
         Pipe pipe = new Pipe();
         // ofPublisher completes as soon as the status and headers arrive; the body then flows into the pipe.
@@ -198,7 +204,8 @@ public final class Upstream {
                 s.close();
             }
             if (status == 429 && call != null && call.reported == null) {
-                call.reported = Limits.fromQuotaBody(raw, System.currentTimeMillis()); // Gemini says its daily limit only here
+                // Gemini says its daily limit only here
+                call.reported = Limits.fromQuotaBody(raw, System.currentTimeMillis());
             }
             String msg = upstreamMessage(raw);
             throw httpError(status, msg.isEmpty() ? "HTTP " + status : msg, who, r.headers(), raw);
@@ -211,7 +218,8 @@ public final class Upstream {
             return new AiError("upstream_error", who + " took too long to answer.", 502, 0, "timeout");
         }
         if (cause instanceof ConnectException) {
-            return new AiError("upstream_error", "Could not reach " + uri.getAuthority() + " (connection refused).", 502, 0, "network");
+            return new AiError("upstream_error", "Could not reach " + uri.getAuthority() + " (connection refused).",
+                    502, 0, "network");
         }
         String type = cause == null ? "error" : cause.getClass().getSimpleName();
         return new AiError("upstream_error", who + " could not be reached (" + type + ").", 502, 0, "network");
@@ -419,7 +427,9 @@ public final class Upstream {
                         throw Call.cancelledError();
                     }
                     queue.add(t);
-                    throw new AiError("upstream_error", who + " stopped sending its answer (" + t.getClass().getSimpleName() + ").", 502, 0, "network");
+                    throw new AiError("upstream_error",
+                            who + " stopped sending its answer (" + t.getClass().getSimpleName() + ").", 502, 0,
+                            "network");
                 }
                 @SuppressWarnings("unchecked")
                 List<ByteBuffer> buffers = (List<ByteBuffer>) o;
@@ -484,15 +494,19 @@ public final class Upstream {
         return clip(raw.strip(), 300);
     }
 
-    /** server.py's http_error, plus reasons and retryAt (docs/api/07-chat.md, "Errors"). */
+    /** The error for a provider's HTTP status, with its reason and retryAt (docs/api/07-chat.md, "Errors"). */
     public static AiError httpError(int status, String msg, String who, HttpHeaders headers, String raw) {
         String low = msg.toLowerCase(Locale.ROOT);
         if (status == 401 || status == 403) {
-            // the provider's own words are kept: some say "quota exceeded" with a 401 (ElevenLabs), which is not a wrong key
-            return new AiError("bad_key", who + " did not accept the API key (" + status + "). Check it in AI settings.", 502, status, null).said(msg);
+            // the provider's own words are kept: some say "quota exceeded" with a 401 (ElevenLabs), which is not a
+            // wrong key
+            return new AiError("bad_key",
+                    who + " did not accept the API key (" + status + "). Check it in AI settings.", 502, status, null)
+                    .said(msg);
         }
         if (status == 429) {
-            AiError e = new AiError("rate_limited", who + " says there are too many requests or the quota is used up: " + msg, 429, status,
+            AiError e = new AiError("rate_limited",
+                    who + " says there are too many requests or the quota is used up: " + msg, 429, status,
                     Limits.reason(headers, msg));
             e.said(raw == null || raw.isBlank() ? msg : msg + " " + raw);
             long at = Limits.retryAt(headers, raw, System.currentTimeMillis());
@@ -505,10 +519,12 @@ public final class Upstream {
             return new AiError("prompt_too_large", msg, 502, status, null);
         }
         if (status == 404) {
-            return new AiError("upstream_error", who + " could not find that model or address (404): " + msg, 502, status, "not_found");
+            return new AiError("upstream_error", who + " could not find that model or address (404): " + msg, 502,
+                    status, "not_found");
         }
         if (status >= 500) {
-            return new AiError("upstream_error", who + " is busy or down (" + status + "). Try again in a minute.", 502, status, "server");
+            return new AiError("upstream_error", who + " is busy or down (" + status + "). Try again in a minute.",
+                    502, status, "server");
         }
         return new AiError("upstream_error", who + " returned " + status + ": " + msg, 502, status, null);
     }

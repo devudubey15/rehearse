@@ -34,7 +34,7 @@ public final class ChatOut {
         return chars;
     }
 
-    /** Text from the AI. Like server.py's ThinkStrip.write. */
+    /** Text from the AI, as it streams in. */
     public void write(String t) {
         if (t == null || t.isEmpty()) {
             return;

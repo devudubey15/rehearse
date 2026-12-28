@@ -104,12 +104,14 @@ public final class Services {
      * @param problemsDir the problem bank: the project's problems/ folder, or app/problems/ after install
      * @param runLimits   the sandbox's limits for code runs (tests use smaller ones)
      */
-    public Services(AppContext app, Ai ai, PdfJobService.Settings pdfSettings, Path problemsDir, JavaRunService.Limits runLimits) {
+    public Services(AppContext app, Ai ai, PdfJobService.Settings pdfSettings, Path problemsDir,
+            JavaRunService.Limits runLimits) {
         this.app = app;
         this.ai = ai;
         this.usage = new Usage(new UsageRepository(app.store), app.clock);
         this.sandbox = new Sandbox(ai.env, app.dirs.tmp().resolve("run"), null);
-        this.pdf = new PdfJobService(app.dirs.tmp().resolve("pdf"), app.dirs.root().resolve("cache").resolve("pdfbox"), pdfSettings);
+        this.pdf = new PdfJobService(app.dirs.tmp().resolve("pdf"), app.dirs.root().resolve("cache").resolve("pdfbox"),
+                pdfSettings);
         this.chatProviders = chatProviders(app, ai);
         this.aiSettings = new AiSettings(ai.configFile, chatProviders);
         this.chat = new ChatService(aiSettings, chatProviders, usage);
@@ -131,7 +133,8 @@ public final class Services {
         this.explain = new ExplainService(englishFiles, englishPatterns, app.time);
         this.progressFiles = new ProgressRepository(app.store, app.time);
         this.progress = new ProgressService(progressFiles);
-        this.scorecards = new ScorecardService(new ScorecardRepository(app.store), notes, revisionItems, englishPatterns,
+        this.scorecards = new ScorecardService(new ScorecardRepository(app.store), notes, revisionItems,
+                englishPatterns,
                 progressFiles::topics, app.time);
         this.study = new StudyService(new StudyRepository(app.store), app.time);
         this.voices = voices(ai);

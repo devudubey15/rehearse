@@ -36,7 +36,8 @@ class JavaRunsTest {
     void setUp() {
         Sandbox sandbox = new Sandbox(Env.system(), tmp.resolve("run"), null);
         assumeTrue(sandbox.status(false).ready(), "bubblewrap cannot make a sandbox here: " + sandbox.status(false));
-        runs = new JavaRunService(sandbox, new JavaRunService.Limits(Duration.ofSeconds(20), 256, Duration.ofSeconds(10)));
+        runs = new JavaRunService(sandbox,
+                new JavaRunService.Limits(Duration.ofSeconds(20), 256, Duration.ofSeconds(10)));
     }
 
     static ObjectNode request(String code, String... inputExpected) {
@@ -45,7 +46,8 @@ class JavaRunsTest {
         r.put("code", code);
         ArrayNode tests = r.putArray("tests");
         for (int i = 0; i < inputExpected.length; i += 2) {
-            tests.addObject().put("id", "t" + (i / 2 + 1)).put("input", inputExpected[i]).put("expected", inputExpected[i + 1]);
+            tests.addObject().put("id", "t" + (i / 2 + 1)).put("input", inputExpected[i])
+                    .put("expected", inputExpected[i + 1]);
         }
         return r;
     }
@@ -78,13 +80,15 @@ class JavaRunsTest {
         assertTrue(t.get(0).path("ms").asLong() < 1000, "ms is the time inside the program");
         assertTrue(r.path("complexity").isNull());
         try (Stream<Path> left = Files.list(tmp.resolve("run"))) {
-            assertEquals(List.of("harness"), left.map(p -> p.getFileName().toString()).toList(), "the work folder is deleted");
+            assertEquals(List.of("harness"), left.map(p -> p.getFileName().toString()).toList(),
+                    "the work folder is deleted");
         }
     }
 
     @Test
     void compileErrorsGiveTheLine() throws Exception {
-        String code = "public class Main {\n  public static void main(String[] a) {\n    int y = x + 1;\n    System.out.println(y)\n  }\n}\n";
+        String code = "public class Main {\n  public static void main(String[] a) {\n    int y = x + 1;\n    "
+                + "System.out.println(y)\n  }\n}\n";
         ObjectNode r = runs.run(request(code, "", ""));
         assertFalse(r.path("compile").path("ok").asBoolean());
         JsonNode e = r.path("compile").path("errors");
@@ -114,7 +118,8 @@ class JavaRunsTest {
                 """;
         JsonNode t = runs.run(request(code, "", "")).path("tests").get(0);
         assertEquals("runtime_error", t.path("status").asText());
-        assertEquals("java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0", t.path("error").asText());
+        assertEquals("java.lang.ArrayIndexOutOfBoundsException: Index 0 out of bounds for length 0",
+                t.path("error").asText());
         assertEquals(5, t.path("line").asInt());
         assertEquals("before\n", t.path("output").asText());
     }
@@ -142,7 +147,9 @@ class JavaRunsTest {
                 """.replace("HOME", home);
         ObjectNode r = runs.run(request(code, "", ""));
         String out = r.path("tests").get(0).path("output").asText();
-        assertEquals("home false\netc false\nbin false\nnet closed\nlisten ok\nwork read-only\nenv [HOME, LANG, PATH, PWD]\n", out,
+        assertEquals(
+                "home false\netc false\nbin false\nnet closed\nlisten ok\nwork read-only\nenv [HOME, LANG, PATH, "
+                + "PWD]\n", out,
                 "listening works only on the sandbox's own empty loopback");
     }
 
@@ -167,8 +174,15 @@ class JavaRunsTest {
                             }
                             case "threads" -> {
                                 int n = 0;
-                                try { for (; n < 5000; n++) { Thread t = new Thread(() -> { try { Thread.sleep(60000); } catch (Exception e) { } }); t.setDaemon(true); t.start(); } }
-                                catch (Throwable e) { }
+                                try {
+                                    for (; n < 5000; n++) {
+                                        Thread t = new Thread(() -> {
+                                            try { Thread.sleep(60000); } catch (Exception e) { }
+                                        });
+                                        t.setDaemon(true);
+                                        t.start();
+                                    }
+                                } catch (Throwable e) { }
                                 System.out.println(n < 5000 ? "ok" : "no limit");
                             }
                             case "deep" -> { System.out.println(depth(0) > 100000 ? "ok" : "shallow"); }
@@ -178,14 +192,17 @@ class JavaRunsTest {
                     static int depth(int d) { return d >= 200000 ? d : depth(d + 1); }
                 }
                 """;
-        ObjectNode req = request(code, "loop", "", "a", "ok", "mem", "", "out", "", "exit0", "ok", "exit3", "ok", "stray", "ok",
+        ObjectNode req = request(code, "loop", "", "a", "ok", "mem", "", "out", "", "exit0", "ok", "exit3", "ok",
+                "stray", "ok",
                 "threads", "ok", "deep", "ok", "b", "ok");
         req.put("timeMs", 1000);
         long start = System.nanoTime();
         ObjectNode r = runs.run(req);
         long ms = (System.nanoTime() - start) / 1_000_000;
         List<String> got = r.path("tests").findValuesAsText("status");
-        assertEquals(List.of("time_limit", "pass", "memory_limit", "output_limit", "pass", "runtime_error", "pass", "pass", "pass", "pass"),
+        assertEquals(
+                List.of("time_limit", "pass", "memory_limit", "output_limit", "pass", "runtime_error", "pass", "pass",
+                "pass", "pass"),
                 got, r.toString());
         JsonNode t = r.path("tests");
         assertEquals("Time limit exceeded (1 s)", t.get(0).path("error").asText());
@@ -213,7 +230,9 @@ class JavaRunsTest {
                 import java.util.*;
                 class Helper { static int twice(int x) { return 2 * x; } }
                 class Solution {
-                    public static void main(String[] args) { System.out.println(Helper.twice(new Scanner(System.in).nextInt())); }
+                    public static void main(String[] args) {
+                        System.out.println(Helper.twice(new Scanner(System.in).nextInt()));
+                    }
                 }
                 """;
         ObjectNode r = runs.run(request(code, "21", "42"));
@@ -229,7 +248,8 @@ class JavaRunsTest {
 
     @Test
     void checkers() throws Exception {
-        String code = "public class Main { public static void main(String[] a) { System.out.println(\"b\\na  1.0000001\"); } }";
+        String code = "public class Main { public static void main(String[] a) { "
+                + "System.out.println(\"b\\na  1.0000001\"); } }";
         ObjectNode r = request(code, "", "b\na 1.0000001");
         r.put("checker", "tokens");
         assertEquals("pass", runs.run(r).path("tests").get(0).path("status").asText());

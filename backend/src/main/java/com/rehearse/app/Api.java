@@ -31,10 +31,12 @@ public final class Api {
     }
 
     public Api(AppContext app, Ai ai, PdfJobService.Settings pdfSettings) {
-        this(app, ai, pdfSettings, app.dirs.root().resolve("app").resolve("problems"), JavaRunService.Limits.defaults());
+        this(app, ai, pdfSettings, app.dirs.root().resolve("app").resolve("problems"),
+                JavaRunService.Limits.defaults());
     }
 
-    public Api(AppContext app, Ai ai, PdfJobService.Settings pdfSettings, Path problemsDir, JavaRunService.Limits runLimits) {
+    public Api(AppContext app, Ai ai, PdfJobService.Settings pdfSettings, Path problemsDir,
+            JavaRunService.Limits runLimits) {
         this.services = new Services(app, ai, pdfSettings, problemsDir, runLimits);
         Routes.register(router, services);
     }

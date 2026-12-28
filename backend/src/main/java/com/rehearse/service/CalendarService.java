@@ -54,7 +54,8 @@ public final class CalendarService {
         }
         streak.put("current", current);
         ArrayNode week = streak.putArray("thisWeek");
-        for (LocalDate d = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)); !d.isAfter(today); d = d.plusDays(1)) {
+        for (LocalDate d = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)); !d.isAfter(
+                today); d = d.plusDays(1)) {
             if (practised(d)) {
                 week.add(d.toString());
             }

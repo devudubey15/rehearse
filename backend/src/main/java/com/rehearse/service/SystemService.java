@@ -91,7 +91,8 @@ public final class SystemService {
         if (!Files.isDirectory(dir)) {
             throw new ApiException(404, "not_found", "That folder does not exist yet: " + dir);
         }
-        ApiException failed = new ApiException(500, "server_error", "Could not open the file manager. The folder is: " + dir);
+        ApiException failed = new ApiException(500, "server_error",
+                "Could not open the file manager. The folder is: " + dir);
         Path opener = env.which("xdg-open");
         if (opener == null) {
             throw failed;

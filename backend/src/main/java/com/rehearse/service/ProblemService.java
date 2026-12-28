@@ -17,7 +17,8 @@ public final class ProblemService {
     }
 
     /** The problems that fit; any filter may be null. */
-    public ObjectNode list(String kind, String topic, String exp, String difficulty, Set<String> exclude) throws IOException {
+    public ObjectNode list(String kind, String topic, String exp, String difficulty,
+            Set<String> exclude) throws IOException {
         return problems.list(kind, topic, exp, difficulty, exclude);
     }
 

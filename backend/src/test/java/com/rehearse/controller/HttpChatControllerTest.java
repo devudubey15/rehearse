@@ -54,11 +54,13 @@ class HttpChatControllerTest extends ApiTestBase {
     HttpRequest.Builder request(String method, String path, String body) {
         return HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.port() + path))
                 .header("X-MI-Token", server.token()).timeout(Duration.ofSeconds(30))
-                .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
+                .method(method,
+                body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
     }
 
     HttpResponse<String> chat(String loose) throws Exception {
-        return http.send(request("POST", "/api/chat", j(loose).toString()).build(), HttpResponse.BodyHandlers.ofString());
+        return http.send(request("POST", "/api/chat", j(loose).toString()).build(),
+                HttpResponse.BodyHandlers.ofString());
     }
 
     JsonNode usage(String account) throws Exception {
@@ -67,10 +69,13 @@ class HttpChatControllerTest extends ApiTestBase {
 
     @Test
     void otherProviderStreamsThroughTheServer() throws Exception {
-        fake.reply("/v1/chat/completions", 200, Map.of("x-ratelimit-limit-requests", "100", "x-ratelimit-remaining-requests", "99"),
+        fake.reply("/v1/chat/completions", 200,
+                Map.of("x-ratelimit-limit-requests", "100", "x-ratelimit-remaining-requests", "99"),
                 chunk("<think>plan</think>Tell me "), 30, chunk("about Java."),
                 sse("{\"choices\":[],\"usage\":{\"total_tokens\":321}}"), sse("[DONE]"));
-        post("/api/config", j("{provider:'custom', base:'" + fake.base() + "/v1', models:{fast:'small', main:'big'}, key:'sk-LOCAL'}"));
+        post("/api/config",
+                j("{provider:'custom', base:'" + fake.base()
+                + "/v1', models:{fast:'small', main:'big'}, key:'sk-LOCAL'}"));
         HttpResponse<String> r = chat("{provider:'custom', tier:'quick', prompt:'Hi'}");
         assertEquals(200, r.statusCode());
         assertEquals("Tell me about Java.", r.body());
@@ -105,7 +110,8 @@ class HttpChatControllerTest extends ApiTestBase {
 
     @Test
     void aLimitPausesTheAccountWithoutCountingARequest() throws Exception {
-        fake.reply("/v1/chat/completions", 429, Map.of("retry-after", "120"), "{\"error\":{\"message\":\"Too many requests\"}}");
+        fake.reply("/v1/chat/completions", 429, Map.of("retry-after", "120"),
+                "{\"error\":{\"message\":\"Too many requests\"}}");
         post("/api/config", j("{provider:'custom', base:'" + fake.base() + "/v1', models:{main:'m'}}"));
         long before = System.currentTimeMillis();
         HttpResponse<String> r = chat("{provider:'custom', prompt:'Hi'}");
@@ -125,7 +131,8 @@ class HttpChatControllerTest extends ApiTestBase {
         String secret = "In my last project I used Kafka with sk-PRIVATE-KEY";
         fake.reply("/v1/chat/completions", 400, Map.of(),
                 "{\"error\":{\"message\":\"Bad request: " + secret + "\"}}");
-        post("/api/config", j("{provider:'custom', base:'" + fake.base() + "/v1', models:{main:'m'}, key:'sk-PRIVATE-KEY'}"));
+        post("/api/config",
+                j("{provider:'custom', base:'" + fake.base() + "/v1', models:{main:'m'}, key:'sk-PRIVATE-KEY'}"));
         java.nio.file.Path log = tmp.resolve("server.log");
         java.io.PrintStream err = System.err;
         System.setErr(new java.io.PrintStream(java.io.OutputStream.nullOutputStream()));
@@ -154,11 +161,15 @@ class HttpChatControllerTest extends ApiTestBase {
         }
         fake.ok("/v1/chat/completions", pieces.toArray());
         post("/api/config", j("{provider:'custom', base:'" + fake.base() + "/v1', models:{main:'m'}}"));
-        HttpResponse<InputStream> r = http.send(request("POST", "/api/chat", j("{provider:'custom', prompt:'Hi', id:'chat-http-1'}").toString()).build(),
+        HttpResponse<InputStream> r = http.send(
+                request("POST", "/api/chat", j("{provider:'custom', prompt:'Hi', id:'chat-http-1'}").toString())
+                .build(),
                 HttpResponse.BodyHandlers.ofInputStream());
         InputStream in = r.body();
         assertEquals("tick ", new String(in.readNBytes(5), StandardCharsets.UTF_8));
-        assertEquals(204, http.send(request("DELETE", "/api/chat/chat-http-1", null).build(), HttpResponse.BodyHandlers.ofString()).statusCode());
+        assertEquals(204,
+                http.send(request("DELETE", "/api/chat/chat-http-1", null).build(),
+                HttpResponse.BodyHandlers.ofString()).statusCode());
         String rest = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         int nul = rest.indexOf('\u0000');
         assertTrue(nul >= 0, rest);

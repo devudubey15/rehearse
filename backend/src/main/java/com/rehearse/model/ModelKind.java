@@ -8,8 +8,10 @@ import java.util.regex.Pattern;
  */
 public final class ModelKind {
 
-    private static final Pattern LIGHT = Pattern.compile("(?i)(^|[-_/.:])(lite|mini|small|nano|instant|[1-9]b)(?=[-_.:]|$)");
-    private static final Pattern BIG = Pattern.compile("(?i)(^|[-_/.:])(pro|large|opus|ultra|max|70b|120b|235b|405b)(?=[-_.:]|$)");
+    private static final Pattern LIGHT = Pattern.compile(
+            "(?i)(^|[-_/.:])(lite|mini|small|nano|instant|[1-9]b)(?=[-_.:]|$)");
+    private static final Pattern BIG = Pattern.compile(
+            "(?i)(^|[-_/.:])(pro|large|opus|ultra|max|70b|120b|235b|405b)(?=[-_.:]|$)");
 
     private ModelKind() {
     }

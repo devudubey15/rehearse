@@ -127,7 +127,8 @@ public final class StoryForms {
         for (JsonNode f : Fields.array(body, "followUps", MAX_FOLLOW_UPS, false)) {
             JsonNode q = f.get("q");
             JsonNode a = f.get("a");
-            if (!(f instanceof ObjectNode o) || o.size() > 2 || q == null || !q.isTextual() || q.asText().length() > 2000
+            if (!(f instanceof ObjectNode o) || o.size() > 2 || q == null || !q.isTextual()
+                    || q.asText().length() > 2000
                     || (a != null && !a.isNull() && (!a.isTextual() || a.asText().length() > MAX_TEXT))
                     || (o.size() == 2 && a == null)) {
                 throw Fields.bad("followUps");

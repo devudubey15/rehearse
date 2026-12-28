@@ -11,7 +11,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class NotesControllerTest extends ApiTestBase {
 
-    static final String NOTE = "{name:'Java notes.md', type:'md', source:'prep/Java notes.md', folder:'prep', size:120, sections:["
+    static final String NOTE = "{name:'Java notes.md', type:'md', source:'prep/Java notes.md', folder:'prep', "
+            + "size:120, sections:["
             + "{title:'Collections', level:1, parent:null, text:''},"
             + "{title:'Collections › HashMap', level:2, parent:0, text:'A HashMap stores pairs.'},"
             + "{title:'Threads', level:1, text:'Runnable'}]}";
@@ -39,7 +40,8 @@ class NotesControllerTest extends ApiTestBase {
         assertEquals(id + "-0000", tree.get(1).path("parent").asText());
         assertFalse(tree.get(1).has("text"), "titles only without text=1");
         assertEquals(23, tree.get(1).path("characters").asInt());
-        assertEquals("A HashMap stores pairs.", get("/api/notes/" + id + "/sections?text=1").json().path("sections").get(1).path("text").asText());
+        assertEquals("A HashMap stores pairs.",
+                get("/api/notes/" + id + "/sections?text=1").json().path("sections").get(1).path("text").asText());
 
         JsonNode list = get("/api/notes").json().path("notes");
         assertEquals(1, list.size());
@@ -79,12 +81,16 @@ class NotesControllerTest extends ApiTestBase {
         patch("/api/notes/" + id, j("{use:false}"));
         patch("/api/notes/" + id + "/sections", j("{use:{'" + id + "-0002':false}}"));
         // A scorecard gives the HashMap section coverage and a possible mistake.
-        post("/api/scorecards", j("{scorecard:{id:'sc1', at:1, settings:{round:'technical', type:'notes'}, evaluation:{questions:[]}},"
+        post("/api/scorecards",
+                j("{scorecard:{id:'sc1', at:1, settings:{round:'technical', type:'notes'}, evaluation:{questions:[]}},"
                 + "coverage:[{section:'" + id + "-0001', score:2}],"
-                + "noteIssues:[{note:'" + id + "', section:'Collections › HashMap', notesSay:'synchronized', correct:'not synchronized', sure:true}]}"));
+                + "noteIssues:[{note:'" + id
+                + "', section:'Collections › HashMap', notesSay:'synchronized', correct:'not synchronized', "
+                + "sure:true}]}"));
 
         Reply r = put("/api/notes/" + id, j("{name:'Java notes.md', type:'md', sections:["
-                + "{title:'Threads', text:'Thread pools'}, {title:'Collections › HashMap', text:'Buckets and hashing.'}]}"));
+                + "{title:'Threads', text:'Thread pools'}, {title:'Collections › HashMap', text:'Buckets and "
+                + "hashing.'}]}"));
         assertEquals(200, r.status(), r.text());
         assertFalse(r.json().path("use").asBoolean(), "the note keeps its checkbox");
         assertEquals(1, r.json().path("openIssues").asInt());
@@ -95,7 +101,8 @@ class NotesControllerTest extends ApiTestBase {
         assertEquals(2, cov.path(id + "-0001").path("lastScore").asInt());
 
         String issue = get("/api/notes/" + id).json().path("issues").get(0).path("id").asText();
-        assertEquals("fixed", patch("/api/notes/" + id + "/issues/" + issue, j("{status:'fixed'}")).json().path("status").asText());
+        assertEquals("fixed",
+                patch("/api/notes/" + id + "/issues/" + issue, j("{status:'fixed'}")).json().path("status").asText());
         assertEquals(0, get("/api/notes/" + id).json().path("openIssues").asInt());
         assertEquals(400, patch("/api/notes/" + id + "/issues/" + issue, j("{status:'gone'}")).status());
     }
@@ -113,7 +120,9 @@ class NotesControllerTest extends ApiTestBase {
     @Test
     void deleteThenUndo() throws Exception {
         String id = addNote();
-        post("/api/scorecards", j("{scorecard:{id:'sc1', at:1, evaluation:{questions:[]}}, coverage:[{section:'" + id + "-0001', score:4}]}"));
+        post("/api/scorecards",
+                j("{scorecard:{id:'sc1', at:1, evaluation:{questions:[]}}, coverage:[{section:'" + id
+                + "-0001', score:4}]}"));
         Reply d = delete("/api/notes/" + id);
         assertEquals(200, d.status());
         assertFalse(exists("library/" + id));
@@ -134,16 +143,19 @@ class NotesControllerTest extends ApiTestBase {
         assertEquals(400, bad.status());
         assertEquals("Please add your resume as a PDF.", bad.json().path("message").asText());
 
-        Reply r = put("/api/resume", j("{name:'cv.pdf', type:'pdf', pages:1, sections:[{title:'Projects', pages:[1,1], text:'Chat app'}]}"));
+        Reply r = put("/api/resume",
+                j("{name:'cv.pdf', type:'pdf', pages:1, sections:[{title:'Projects', pages:[1,1], text:'Chat app'}]}"));
         assertEquals(200, r.status(), r.text());
         assertTrue(r.json().path("isResume").asBoolean());
         String first = r.json().path("id").asText();
         assertEquals(0, get("/api/notes").json().path("notes").size(), "the resume is not in the notes list");
-        assertEquals("Chat app", get("/api/resume/sections?text=1").json().path("sections").get(0).path("text").asText());
+        assertEquals("Chat app",
+                get("/api/resume/sections?text=1").json().path("sections").get(0).path("text").asText());
         assertFalse(patch("/api/resume", j("{use:false}")).json().path("use").asBoolean());
 
         // A PDF note moved to the Resume section replaces the old resume.
-        String pdf = post("/api/notes", j("{name:'me.pdf', type:'pdf', sections:[{title:'p1', text:'x'}]}")).json().path("id").asText();
+        String pdf = post("/api/notes", j("{name:'me.pdf', type:'pdf', sections:[{title:'p1', text:'x'}]}")).json()
+                .path("id").asText();
         assertEquals(400, post("/api/notes/" + addNote() + "/make-resume", "{}").status());
         assertEquals(pdf, post("/api/notes/" + pdf + "/make-resume", "{}").json().path("id").asText());
         assertEquals(pdf, get("/api/resume").json().path("id").asText());

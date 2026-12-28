@@ -15,7 +15,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-/** The Progress and topic endpoints (docs/api/05-progress.md): checks each request, then calls {@link ProgressService}. */
+/**
+ * The Progress and topic endpoints (docs/api/05-progress.md): checks each request, then calls {@link ProgressService}.
+ */
 public final class ProgressController {
 
     private final ProgressService progress;
@@ -25,11 +27,21 @@ public final class ProgressController {
     }
 
     public void register(Router r) {
-        r.get("/api/progress", req -> Response.ok(progress.progress()));
-        r.get("/api/topics", req -> Response.ok(Map.of("subjects", progress.subjects())));
+        r.get("/api/progress", this::progress);
+        r.get("/api/topics", this::subjects);
         r.post("/api/topics", this::addTopics);
         r.patch("/api/topics/{id}", this::change);
         r.post("/api/topics/{id}/merge", this::merge);
+    }
+
+    /** One entry per interview, for the charts on Home. */
+    private Response progress(Request req) throws IOException {
+        return Response.ok(progress.progress());
+    }
+
+    /** The subjects with their topics and ratings. */
+    private Response subjects(Request req) throws IOException {
+        return Response.ok(Map.of("subjects", progress.subjects()));
     }
 
     private Response addTopics(Request req) throws IOException {

@@ -37,7 +37,8 @@ public final class ProblemRepository {
     }
 
     /** {@code GET /api/problems}: the short list, filtered. Every filter is optional. */
-    public ObjectNode list(String kind, String topic, String exp, String difficulty, Set<String> exclude) throws IOException {
+    public ObjectNode list(String kind, String topic, String exp, String difficulty,
+            Set<String> exclude) throws IOException {
         if (kind != null && !KINDS.contains(kind)) {
             throw ApiException.badRequest("kind must be coding or sql.");
         }

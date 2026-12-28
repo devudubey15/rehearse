@@ -35,7 +35,10 @@ public final class VoiceService {
     private static final Pattern VOICE = Pattern.compile("^[A-Za-z0-9._:-]{1,100}$");
     private static final Pattern LANG = Pattern.compile("^(en-IN|hi-IN)$");
 
-    /** True while check() speaks its test line: check reads the balance itself, so no second read runs in the background. */
+    /**
+     * True while check() speaks its test line: check reads the balance itself, so no second read runs in the
+     * background.
+     */
     private static final ThreadLocal<Boolean> CHECKING = ThreadLocal.withInitial(() -> false);
 
     private final TtsProviderRegistry providers;
@@ -52,11 +55,15 @@ public final class VoiceService {
 
     /** A service's settings as it sees them; an empty object when none are saved. */
     private ObjectNode saved(ObjectNode conf, TtsProvider p) {
-        ObjectNode sc = conf.path("tts").path("services").get(p.id()) instanceof ObjectNode o ? o : Json.MAPPER.createObjectNode();
+        ObjectNode sc = conf.path("tts").path("services").get(p.id()) instanceof ObjectNode o ? o
+                : Json.MAPPER.createObjectNode();
         return p.adjustSaved(conf, sc);
     }
 
-    /** Saves a service's settings under "tts"; what belongs elsewhere (the mic's Deepgram key, the AI's Gemini key) is left out. */
+    /**
+     * Saves a service's settings under "tts"; what belongs elsewhere (the mic's Deepgram key, the AI's Gemini key) is
+     * left out.
+     */
     private static void keep(ObjectNode conf, TtsProvider p, ObjectNode sc) {
         p.beforeKeep(sc);
         if (sc.path("fromAi").asBoolean(false)) {
@@ -129,7 +136,8 @@ public final class VoiceService {
             }
             TtsProvider p = providers.find(id);
             ObjectNode sc = saved(conf, p);
-            if (ready(p, sc) && !checkState(sc).equals("bad_key") && !UsagePolicy.limited(sc, System.currentTimeMillis())) {
+            if (ready(p, sc) && !checkState(sc).equals("bad_key")
+                    && !UsagePolicy.limited(sc, System.currentTimeMillis())) {
                 return p;
             }
         }
@@ -156,7 +164,9 @@ public final class VoiceService {
         });
     }
 
-    /** POST /api/tts/check/{service}: one short line with this service: {state, message?}. A few characters are counted. */
+    /**
+     * POST /api/tts/check/{service}: one short line with this service: {state, message?}. A few characters are counted.
+     */
     public ObjectNode check(String serviceId) {
         TtsProvider p = providers.known(serviceId);
         ObjectNode out = Json.MAPPER.createObjectNode();
@@ -181,7 +191,8 @@ public final class VoiceService {
                 p.readBalance(base(p, sc), sc.path("key").asText(""));
             }
         } catch (AiError e) {
-            out.put("state", e.code().equals("bad_key") ? "bad_key" : e.code().equals("rate_limited") ? "ok" : "failed");
+            out.put("state",
+                    e.code().equals("bad_key") ? "bad_key" : e.code().equals("rate_limited") ? "ok" : "failed");
             out.put("message", e.getMessage());
         } catch (ApiException e) {
             out.put("state", "failed");
@@ -249,8 +260,10 @@ public final class VoiceService {
             if (key != null && key.isTextual() && !key.asText().isBlank()) {
                 String k = clip(key.asText().strip(), 1000);
                 if (!k.equals(sc.path("key").asText(""))) {
-                    sc.remove(List.of("checked", "fromAi")); // a new key is not checked yet; Gemini's own key is kept for the voice
-                    sc.remove(List.of("balance", "creditGone", "creditUntil")); // another account: its own count and credit
+                    // a new key is not checked yet; Gemini's own key is kept for the voice
+                    sc.remove(List.of("checked", "fromAi"));
+                    // another account: its own count and credit
+                    sc.remove(List.of("balance", "creditGone", "creditUntil"));
                     p.onNewKey(sc);
                 }
                 sc.put("key", k);
@@ -368,7 +381,10 @@ public final class VoiceService {
         }
     }
 
-    /** The saved voice, or the service's default when none is saved or the saved one is gone (Sarvam's bulbul:v2 speakers). */
+    /**
+     * The saved voice, or the service's default when none is saved or the saved one is gone (Sarvam's bulbul:v2
+     * speakers).
+     */
     static String voiceOf(TtsProvider p, ObjectNode sc) {
         String voice = sc.path("voice").asText("");
         return voice.isEmpty() || !p.knowsVoice(voice) ? p.defaultVoice() : voice;
@@ -422,7 +438,8 @@ public final class VoiceService {
             }
             TtsProvider p = providers.find(id);
             ObjectNode sc = saved(conf, p);
-            if (!ready(p, sc) || checkState(sc).equals("bad_key") || UsagePolicy.limited(sc, System.currentTimeMillis())) {
+            if (!ready(p, sc) || checkState(sc).equals("bad_key")
+                    || UsagePolicy.limited(sc, System.currentTimeMillis())) {
                 continue;
             }
             try {
@@ -440,13 +457,16 @@ public final class VoiceService {
     private Audio speakWith(TtsProvider p, ObjectNode conf, String text, String lang, double rate) {
         ObjectNode sc = saved(conf, p);
         if (!CHECKING.get() && UsagePolicy.limited(sc, System.currentTimeMillis())) {
-            throw (AiError) new AiError("rate_limited", p.name() + "'s limit is reached, so the next voice speaks until it opens again.", 429, 0, "free_limit")
+            throw (AiError) new AiError("rate_limited",
+                    p.name() + "'s limit is reached, so the next voice speaks until it opens again.", 429, 0,
+                    "free_limit")
                     .with("retryAt", sc.path("limitedUntil").asLong());
         }
         String voice = voiceOf(p, sc);
         if (voice.isEmpty()) {
             try {
-                voice = firstVoice(p);   // VOICE-14: no default voice is known, so the first of the list is used and saved
+                // VOICE-14: no default voice is known, so the first of the list is used and saved
+                voice = firstVoice(p);
             } catch (AiError e) {
                 mark(p, e.code().equals("bad_key") ? "bad_key" : "failed", e.code());
                 throw e;
@@ -481,7 +501,8 @@ public final class VoiceService {
     /** What a failed line means: marks the service and gives the error to show (or to try the next voice). */
     private AiError failed(TtsProvider p, AiError e) {
         // Google answers a wrong key with 400 "API key not valid"
-        if (!e.code().equals("bad_key") && String.valueOf(e.getMessage()).matches("(?is).*api.?key.*(not valid|invalid).*")) {
+        if (!e.code().equals("bad_key")
+                && String.valueOf(e.getMessage()).matches("(?is).*api.?key.*(not valid|invalid).*")) {
             mark(p, "bad_key", "bad_key");
             return new AiError("bad_key", p.name() + " did not accept the key. Check it in Settings › Voice.", 502);
         }
@@ -491,22 +512,29 @@ public final class VoiceService {
         }
         if (p.creditService()) {
             String said = String.valueOf(e.said()) + " " + e.getMessage();
-            if (e.http() == 402 || said.matches("(?is).*(quota_exceeded|insufficient quota|out of credits|credits exhausted|recharge).*")) {
+            if (e.http() == 402
+                    || said.matches(
+                    "(?is).*(quota_exceeded|insufficient quota|out of credits|credits exhausted|recharge).*")) {
                 settings.setCreditGone(p.id(), true, p.onceCredit(), System.currentTimeMillis());
                 return new AiError("rate_limited", creditText(p), 429, 402, "free_limit");
             }
-            if (said.matches("(?is).*(unusual activity|free tier usage disabled|not available for your plan|usage limit reached).*")) {
+            if (said.matches(
+                    "(?is).*(unusual activity|free tier usage disabled|not available for your plan|"
+                    + "usage limit reached).*")) {
                 mark(p, "failed", "plan");
-                return new AiError("upstream_error", p.name() + " says: " + Upstream.clip(String.valueOf(e.said()), 200), 502);
+                return new AiError("upstream_error",
+                        p.name() + " says: " + Upstream.clip(String.valueOf(e.said()), 200), 502);
             }
         }
         if (e.code().equals("rate_limited") && e.http() == 429) {
             // VOICE-08: left alone until the time it gave, so every line does not ask again
             Object at = e.body().get("retryAt");
             long now = System.currentTimeMillis();
-            long until = at instanceof Number n && n.longValue() > now ? n.longValue() : now + UsagePolicy.LIMIT_PAUSE_MS;
+            long until = at instanceof Number n
+                    && n.longValue() > now ? n.longValue() : now + UsagePolicy.LIMIT_PAUSE_MS;
             settings.setLimited(p.id(), until);
-            return (AiError) new AiError("rate_limited", p.name() + " says its limit is reached, so the next voice speaks until it opens again.", 429, 429,
+            return (AiError) new AiError("rate_limited",
+                    p.name() + " says its limit is reached, so the next voice speaks until it opens again.", 429, 429,
                     "free_limit").with("retryAt", until);
         }
         if (e.code().equals("bad_key")) {
@@ -519,7 +547,9 @@ public final class VoiceService {
         return e;
     }
 
-    /** Adds what the service spoke to this month's count (keeping only this and the last month), and to its own counts. */
+    /**
+     * Adds what the service spoke to this month's count (keeping only this and the last month), and to its own counts.
+     */
     private void count(TtsProvider p, String type, long chars) {
         long now = System.currentTimeMillis();
         String m = UsagePolicy.month(now);
@@ -537,26 +567,34 @@ public final class VoiceService {
     }
 
     private static String creditText(TtsProvider p) {
-        return p.onceCredit() ? p.name() + "'s credit is used up, so the next voice speaks. Add credit on " + p.name() + " and press Check."
-                : p.name() + "'s free characters are used up for now, so the next voice speaks until they come back, or press Check.";
+        return p.onceCredit()
+                ? p.name() + "'s credit is used up, so the next voice speaks. Add credit on " + p.name()
+                + " and press Check."
+                : p.name() + "'s free characters are used up for now, so the next voice speaks until they come back, "
+                        + "or press Check.";
     }
 
     /**
-     * A voice service did not accept the key (401/403): the service's own words, and where to fix it. ElevenLabs answers 401
-     * both for a key without a permission and for a free plan turned off ("unusual activity"), so those get their own words.
+     * A voice service did not accept the key (401/403): the service's own words, and where to fix it. ElevenLabs
+     * answers 401
+     * both for a key without a permission and for a free plan turned off ("unusual activity"), so those get their own
+     * words.
      */
     public static AiError keyError(String name, AiError e) {
         String said = String.valueOf(e.said() == null ? "" : e.said());
         String low = said.toLowerCase(Locale.ROOT);
         String msg;
         if (low.contains("missing_permissions") || low.contains("missing the permission")) {
-            msg = name + " says the key is missing a permission: " + Upstream.clip(said, 200) + " Make a new key in " + name
-                    + " with the restrictions off (or with Text to Speech, Voices and User allowed), then Replace it here.";
+            msg = name + " says the key is missing a permission: " + Upstream.clip(said, 200) + " Make a new key in "
+                    + name
+                    + " with the restrictions off (or with Text to Speech, Voices and User allowed), then Replace it "
+                    + "here.";
         } else if (low.contains("unusual activity") || low.contains("free tier usage disabled")) {
             msg = name + " has turned off its free plan for this account: " + Upstream.clip(said, 200)
                     + " Only a paid plan unlocks it, so use another voice.";
         } else {
-            msg = name + " did not accept the key (" + e.http() + ")" + (said.isBlank() ? "" : ": " + Upstream.clip(said, 200))
+            msg = name + " did not accept the key (" + e.http() + ")"
+                    + (said.isBlank() ? "" : ": " + Upstream.clip(said, 200))
                     + ". Check it in Settings › Voice.";
         }
         return new AiError("bad_key", msg, 502, e.http(), null);

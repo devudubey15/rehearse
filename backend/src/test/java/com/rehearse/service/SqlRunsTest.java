@@ -36,8 +36,10 @@ class SqlRunsTest {
         runs = new SqlRunService(sandbox, new SqlRunService.Limits(Duration.ofSeconds(20), 256));
     }
 
-    static final String EMPLOYEE = "CREATE TABLE employee (id INT PRIMARY KEY, name VARCHAR(50), salary DECIMAL(10,2));";
-    static final String SECOND = "SELECT (SELECT DISTINCT salary FROM employee ORDER BY salary DESC LIMIT 1 OFFSET 1) AS second_highest";
+    static final String EMPLOYEE = "CREATE TABLE employee (id INT PRIMARY KEY, name VARCHAR(50), salary "
+            + "DECIMAL(10,2));";
+    static final String SECOND = "SELECT (SELECT DISTINCT salary FROM employee ORDER BY salary DESC LIMIT 1 OFFSET 1) "
+            + "AS second_highest";
 
     static ObjectNode request(String mode, String schema, String query, String reference, String... datasets) {
         ObjectNode r = Json.MAPPER.createObjectNode();
@@ -67,7 +69,8 @@ class SqlRunsTest {
             assertEquals("pass", x.path("status").asText(), x.toString());
         }
         assertEquals("sample", res.get(0).path("id").asText());
-        assertEquals("[\"second_highest\"]", res.get(0).path("expected").path("columns").toString(), "names in lower case, as in MySQL");
+        assertEquals("[\"second_highest\"]", res.get(0).path("expected").path("columns").toString(),
+                "names in lower case, as in MySQL");
         assertEquals("[[\"50000.00\"]]", res.get(0).path("yours").path("rows").toString());
         assertEquals("[[\"40000.00\"]]", res.get(1).path("expected").path("rows").toString());
         assertEquals("[[null]]", res.get(2).path("yours").path("rows").toString(), "NULL is sent as null");
@@ -85,13 +88,15 @@ class SqlRunsTest {
         assertEquals("pass", w.path("results").get(3).path("status").asText(), "NULL sorts last in DESC, as in MySQL");
         assertEquals(3, w.path("passed").asInt());
         try (Stream<Path> left = Files.list(tmp.resolve("run"))) {
-            assertEquals(List.of("harness"), left.map(p -> p.getFileName().toString()).toList(), "the work folder is deleted");
+            assertEquals(List.of("harness"), left.map(p -> p.getFileName().toString()).toList(),
+                    "the work folder is deleted");
         }
     }
 
     @Test
     void orderCountsOnlyWhenAsked() throws Exception {
-        ObjectNode req = request("run", EMPLOYEE, "SELECT name FROM employee ORDER BY salary", "SELECT name FROM employee ORDER BY salary DESC",
+        ObjectNode req = request("run", EMPLOYEE, "SELECT name FROM employee ORDER BY salary",
+                "SELECT name FROM employee ORDER BY salary DESC",
                 "d", "INSERT INTO employee VALUES (1,'Asha',50000),(2,'Ravi',60000);");
         assertEquals("pass", runs.run(req).path("results").get(0).path("status").asText());
         req.put("ordered", true);
@@ -107,7 +112,8 @@ class SqlRunsTest {
         assertTrue(x.path("error").asText().contains("salry"), x.toString());
         assertEquals("[[\"50000.00\"]]", x.path("expected").path("rows").toString(), "the expected result still shows");
 
-        JsonNode badData = runs.run(request("run", EMPLOYEE, "SELECT 1", "SELECT 1", "d", "INSERT INTO nowhere VALUES (1);"));
+        JsonNode badData = runs.run(
+                request("run", EMPLOYEE, "SELECT 1", "SELECT 1", "d", "INSERT INTO nowhere VALUES (1);"));
         JsonNode y = badData.path("results").get(0);
         assertEquals("error", y.path("status").asText());
         assertTrue(y.path("error").asText().startsWith("The reference query failed on this data"), y.toString());
@@ -141,7 +147,8 @@ class SqlRunsTest {
         String data = "INSERT INTO person VALUES (1,'a@x.in'),(2,'b@x.in'),(3,'a@x.in'),(4,'a@x.in');";
         ObjectNode req = request("submit", schema,
                 "DELETE FROM person WHERE id NOT IN (SELECT m FROM (SELECT MIN(id) AS m FROM person GROUP BY email) k)",
-                "DELETE FROM person p1 WHERE EXISTS (SELECT 1 FROM person p2 WHERE p2.email = p1.email AND p2.id < p1.id)",
+                "DELETE FROM person p1 WHERE EXISTS (SELECT 1 FROM person p2 WHERE p2.email = p1.email AND p2.id < "
+                + "p1.id)",
                 "d", data);
         req.put("check", "SELECT id, email FROM person ORDER BY id");
         req.put("ordered", true);
@@ -192,7 +199,8 @@ class SqlRunsTest {
 
         JsonNode diff = runs.run(request("run", "CREATE TABLE t (a INT);", upTo(1500) + " SELECT x FROM n",
                 upTo(1501) + " SELECT x FROM n", "d", ""));
-        assertEquals("wrong", diff.path("results").get(0).path("status").asText(), "a difference after row 1000 counts too");
+        assertEquals("wrong", diff.path("results").get(0).path("status").asText(),
+                "a difference after row 1000 counts too");
     }
 
     @Test

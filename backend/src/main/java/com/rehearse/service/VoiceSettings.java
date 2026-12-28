@@ -7,7 +7,8 @@ import java.util.List;
 import java.util.function.Predicate;
 
 /**
- * The voices' part of config.json (mode 600), "tts". The repository of the voice feature: every read and write of these settings goes here.
+ * The voices' part of config.json (mode 600), "tts". The repository of the voice feature: every read and write of these
+ * settings goes here.
  */
 public final class VoiceSettings {
 

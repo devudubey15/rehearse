@@ -26,10 +26,13 @@ public final class ResetTime {
 
     private static final Pattern EPOCH = Pattern.compile("\\|(\\d{10})\\b");
     private static final Pattern DATE = Pattern.compile(
-            "resets?\\s+(?:on\\s+)?([A-Za-z]{3})[a-z]*\\.?\\s+(\\d{1,2}),?\\s+(?:at\\s+)?(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?\\s*(?:\\(([^)]+)\\))?",
+            "resets?\\s+(?:on\\s+)?([A-Za-z]{3})[a-z]*\\.?\\s+(\\d{1,2}),?\\s+"
+            + "(?:at\\s+)?(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?"
+            + "\\s*(?:\\(([^)]+)\\))?",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern CLOCK = Pattern.compile(
-            "resets?\\s+(?:at\\s+)?(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?\\s*(?:\\(([^)]+)\\))?", Pattern.CASE_INSENSITIVE);
+            "resets?\\s+(?:at\\s+)?(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)?\\s*(?:\\(([^)]+)\\))?",
+            Pattern.CASE_INSENSITIVE);
     private static final Pattern AFTER = Pattern.compile(
             "(?:in|after)\\s+(\\d+)\\s*(hours?|hrs?|h\\b|minutes?|mins?)", Pattern.CASE_INSENSITIVE);
 

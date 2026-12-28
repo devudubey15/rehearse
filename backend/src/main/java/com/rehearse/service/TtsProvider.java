@@ -95,11 +95,14 @@ public interface TtsProvider {
     }
 
     /** The limit check after the credit check. The default: never past 90% of the month's free amount (VOICE-07). */
-    default void checkLimit(ObjectNode conf, ObjectNode sc, String lang, String text, String type, Long free, long now) {
+    default void checkLimit(ObjectNode conf, ObjectNode sc, String lang, String text, String type, Long free,
+            long now) {
         UsagePolicy.checkMonthly(this, conf, text, type, free, now);
     }
 
-    /** Adds to the service's own counts after a line (called before the monthly count; {@code conf} is written after). */
+    /**
+     * Adds to the service's own counts after a line (called before the monthly count; {@code conf} is written after).
+     */
     default void count(ObjectNode conf, long chars, long now) {
     }
 

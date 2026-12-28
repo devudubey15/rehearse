@@ -58,14 +58,16 @@ class MicControllerTest extends ApiTestBase {
     }
 
     int audio(String id, byte[] part) throws Exception {
-        HttpRequest r = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.port() + "/api/stt/streams/" + id + "/audio"))
+        HttpRequest r = HttpRequest.newBuilder(
+                URI.create("http://127.0.0.1:" + server.port() + "/api/stt/streams/" + id + "/audio"))
                 .header("X-MI-Token", server.token()).timeout(Duration.ofSeconds(20))
                 .POST(HttpRequest.BodyPublishers.ofByteArray(part)).build();
         return http.send(r, HttpResponse.BodyHandlers.discarding()).statusCode();
     }
 
     CompletableFuture<HttpResponse<String>> words(String id) {
-        HttpRequest r = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.port() + "/api/stt/streams/" + id + "/words"))
+        HttpRequest r = HttpRequest.newBuilder(
+                URI.create("http://127.0.0.1:" + server.port() + "/api/stt/streams/" + id + "/words"))
                 .header("X-MI-Token", server.token()).timeout(Duration.ofSeconds(30)).GET().build();
         return http.sendAsync(r, HttpResponse.BodyHandlers.ofString());
     }
@@ -89,7 +91,8 @@ class MicControllerTest extends ApiTestBase {
 
         assertEquals(400, post("/api/stt/config", Map.of("use", "deepgram")).status(), "Deepgram needs a key first");
         assertEquals(400, post("/api/stt/config", Map.of("use", "google")).status());
-        assertEquals(400, post("/api/stt/config", Map.of("key", "bad key\r\nX: y")).status(), "no line breaks in a key");
+        assertEquals(400, post("/api/stt/config", Map.of("key", "bad key\r\nX: y")).status(),
+                "no line breaks in a key");
 
         saveKey();
         r = get("/api/stt/config");
@@ -129,7 +132,8 @@ class MicControllerTest extends ApiTestBase {
     @Test
     void anAnswerStreamsTheAudioAndTheWordsComeBackAsLines() throws Exception {
         saveKey();
-        Reply open = post("/api/stt/streams", Map.of("lang", "en-IN", "keyterms", List.of("HashMap", "load  factor", "HashMap", " ")));
+        Reply open = post("/api/stt/streams",
+                Map.of("lang", "en-IN", "keyterms", List.of("HashMap", "load  factor", "HashMap", " ")));
         assertEquals(201, open.status());
         String id = open.json().path("id").asText();
         assertTrue(id.startsWith("s_"));
@@ -245,12 +249,14 @@ class MicControllerTest extends ApiTestBase {
 
     @Test
     void keyTermsAreCleanedAndKeptUnderDeepgramsLimit() {
-        List<String> t = com.rehearse.service.MicService.terms(Json.MAPPER.valueToTree(List.of(" Spring\tBoot ", "Spring Boot", "a\u0000b")));
+        List<String> t = com.rehearse.service.MicService.terms(
+                Json.MAPPER.valueToTree(List.of(" Spring\tBoot ", "Spring Boot", "a\u0000b")));
         assertEquals(List.of("Spring Boot", "a b"), t);
         List<String> long3 = new ArrayList<>();
         for (int i = 0; i < 50; i++) {
             long3.add("one two three w" + i + " x");
         }
-        assertEquals(30, com.rehearse.service.MicService.terms(Json.MAPPER.valueToTree(long3)).size(), "150 words at most");
+        assertEquals(30, com.rehearse.service.MicService.terms(Json.MAPPER.valueToTree(long3)).size(),
+                "150 words at most");
     }
 }

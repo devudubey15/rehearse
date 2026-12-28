@@ -22,6 +22,15 @@ import java.util.Set;
  */
 public final class InterviewController {
 
+    /** The largest whole interview (plan, diary and settings). */
+    private static final long INTERVIEW_BODY = 4 * Request.ONE_MB;
+
+    /** The largest single turn. */
+    private static final long TURN_BODY = 256 * 1024;
+
+    /** The largest editor state (code and its runs). */
+    private static final long EDITOR_BODY = 3 * Request.ONE_MB;
+
     static final Set<String> STATUSES = Set.of("planning", "live", "paused", "reporting");
     static final int MAX_TEXT = 200_000;
 
@@ -32,22 +41,27 @@ public final class InterviewController {
     }
 
     public void register(Router r) {
-        r.get("/api/interview", req -> {
-            ObjectNode out = interview.get();
-            return out == null ? Response.empty() : Response.ok(out);
-        });
+        r.get("/api/interview", this::current);
         r.put("/api/interview", this::save);
         r.put("/api/interview/turns/{n}", this::turn);
         r.put("/api/interview/editor", this::editor);
         r.put("/api/interview/parts/{key}", this::part);
-        r.delete("/api/interview", req -> {
-            String undo = interview.discard("1".equals(req.query("practised")));
-            return undo == null ? Response.empty() : Response.ok(Map.of("undo", undo));
-        });
+        r.delete("/api/interview", this::discard);
+    }
+
+    /** The unfinished interview, or 204 when there is none. */
+    private Response current(Request req) throws IOException {
+        return Response.okOrEmpty(interview.get());
+    }
+
+    /** Ends the interview without a scorecard; with practised=1 the day still counts (INT-37). */
+    private Response discard(Request req) throws IOException {
+        String undo = interview.discard("1".equals(req.query("practised")));
+        return undo == null ? Response.empty() : Response.undo(undo);
     }
 
     private Response save(Request req) throws IOException {
-        ObjectNode body = req.json(4 * Request.ONE_MB);
+        ObjectNode body = req.json(INTERVIEW_BODY);
         String id = Ids.check(Fields.str(body, "id", 128, true));
         Fields.oneOf(body, "status", STATUSES, null);
         for (String f : List.of("turns", "editor", "parts")) {
@@ -61,7 +75,7 @@ public final class InterviewController {
 
     private Response turn(Request req) throws IOException {
         int n = req.number("n", 99_999);
-        ObjectNode body = req.json(256 * 1024);
+        ObjectNode body = req.json(TURN_BODY);
         Fields.oneOf(body, "who", Set.of("ai", "me"), null);
         if (body.has("via") && !body.get("via").isNull()) {
             Fields.oneOf(body, "via", Set.of("voice", "typed", "skip"), null);
@@ -71,7 +85,7 @@ public final class InterviewController {
     }
 
     private Response editor(Request req) throws IOException {
-        ObjectNode body = req.json(3 * Request.ONE_MB);
+        ObjectNode body = req.json(EDITOR_BODY);
         Fields.only(body, "interview", "code", "query", "designNotes");
         String id = Fields.str(body, "interview", 128, true);
         Map<String, String> texts = new LinkedHashMap<>();

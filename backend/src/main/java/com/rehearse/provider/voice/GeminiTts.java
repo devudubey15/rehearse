@@ -27,16 +27,26 @@ public final class GeminiTts extends BaseTts {
 
     /** Its 30 prebuilt voices: id, style, gender. */
     static final List<String[]> VOICES = List.of(
-            new String[]{"Kore", "Firm", "female"}, new String[]{"Charon", "Informative", "male"}, new String[]{"Aoede", "Breezy", "female"},
-            new String[]{"Puck", "Upbeat", "male"}, new String[]{"Zephyr", "Bright", "female"}, new String[]{"Fenrir", "Excitable", "male"},
-            new String[]{"Leda", "Youthful", "female"}, new String[]{"Orus", "Firm", "male"}, new String[]{"Callirrhoe", "Easy-going", "female"},
-            new String[]{"Autonoe", "Bright", "female"}, new String[]{"Enceladus", "Breathy", "male"}, new String[]{"Iapetus", "Clear", "male"},
-            new String[]{"Umbriel", "Easy-going", "male"}, new String[]{"Algieba", "Smooth", "male"}, new String[]{"Despina", "Smooth", "female"},
-            new String[]{"Erinome", "Clear", "female"}, new String[]{"Algenib", "Gravelly", "male"}, new String[]{"Rasalgethi", "Informative", "male"},
-            new String[]{"Laomedeia", "Upbeat", "female"}, new String[]{"Achernar", "Soft", "female"}, new String[]{"Alnilam", "Firm", "male"},
-            new String[]{"Schedar", "Even", "male"}, new String[]{"Gacrux", "Mature", "female"}, new String[]{"Pulcherrima", "Forward", "female"},
-            new String[]{"Achird", "Friendly", "male"}, new String[]{"Zubenelgenubi", "Casual", "male"}, new String[]{"Vindemiatrix", "Gentle", "female"},
-            new String[]{"Sadachbia", "Lively", "male"}, new String[]{"Sadaltager", "Knowledgeable", "male"}, new String[]{"Sulafat", "Warm", "female"});
+            new String[]{"Kore", "Firm", "female"}, new String[]{"Charon", "Informative", "male"},
+            new String[]{"Aoede", "Breezy", "female"},
+            new String[]{"Puck", "Upbeat", "male"}, new String[]{"Zephyr", "Bright", "female"},
+            new String[]{"Fenrir", "Excitable", "male"},
+            new String[]{"Leda", "Youthful", "female"}, new String[]{"Orus", "Firm", "male"},
+            new String[]{"Callirrhoe", "Easy-going", "female"},
+            new String[]{"Autonoe", "Bright", "female"}, new String[]{"Enceladus", "Breathy", "male"},
+            new String[]{"Iapetus", "Clear", "male"},
+            new String[]{"Umbriel", "Easy-going", "male"}, new String[]{"Algieba", "Smooth", "male"},
+            new String[]{"Despina", "Smooth", "female"},
+            new String[]{"Erinome", "Clear", "female"}, new String[]{"Algenib", "Gravelly", "male"},
+            new String[]{"Rasalgethi", "Informative", "male"},
+            new String[]{"Laomedeia", "Upbeat", "female"}, new String[]{"Achernar", "Soft", "female"},
+            new String[]{"Alnilam", "Firm", "male"},
+            new String[]{"Schedar", "Even", "male"}, new String[]{"Gacrux", "Mature", "female"},
+            new String[]{"Pulcherrima", "Forward", "female"},
+            new String[]{"Achird", "Friendly", "male"}, new String[]{"Zubenelgenubi", "Casual", "male"},
+            new String[]{"Vindemiatrix", "Gentle", "female"},
+            new String[]{"Sadachbia", "Lively", "male"}, new String[]{"Sadaltager", "Knowledgeable", "male"},
+            new String[]{"Sulafat", "Warm", "female"});
 
     public GeminiTts(Upstream upstream) {
         super(upstream, "gemini", "Gemini", "Kore", "https://aistudio.google.com/apikey");
@@ -64,7 +74,8 @@ public final class GeminiTts extends BaseTts {
         u.putNull("stopAt");
         u.put("perDay", LINES_PER_DAY);
         JsonNode d = sc.path("day");
-        u.put("linesToday", d.path("date").asText("").equals(UsagePolicy.pacificDay(now)) ? d.path("lines").asInt(0) : 0);
+        u.put("linesToday",
+                d.path("date").asText("").equals(UsagePolicy.pacificDay(now)) ? d.path("lines").asInt(0) : 0);
     }
 
     /** Lines today, against its 10 requests a day. */
@@ -72,7 +83,8 @@ public final class GeminiTts extends BaseTts {
     public void count(ObjectNode conf, long chars, long now) {
         ObjectNode sc = VoiceSettings.service(conf, id());
         String day = UsagePolicy.pacificDay(now);
-        ObjectNode d = sc.get("day") instanceof ObjectNode o && day.equals(o.path("date").asText()) ? o : sc.putObject("day").put("date", day).put("lines", 0);
+        ObjectNode d = sc.get("day") instanceof ObjectNode o
+                && day.equals(o.path("date").asText()) ? o : sc.putObject("day").put("date", day).put("lines", 0);
         d.put("lines", d.path("lines").asInt(0) + 1);
     }
 
@@ -105,7 +117,8 @@ public final class GeminiTts extends BaseTts {
     }
 
     /**
-     * POST /v1beta/interactions: base64 audio in the model's output, WAV 24 kHz by default (raw 16-bit PCM is wrapped as
+     * POST /v1beta/interactions: base64 audio in the model's output, WAV 24 kHz by default (raw 16-bit PCM is wrapped
+     * as
      * WAV). It finds English or Hindi by itself; the pace goes in the style.
      */
     @Override
@@ -116,14 +129,17 @@ public final class GeminiTts extends BaseTts {
         part.put("type", "text").put("text", c.text());
         String pace = c.rate() < 0.95 ? " a little slowly" : c.rate() > 1.05 ? " a little quickly" : "";
         part.putArray("annotations").addObject().put("type", "speech_metadata")
-                .put("style", "a calm, clear job interviewer" + (c.lang().startsWith("hi") ? ", in Hindi" : ", with an Indian English accent") + ", speaking" + pace);
+                .put("style",
+                "a calm, clear job interviewer"
+                + (c.lang().startsWith("hi") ? ", in Hindi" : ", with an Indian English accent") + ", speaking" + pace);
         req.putObject("response_format").put("type", "audio");
         req.putObject("generation_config").putArray("speech_config").addObject().put("voice", c.voice());
         Map<String, String> h = new LinkedHashMap<>();
         h.put("x-goog-api-key", c.key());
         h.put("Content-Type", "application/json");
         JsonNode j;
-        try (Upstream.Stream r = upstream.send(c.base() + "/v1beta/interactions", Json.MAPPER.writeValueAsBytes(req), h, name(), Duration.ofSeconds(60))) {
+        try (Upstream.Stream r = upstream.send(c.base() + "/v1beta/interactions", Json.MAPPER.writeValueAsBytes(req),
+                h, name(), Duration.ofSeconds(60))) {
             j = Json.MAPPER.readTree(r.readBytes(MAX_AUDIO * 2));
         }
         String b64 = "", mime = "";

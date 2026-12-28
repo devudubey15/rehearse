@@ -79,14 +79,16 @@ class ChatControllerTest extends ApiTestBase {
     }
 
     static String delta(String text) throws IOException {
-        return ev("{\"type\":\"stream_event\",\"event\":{\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":"
+        return ev("{\"type\":\"stream_event\",\"event\":{\"type\":\"content_block_delta\","
+                + "\"delta\":{\"type\":\"text_delta\",\"text\":"
                 + Json.MAPPER.writeValueAsString(text) + "}}}");
     }
 
     static String result(boolean error, String text) throws IOException {
         return ev("{\"type\":\"result\",\"subtype\":\"" + (error ? "error" : "success") + "\",\"is_error\":" + error
                 + ",\"result\":" + Json.MAPPER.writeValueAsString(text)
-                + ",\"usage\":{\"input_tokens\":100,\"cache_creation_input_tokens\":7,\"cache_read_input_tokens\":3,\"output_tokens\":20}}");
+                + ",\"usage\":{\"input_tokens\":100,\"cache_creation_input_tokens\":7,\"cache_read_input_tokens\":3,"
+                + "\"output_tokens\":20}}");
     }
 
     String saved(String name) throws IOException {
@@ -104,11 +106,13 @@ class ChatControllerTest extends ApiTestBase {
     HttpRequest.Builder request(String method, String path, String body) {
         return HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + server.port() + path))
                 .header("X-MI-Token", server.token()).timeout(Duration.ofSeconds(30))
-                .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
+                .method(method,
+                body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
     }
 
     Chat chat(String loose) throws Exception {
-        HttpResponse<String> r = http.send(request("POST", "/api/chat", j(loose).toString()).build(), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> r = http.send(request("POST", "/api/chat", j(loose).toString()).build(),
+                HttpResponse.BodyHandlers.ofString());
         String body = r.body();
         JsonNode err = null;
         if (r.statusCode() != 200) {
@@ -140,9 +144,11 @@ class ChatControllerTest extends ApiTestBase {
         chat("{provider:'claude-code', tier:'quick', prompt:'Hi'}");
         List<String> args = List.of(saved("args").split("\n"));
         assertEquals(List.of("-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
-                "--include-partial-messages", "--model", "sonnet", "--effort", "low", "--system-prompt"), args.subList(0, 12),
+                "--include-partial-messages", "--model", "sonnet", "--effort", "low", "--system-prompt"),
+                args.subList(0, 12),
                 "AI-06: one model for every tier; the tier sets only the effort");
-        assertTrue(args.containsAll(List.of("--strict-mcp-config", "--no-session-persistence", "--disable-slash-commands")));
+        assertTrue(args.containsAll(
+                List.of("--strict-mcp-config", "--no-session-persistence", "--disable-slash-commands")));
         assertFalse(args.contains("--bare"), "--bare turns off the subscription login");
         String env = saved("env");
         assertFalse(env.contains("ANTHROPIC_API_KEY="));
@@ -155,7 +161,8 @@ class ChatControllerTest extends ApiTestBase {
     void sendsThePromptAndImagesOnStdin() throws Exception {
         fakeClaude(delta("ok"), result(false, "ok"));
         chat("{provider:'claude-code', tier:'complex', parts:[{text:'Rules. ', stable:true},{text:'Turn 3.'}],"
-                + " images:['data:image/png;base64,iVBORw0KGgo=', 'http://not-an-image', 'data:image/gif;base64,R0lG']}");
+                + " images:['data:image/png;base64,iVBORw0KGgo=', 'http://not-an-image', "
+                + "'data:image/gif;base64,R0lG']}");
         JsonNode line = Json.MAPPER.readTree(saved("stdin"));
         assertEquals("user", line.path("type").asText());
         JsonNode content = line.path("message").path("content");
@@ -167,14 +174,16 @@ class ChatControllerTest extends ApiTestBase {
 
     @Test
     void usesTheFinalMessageWhenNothingStreamed() throws Exception {
-        fakeClaude(ev("{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Whole answer\"}]}}"),
+        fakeClaude(ev(
+                "{\"type\":\"assistant\",\"message\":{\"content\":[{\"type\":\"text\",\"text\":\"Whole answer\"}]}}"),
                 result(false, "Whole answer"));
         assertEquals("Whole answer", chat("{provider:'claude-code', prompt:'Hi'}").text());
     }
 
     @Test
     void dropsALeadingThinkBlockAndNulCharacters() throws Exception {
-        fakeClaude(delta("  <thi"), delta("nk>plan the reply</think>\n\nAns"), delta("wer\u0000 done"), result(false, ""));
+        fakeClaude(delta("  <thi"), delta("nk>plan the reply</think>\n\nAns"), delta("wer\u0000 done"),
+                result(false, ""));
         assertEquals("Answer done", chat("{provider:'claude-code', prompt:'Hi'}").text());
     }
 
@@ -190,7 +199,9 @@ class ChatControllerTest extends ApiTestBase {
 
     @Test
     void usageLimitIsRateLimitedWithRetryAt() throws Exception {
-        fakeClaude(ev("{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\",\"resetsAt\":1766341800}}"),
+        fakeClaude(ev(
+                "{\"type\":\"rate_limit_event\","
+                + "\"rate_limit_info\":{\"status\":\"rejected\",\"resetsAt\":1766341800}}"),
                 result(true, "You have hit your limit · resets 3:30am (Asia/Calcutta)"));
         Chat c = chat("{provider:'claude-code', prompt:'Hi'}");
         assertEquals(429, c.status());
@@ -207,7 +218,8 @@ class ChatControllerTest extends ApiTestBase {
         fakeClaude(result(true, "Claude usage limit reached · resets 4pm (Asia/Kolkata)"));
         Chat c = chat("{provider:'claude-code', prompt:'Hi'}");
         assertEquals("rate_limited", c.error().path("code").asText());
-        assertEquals(java.time.Instant.parse("2026-12-21T10:30:00Z").toEpochMilli(), c.error().path("retryAt").asLong());
+        assertEquals(java.time.Instant.parse("2026-12-21T10:30:00Z").toEpochMilli(),
+                c.error().path("retryAt").asLong());
     }
 
     @Test
@@ -310,7 +322,8 @@ class ChatControllerTest extends ApiTestBase {
     void deleteStopsTheCallAndTheProgram() throws Exception {
         fakeClaude(delta("first "), "sleep 30", delta("never"));
         HttpResponse<InputStream> r = http.send(request("POST", "/api/chat",
-                j("{provider:'claude-code', prompt:'Hi', id:'chat-abc-1'}").toString()).build(), HttpResponse.BodyHandlers.ofInputStream());
+                j("{provider:'claude-code', prompt:'Hi', id:'chat-abc-1'}").toString()).build(),
+                HttpResponse.BodyHandlers.ofInputStream());
         assertEquals(200, r.statusCode());
         InputStream in = r.body();
         byte[] first = new byte[6];
@@ -319,7 +332,8 @@ class ChatControllerTest extends ApiTestBase {
         long pid = Long.parseLong(saved("pid").strip());
         assertTrue(alive(pid));
 
-        HttpResponse<String> del = http.send(request("DELETE", "/api/chat/chat-abc-1", null).build(), HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> del = http.send(request("DELETE", "/api/chat/chat-abc-1", null).build(),
+                HttpResponse.BodyHandlers.ofString());
         assertEquals(204, del.statusCode());
         String rest = new String(in.readAllBytes(), StandardCharsets.UTF_8);
         assertTrue(rest.startsWith("\u0000"), rest);
@@ -327,8 +341,12 @@ class ChatControllerTest extends ApiTestBase {
         waitDead(pid, 3000);
 
         // Stopping a call that has ended, or never existed, is still 204.
-        assertEquals(204, http.send(request("DELETE", "/api/chat/chat-abc-1", null).build(), HttpResponse.BodyHandlers.ofString()).statusCode());
-        assertEquals(400, http.send(request("DELETE", "/api/chat/bad%20id", null).build(), HttpResponse.BodyHandlers.ofString()).statusCode());
+        assertEquals(204,
+                http.send(request("DELETE", "/api/chat/chat-abc-1", null).build(), HttpResponse.BodyHandlers.ofString())
+                .statusCode());
+        assertEquals(400,
+                http.send(request("DELETE", "/api/chat/bad%20id", null).build(), HttpResponse.BodyHandlers.ofString())
+                .statusCode());
     }
 
     @Test
@@ -340,7 +358,8 @@ class ChatControllerTest extends ApiTestBase {
         long pid;
         try (Socket s = new Socket("127.0.0.1", server.port())) {
             OutputStream out = s.getOutputStream();
-            out.write(("POST /api/chat HTTP/1.1\r\nHost: 127.0.0.1:" + server.port() + "\r\nX-MI-Token: " + server.token()
+            out.write(("POST /api/chat HTTP/1.1\r\nHost: 127.0.0.1:" + server.port() + "\r\nX-MI-Token: "
+                    + server.token()
                     + "\r\nContent-Type: application/json\r\nContent-Length: " + body.length() + "\r\n\r\n" + body)
                     .getBytes(StandardCharsets.UTF_8));
             out.flush();
@@ -360,7 +379,8 @@ class ChatControllerTest extends ApiTestBase {
     void theSameIdTwiceIs409WhileRunning() throws Exception {
         fakeClaude(delta("first "), "sleep 30");
         HttpResponse<InputStream> r = http.send(request("POST", "/api/chat",
-                j("{provider:'claude-code', prompt:'Hi', id:'chat-twice'}").toString()).build(), HttpResponse.BodyHandlers.ofInputStream());
+                j("{provider:'claude-code', prompt:'Hi', id:'chat-twice'}").toString()).build(),
+                HttpResponse.BodyHandlers.ofInputStream());
         r.body().readNBytes(6);
         Chat again = chat("{provider:'claude-code', prompt:'Hi', id:'chat-twice'}");
         assertEquals(409, again.status());

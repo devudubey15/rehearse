@@ -58,8 +58,10 @@ class HttpChatTest {
         return List.of(new ChatRequest.Part(text, false));
     }
 
-    ChatRequest req(String provider, String base, String model, String key, List<ChatRequest.Part> parts, List<ChatRequest.Image> images) {
-        return new ChatRequest(Providers.find(provider), provider, "default", model, "medium", parts, images, key, base);
+    ChatRequest req(String provider, String base, String model, String key, List<ChatRequest.Part> parts,
+            List<ChatRequest.Image> images) {
+        return new ChatRequest(Providers.find(provider), provider, "default", model, "medium", parts, images, key,
+                base);
     }
 
     ChatRequest req(String provider, String base, String model, String key) {
@@ -85,17 +87,22 @@ class HttpChatTest {
     // ---------- Claude API ----------
 
     static String textDelta(String t) {
-        return sse("{\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"" + t + "\"}}");
+        return sse("{\"type\":\"content_block_delta\",\"index\":0,\"delta\":{\"type\":\"text_delta\",\"text\":\"" + t
+                + "\"}}");
     }
 
     @Test
     void claudeApiStreamsAndSendsTheNewSettings() {
-        fake.reply("/v1/messages", 200, Map.of("anthropic-ratelimit-requests-limit", "50", "anthropic-ratelimit-requests-remaining", "49",
-                "anthropic-ratelimit-requests-reset", "2026-12-21T10:01:00Z", "anthropic-ratelimit-tokens-limit", "40000",
+        fake.reply("/v1/messages", 200,
+                Map.of("anthropic-ratelimit-requests-limit", "50", "anthropic-ratelimit-requests-remaining", "49",
+                "anthropic-ratelimit-requests-reset", "2026-12-21T10:01:00Z", "anthropic-ratelimit-tokens-limit",
+                "40000",
                 "anthropic-ratelimit-tokens-remaining", "39000"),
-                sse("{\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":100,\"cache_creation_input_tokens\":10,\"cache_read_input_tokens\":5,\"output_tokens\":1}}}"),
+                sse("{\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":100,"
+                        + "\"cache_creation_input_tokens\":10,\"cache_read_input_tokens\":5,\"output_tokens\":1}}}"),
                 textDelta("Tell me "), 50, textDelta("about Java."),
-                sse("{\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},\"usage\":{\"output_tokens\":12}}"),
+                sse("{\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},"
+                        + "\"usage\":{\"output_tokens\":12}}"),
                 sse("{\"type\":\"message_stop\"}"));
         String text = run(req("anthropic", fake.base(), "claude-opus-5-5", "sk-ant-KEY", prompt("Hi"),
                 List.of(new ChatRequest.Image("image/png", "iVBORw0KGgo="))));
@@ -117,7 +124,8 @@ class HttpChatTest {
         assertEquals(50, call.reported.path("requestsLimit").asInt());
         assertEquals(49, call.reported.path("requestsRemaining").asInt());
         assertEquals(39000, call.reported.path("tokensRemaining").asInt());
-        assertEquals(java.time.Instant.parse("2026-12-21T10:01:00Z").toEpochMilli(), call.reported.path("resetAt").asLong());
+        assertEquals(java.time.Instant.parse("2026-12-21T10:01:00Z").toEpochMilli(),
+                call.reported.path("resetAt").asLong());
         assertTrue(call.sent);
     }
 
@@ -143,7 +151,9 @@ class HttpChatTest {
 
     @Test
     void anOlderModelIsTriedOnceWithoutTheNewerSettings() {
-        fake.reply("/v1/messages", 400, Map.of(), "{\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"output_config: Extra inputs are not permitted\"}}")
+        fake.reply("/v1/messages", 400, Map.of(),
+                "{\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"output_config: Extra "
+                + "inputs are not permitted\"}}")
                 .ok("/v1/messages", textDelta("fine"));
         assertEquals("fine", run(req("anthropic", fake.base(), "claude-opus-5-5", "k")));
         assertEquals(2, fake.seen.size());
@@ -156,13 +166,15 @@ class HttpChatTest {
 
     @Test
     void aRefusalIsRefused() {
-        fake.ok("/v1/messages", textDelta("I "), sse("{\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"refusal\"}}"));
+        fake.ok("/v1/messages", textDelta("I "),
+                sse("{\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"refusal\"}}"));
         assertEquals("refused", fails(req("anthropic", fake.base(), "claude-haiku-5-5", "k")).code());
     }
 
     @Test
     void anOverloadedStreamIsAServerError() {
-        fake.ok("/v1/messages", sse("{\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded\"}}"));
+        fake.ok("/v1/messages",
+                sse("{\"type\":\"error\",\"error\":{\"type\":\"overloaded_error\",\"message\":\"Overloaded\"}}"));
         AiError e = fails(req("anthropic", fake.base(), "claude-haiku-5-5", "k"));
         assertEquals("upstream_error", e.code());
         assertEquals("server", e.reason());
@@ -177,7 +189,8 @@ class HttpChatTest {
     @Test
     void aLimitSaysWhenItOpensAgain() {
         fake.reply("/v1/messages", 429, Map.of("retry-after", "30", "anthropic-ratelimit-requests-remaining", "0"),
-                "{\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"Number of requests has exceeded your rate limit\"}}");
+                "{\"type\":\"error\",\"error\":{\"type\":\"rate_limit_error\",\"message\":\"Number of requests has "
+                + "exceeded your rate limit\"}}");
         AiError e = fails(req("anthropic", fake.base(), "claude-haiku-5-5", "k"));
         assertEquals("rate_limited", e.code());
         assertEquals(429, e.status());
@@ -194,9 +207,12 @@ class HttpChatTest {
 
     @Test
     void openAiStyleStreamsUntilDone() {
-        fake.reply("/v1/chat/completions", 200, Map.of("x-ratelimit-limit-requests", "1000", "x-ratelimit-remaining-requests", "988",
-                "x-ratelimit-reset-requests", "2m59.56s", "x-ratelimit-limit-tokens", "6000", "x-ratelimit-remaining-tokens", "5800"),
-                sse("{\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"}}]}"), chunk("Hello"), 30, chunk(" there"),
+        fake.reply("/v1/chat/completions", 200,
+                Map.of("x-ratelimit-limit-requests", "1000", "x-ratelimit-remaining-requests", "988",
+                "x-ratelimit-reset-requests", "2m59.56s", "x-ratelimit-limit-tokens", "6000",
+                "x-ratelimit-remaining-tokens", "5800"),
+                sse("{\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"}}]}"), chunk("Hello"), 30,
+                chunk(" there"),
                 sse("{\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}"),
                 sse("{\"choices\":[],\"usage\":{\"prompt_tokens\":40,\"completion_tokens\":2,\"total_tokens\":42}}"),
                 sse("[DONE]"));
@@ -214,7 +230,9 @@ class HttpChatTest {
 
     @Test
     void groqUsageInsideXGroqIsRead() {
-        fake.ok("/v1/chat/completions", chunk("ok"), sse("{\"choices\":[],\"x_groq\":{\"usage\":{\"prompt_tokens\":7,\"completion_tokens\":3}}}"), sse("[DONE]"));
+        fake.ok("/v1/chat/completions", chunk("ok"),
+                sse("{\"choices\":[],\"x_groq\":{\"usage\":{\"prompt_tokens\":7,\"completion_tokens\":3}}}"),
+                sse("[DONE]"));
         run(req("groq", fake.base() + "/v1", "m", "k"));
         assertEquals(10, call.tokens);
     }
@@ -222,7 +240,8 @@ class HttpChatTest {
     @Test
     void imagesGoAsImageUrlParts() {
         fake.ok("/v1/chat/completions", chunk("ok"), sse("[DONE]"));
-        run(req("openai", fake.base() + "/v1", "gpt-x", "k", prompt("Read this"), List.of(new ChatRequest.Image("image/jpeg", "/9j/4AAQ"))));
+        run(req("openai", fake.base() + "/v1", "gpt-x", "k", prompt("Read this"),
+                List.of(new ChatRequest.Image("image/jpeg", "/9j/4AAQ"))));
         JsonNode content = fake.last().json().path("messages").get(0).path("content");
         assertEquals("Read this", content.get(0).path("text").asText());
         assertEquals("data:image/jpeg;base64,/9j/4AAQ", content.get(1).path("image_url").path("url").asText());
@@ -237,7 +256,8 @@ class HttpChatTest {
 
     @Test
     void aContentFilterIsRefused() {
-        fake.ok("/v1/chat/completions", sse("{\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"content_filter\"}]}"));
+        fake.ok("/v1/chat/completions",
+                sse("{\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"content_filter\"}]}"));
         AiError e = fails(req("openai", fake.base() + "/v1", "m", "k"));
         assertEquals("refused", e.code());
         assertEquals("OpenAI blocked this request.", e.getMessage());
@@ -254,7 +274,8 @@ class HttpChatTest {
 
     @Test
     void aTokenLimitSaysTokensAndWhen() {
-        fake.reply("/v1/chat/completions", 429, Map.of("x-ratelimit-remaining-tokens", "0", "x-ratelimit-reset-tokens", "7.66s",
+        fake.reply("/v1/chat/completions", 429,
+                Map.of("x-ratelimit-remaining-tokens", "0", "x-ratelimit-reset-tokens", "7.66s",
                 "x-ratelimit-remaining-requests", "900", "x-ratelimit-reset-requests", "1h"),
                 "{\"error\":{\"message\":\"Rate limit reached for tokens per minute\"}}");
         long before = System.currentTimeMillis();
@@ -266,7 +287,8 @@ class HttpChatTest {
 
     @Test
     void streamOptionsAreDroppedWhenAServerDoesNotKnowThem() {
-        fake.reply("/v1/chat/completions", 400, Map.of(), "{\"error\":{\"message\":\"Unrecognized request argument supplied: stream_options\"}}")
+        fake.reply("/v1/chat/completions", 400, Map.of(),
+                "{\"error\":{\"message\":\"Unrecognized request argument supplied: stream_options\"}}")
                 .ok("/v1/chat/completions", chunk("ok"), sse("[DONE]"));
         assertEquals("ok", run(req("custom", fake.base() + "/v1", "m", null)));
         assertFalse(fake.last().json().has("stream_options"));
@@ -276,7 +298,8 @@ class HttpChatTest {
     void httpErrorsMapToCodes() {
         fake.reply("/a/chat/completions", 401, Map.of(), "{\"error\":{\"message\":\"Invalid API key\"}}");
         fake.reply("/b/chat/completions", 413, Map.of(), "{\"error\":{\"message\":\"Request too large\"}}");
-        fake.reply("/c/chat/completions", 400, Map.of(), "{\"error\":{\"message\":\"This model's maximum context length is 8192 tokens\"}}");
+        fake.reply("/c/chat/completions", 400, Map.of(),
+                "{\"error\":{\"message\":\"This model's maximum context length is 8192 tokens\"}}");
         fake.reply("/d/chat/completions", 503, Map.of(), "upstream connect error");
         assertEquals("bad_key", fails(req("openai", fake.base() + "/a", "m", "k")).code());
         assertEquals("prompt_too_large", fails(req("openai", fake.base() + "/b", "m", "k")).code());
@@ -292,7 +315,8 @@ class HttpChatTest {
     void ollamaUsesItsOwnApiWithAContextSize() {
         fake.ok("/api/chat", "{\"message\":{\"role\":\"assistant\",\"content\":\"Hel\"},\"done\":false}\n", 30,
                 "{\"message\":{\"role\":\"assistant\",\"content\":\"lo\"},\"done\":false}\n",
-                "{\"message\":{\"role\":\"assistant\",\"content\":\"\"},\"done\":true,\"prompt_eval_count\":30,\"eval_count\":2}\n");
+                "{\"message\":{\"role\":\"assistant\",\"content\":\"\"},\"done\":true,\"prompt_eval_count\":30,"
+                + "\"eval_count\":2}\n");
         String longPrompt = "x".repeat(60_000);
         assertEquals("Hello", run(req("ollama", fake.base() + "/v1", "llama3.2", null, prompt(longPrompt), List.of())));
         JsonNode body = fake.last().json();
@@ -332,7 +356,8 @@ class HttpChatTest {
         String path = "/v1beta/models/gemini-x:streamGenerateContent?alt=sse";
         fake.ok(path, gem("{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"thinking...\",\"thought\":true}]}}]}"),
                 gem("{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Tell me\"}]}}]}"),
-                gem("{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\" more.\"}]},\"finishReason\":\"STOP\"}],\"usageMetadata\":{\"totalTokenCount\":77}}"));
+                gem("{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\" "
+                        + "more.\"}]},\"finishReason\":\"STOP\"}],\"usageMetadata\":{\"totalTokenCount\":77}}"));
         String text = run(req("gemini", fake.base() + "/v1beta", "models/gemini-x", "AIza-KEY", prompt("Hi"),
                 List.of(new ChatRequest.Image("image/webp", "UklGR"))));
         assertEquals("Tell me more.", text);
@@ -345,8 +370,10 @@ class HttpChatTest {
 
     @Test
     void geminiBlocksAreRefused() {
-        fake.ok("/v1beta/models/a:streamGenerateContent?alt=sse", gem("{\"promptFeedback\":{\"blockReason\":\"SAFETY\"}}"));
-        fake.ok("/v1beta/models/b:streamGenerateContent?alt=sse", gem("{\"candidates\":[{\"finishReason\":\"PROHIBITED_CONTENT\"}]}"));
+        fake.ok("/v1beta/models/a:streamGenerateContent?alt=sse",
+                gem("{\"promptFeedback\":{\"blockReason\":\"SAFETY\"}}"));
+        fake.ok("/v1beta/models/b:streamGenerateContent?alt=sse",
+                gem("{\"candidates\":[{\"finishReason\":\"PROHIBITED_CONTENT\"}]}"));
         assertEquals("refused", fails(req("gemini", fake.base() + "/v1beta", "a", "k")).code());
         assertEquals("refused", fails(req("gemini", fake.base() + "/v1beta", "b", "k")).code());
     }
@@ -354,8 +381,10 @@ class HttpChatTest {
     @Test
     void geminiRetryInfoGivesRetryAt() {
         fake.reply("/v1beta/models/g:streamGenerateContent?alt=sse", 429, Map.of(),
-                "{\"error\":{\"code\":429,\"message\":\"You exceeded your current quota. Quota exceeded for metric: generate_content_free_tier_requests\","
-                        + "\"details\":[{\"@type\":\"type.googleapis.com/google.rpc.RetryInfo\",\"retryDelay\":\"37s\"}]}}");
+                "{\"error\":{\"code\":429,\"message\":\"You exceeded your current quota. Quota exceeded for metric: "
+                + "generate_content_free_tier_requests\","
+                        + "\"details\":[{\"@type\":\"type.googleapis.com/google.rpc.RetryInfo\","
+                        + "\"retryDelay\":\"37s\"}]}}");
         long before = System.currentTimeMillis();
         AiError e = fails(req("gemini", fake.base() + "/v1beta", "g", "k"));
         assertEquals("rate_limited", e.code());

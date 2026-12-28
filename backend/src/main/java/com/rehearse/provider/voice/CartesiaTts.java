@@ -62,7 +62,8 @@ public final class CartesiaTts extends BaseTts {
             String after = "";
             for (int page = 0; page < 5; page++) {
                 JsonNode j = upstream.getJson(base + "/voices?limit=100&language=" + lang
-                        + (after.isEmpty() ? "" : "&starting_after=" + URLEncoder.encode(after, StandardCharsets.UTF_8)), h, name());
+                        + (after.isEmpty() ? ""
+                        : "&starting_after=" + URLEncoder.encode(after, StandardCharsets.UTF_8)), h, name());
                 for (JsonNode v : j.path("data")) {
                     String id = v.path("id").asText("");
                     String where = "";
@@ -75,9 +76,11 @@ public final class CartesiaTts extends BaseTts {
                     if (where.isEmpty() && v.path("language").asText("").equals("hi")) {
                         where = "hi-IN";
                     }
-                    if (!id.isEmpty() && !where.isEmpty() && !out.containsKey(id) && !v.path("status").asText("active").equals("archived")) {
+                    if (!id.isEmpty() && !where.isEmpty() && !out.containsKey(id)
+                            && !v.path("status").asText("active").equals("archived")) {
                         String g = v.path("gender").asText("");
-                        out.put(id, voice(id, v.path("name").asText(id), where, g.equals("feminine") ? "female" : g.equals("masculine") ? "male" : ""));
+                        out.put(id, voice(id, v.path("name").asText(id), where,
+                                g.equals("feminine") ? "female" : g.equals("masculine") ? "male" : ""));
                     }
                 }
                 after = j.path("has_more").asBoolean(false) ? j.path("next_page").asText("") : "";

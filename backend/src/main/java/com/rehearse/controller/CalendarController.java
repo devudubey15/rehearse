@@ -6,10 +6,14 @@ import com.rehearse.common.http.Response;
 import com.rehearse.common.http.Router;
 import com.rehearse.service.CalendarService;
 
+import java.io.IOException;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 
-/** The calendar endpoint (DAILY-14, docs/api/04-daily-practice.md): reads the days asked for, then calls {@link CalendarService}. */
+/**
+ * The calendar endpoint (DAILY-14, docs/api/04-daily-practice.md): reads the days asked for, then calls
+ * {@link CalendarService}.
+ */
 public final class CalendarController {
 
     private final CalendarService calendar;
@@ -19,7 +23,12 @@ public final class CalendarController {
     }
 
     public void register(Router r) {
-        r.get("/api/calendar", req -> Response.ok(calendar.calendar(day(req, "from"), day(req, "to"))));
+        r.get("/api/calendar", this::days);
+    }
+
+    /** The practised days between from and to (DAILY-14). */
+    private Response days(Request req) throws IOException {
+        return Response.ok(calendar.calendar(day(req, "from"), day(req, "to")));
     }
 
     /** A YYYY-MM-DD day from the query, or null when it is not given. */

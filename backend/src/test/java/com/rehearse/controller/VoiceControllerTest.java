@@ -68,7 +68,9 @@ class VoiceControllerTest extends ApiTestBase {
     @Test
     void settingsAreSavedWithoutEverShowingTheKey() throws Exception {
         JsonNode first = get("/api/tts/config").json();
-        assertEquals(11, first.path("services").size(), "Google, Azure, Sarvam AI, Deepgram (VOICE-13), Cartesia, ElevenLabs, Smallest.ai, Speechmatics, Gemini, Gnani and Vartaloop (VOICE-14)");
+        assertEquals(11, first.path("services").size(),
+                "Google, Azure, Sarvam AI, Deepgram (VOICE-13), Cartesia, ElevenLabs, Smallest.ai, Speechmatics, "
+                + "Gemini, Gnani and Vartaloop (VOICE-14)");
         assertTrue(first.path("selected").isNull());
         assertFalse(service(first, "google").path("hasKey").asBoolean());
 
@@ -87,7 +89,8 @@ class VoiceControllerTest extends ApiTestBase {
         // The key sits in config.json, mode 600, next to the AI keys.
         var conf = app.dirs.configFile();
         assertTrue(Files.readString(conf).contains("SECRET-KEY-1"));
-        assertEquals(java.util.Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE), Files.getPosixFilePermissions(conf));
+        assertEquals(java.util.Set.of(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_WRITE),
+                Files.getPosixFilePermissions(conf));
 
         post("/api/tts/config", j("{service:'google', select:false}"));
         assertTrue(get("/api/tts/config").json().path("selected").isNull());
@@ -133,8 +136,11 @@ class VoiceControllerTest extends ApiTestBase {
         // near 90%: the line is not sent, and the page hears free_limit with the next month
         var conf = app.dirs.configFile();
         String month = u.path("month").asText();
-        com.fasterxml.jackson.databind.node.ObjectNode c = (com.fasterxml.jackson.databind.node.ObjectNode) com.rehearse.common.json.Json.MAPPER.readTree(Files.readString(conf));
-        ((com.fasterxml.jackson.databind.node.ObjectNode) c.path("tts").path("used").path("google")).putObject(month).put("wavenet", 3_599_995L);
+        com.fasterxml.jackson.databind.node.ObjectNode c = (
+                com.fasterxml.jackson.databind.node.ObjectNode) com.rehearse.common.json.Json.MAPPER.readTree(
+                Files.readString(conf));
+        ((com.fasterxml.jackson.databind.node.ObjectNode) c.path("tts").path("used").path("google")).putObject(month)
+                .put("wavenet", 3_599_995L);
         Files.writeString(conf, com.rehearse.common.json.Json.MAPPER.writeValueAsString(c));
         int before = fake.seen.size();
         Reply r = post("/api/tts", j("{text:'Hello there.'}"));
@@ -254,8 +260,10 @@ class VoiceControllerTest extends ApiTestBase {
         assertEquals("not_checked", get("/api/tts/config").json().path("services").get(0).path("check").asText());
 
         assertEquals("rate_limited", post("/api/tts", j("{text:'Hi'}")).code());
-        // VOICE-08: after a 429 the service is left alone (an hour, as Google gave no time), so nothing above the browser voice is left
-        assertTrue(get("/api/tts/config").json().path("services").get(0).path("limitedUntil").asLong() > System.currentTimeMillis() + 3_500_000L);
+        // VOICE-08: after a 429 the service is left alone (an hour, as Google gave no time), so nothing above the
+        // browser voice is left
+        assertTrue(get("/api/tts/config").json().path("services").get(0).path("limitedUntil")
+                .asLong() > System.currentTimeMillis() + 3_500_000L);
         assertEquals("setup", post("/api/tts", j("{text:'Hi'}")).code());
         // Check asks again: the 500 comes back
         assertEquals("failed", post("/api/tts/check/google", j("{}")).json().path("state").asText());
@@ -267,8 +275,11 @@ class VoiceControllerTest extends ApiTestBase {
         assertFalse(get("/api/tts/voices?service=google").json().path("error").asText().isEmpty());
 
         post("/api/tts/config", j("{service:'google', key:'k'}"));
-        fake.ok("/v1/voices?languageCode=en-IN", "{\"voices\":[{\"name\":\"en-IN-Neural2-A\",\"ssmlGender\":\"FEMALE\"},{\"name\":\"Kore\",\"ssmlGender\":\"FEMALE\"}]}");
-        fake.ok("/v1/voices?languageCode=hi-IN", "{\"voices\":[{\"name\":\"hi-IN-Neural2-B\",\"ssmlGender\":\"MALE\"}]}");
+        fake.ok("/v1/voices?languageCode=en-IN",
+                "{\"voices\":[{\"name\":\"en-IN-Neural2-A\",\"ssmlGender\":\"FEMALE\"},{\"name\":\"Kore\","
+                + "\"ssmlGender\":\"FEMALE\"}]}");
+        fake.ok("/v1/voices?languageCode=hi-IN",
+                "{\"voices\":[{\"name\":\"hi-IN-Neural2-B\",\"ssmlGender\":\"MALE\"}]}");
         JsonNode g = get("/api/tts/voices?service=google").json().path("voices");
         assertEquals(2, g.size());
         assertEquals("Neural2-A", g.get(0).path("name").asText());
@@ -278,8 +289,11 @@ class VoiceControllerTest extends ApiTestBase {
         assertEquals(1_000_000, g.get(0).path("free").asLong(), "VOICE-07; a voice with no free amount is left out");
 
         post("/api/tts/config", j("{service:'azure', key:'k', region:'centralindia'}"));
-        fake.ok("/cognitiveservices/voices/list", "[{\"ShortName\":\"en-IN-NeerjaNeural\",\"LocalName\":\"Neerja\",\"Locale\":\"en-IN\",\"Gender\":\"Female\"},"
-                + "{\"ShortName\":\"en-US-JennyNeural\",\"LocalName\":\"Jenny\",\"Locale\":\"en-US\",\"Gender\":\"Female\"}]");
+        fake.ok("/cognitiveservices/voices/list",
+                "[{\"ShortName\":\"en-IN-NeerjaNeural\",\"LocalName\":\"Neerja\",\"Locale\":\"en-IN\","
+                + "\"Gender\":\"Female\"},"
+                + "{\"ShortName\":\"en-US-JennyNeural\",\"LocalName\":\"Jenny\",\"Locale\":\"en-US\","
+                + "\"Gender\":\"Female\"}]");
         JsonNode a = get("/api/tts/voices?service=azure").json().path("voices");
         assertEquals(1, a.size());
         assertEquals("Neerja", a.get(0).path("name").asText());
@@ -302,12 +316,16 @@ class VoiceControllerTest extends ApiTestBase {
         assertEquals(200, post("/api/tts/config", j("{order:['google','sarvam','browser','azure']}")).status());
         c = get("/api/tts/config").json();
         assertEquals("google", c.path("selected").asText());
-        assertEquals("[\"google\",\"sarvam\",\"browser\",\"azure\",\"deepgram\",\"cartesia\",\"elevenlabs\",\"smallest\",\"speechmatics\",\"gemini\",\"gnani\",\"vartaloop\"]", c.path("order").toString(), "a service not in the saved order comes last");
+        assertEquals(
+                "[\"google\",\"sarvam\",\"browser\",\"azure\",\"deepgram\",\"cartesia\",\"elevenlabs\",\"smallest\","
+                + "\"speechmatics\",\"gemini\",\"gnani\",\"vartaloop\"]",
+                c.path("order").toString(), "a service not in the saved order comes last");
         assertEquals(400, post("/api/tts/config", j("{order:['nope']}")).status());
 
         // Google fails with a server error: Sarvam speaks instead, and Google is marked
         fake.reply("/v1/text:synthesize", 500, Map.of(), "oops");
-        fake.ok("/text-to-speech", "{\"audios\":[\"" + java.util.Base64.getEncoder().encodeToString("RIFFfake".getBytes()) + "\"]}");
+        fake.ok("/text-to-speech",
+                "{\"audios\":[\"" + java.util.Base64.getEncoder().encodeToString("RIFFfake".getBytes()) + "\"]}");
         Reply r = post("/api/tts", j("{text:'Hello there'}"));
         assertEquals(200, r.status());
         c = get("/api/tts/config").json();
@@ -315,10 +333,12 @@ class VoiceControllerTest extends ApiTestBase {
         assertEquals("ok", c.path("services").get(2).path("check").asText());
 
         // the check of one service (POST /api/tts/check/{service})
-        fake.ok("/text-to-speech", "{\"audios\":[\"" + java.util.Base64.getEncoder().encodeToString("RIFFfake".getBytes()) + "\"]}");
+        fake.ok("/text-to-speech",
+                "{\"audios\":[\"" + java.util.Base64.getEncoder().encodeToString("RIFFfake".getBytes()) + "\"]}");
         assertEquals("ok", post("/api/tts/check/sarvam", j("{}")).json().path("state").asText());
         fake.reply("/v1/text:synthesize", 403, Map.of(), "{\"error\":{\"message\":\"API key not valid\"}}");
-        assertEquals("failed", post("/api/tts/check/google", j("{}")).json().path("state").asText(), "the 500 still waits in the fake");
+        assertEquals("failed", post("/api/tts/check/google", j("{}")).json().path("state").asText(),
+                "the 500 still waits in the fake");
         JsonNode ck = post("/api/tts/check/google", j("{}")).json();
         assertEquals("bad_key", ck.path("state").asText(), ck.toString());
         assertEquals("sarvam", get("/api/tts/config").json().path("selected").asText(), "a bad key is passed over");

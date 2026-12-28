@@ -88,7 +88,8 @@ public final class FakeDeepgram implements AutoCloseable {
                 spoken.add(new String(in.readNBytes(n), StandardCharsets.UTF_8));
                 if (speakStatus == 200) {
                     byte[] mp3 = "ID3-fake-mp3".getBytes(StandardCharsets.US_ASCII);
-                    out.write(("HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: " + mp3.length + "\r\nConnection: close\r\n\r\n")
+                    out.write(("HTTP/1.1 200 OK\r\nContent-Type: audio/mpeg\r\nContent-Length: " + mp3.length
+                            + "\r\nConnection: close\r\n\r\n")
                             .getBytes(StandardCharsets.US_ASCII));
                     out.write(mp3);
                     out.flush();
@@ -98,10 +99,13 @@ public final class FakeDeepgram implements AutoCloseable {
             } else if (path.startsWith("/v1/listen")) {
                 listen(in, out, headers);
             } else if (path.equals("/v1/projects")) {
-                json(out, projectsStatus, projectsStatus == 200 ? "{\"projects\":[{\"project_id\":\"p-1\",\"name\":\"Mine\"}]}"
+                json(out, projectsStatus,
+                        projectsStatus == 200 ? "{\"projects\":[{\"project_id\":\"p-1\",\"name\":\"Mine\"}]}"
                         : "{\"err_code\":\"INVALID_AUTH\",\"err_msg\":\"Invalid credentials.\"}");
             } else if (path.equals("/v1/projects/p-1/balances")) {
-                json(out, balancesStatus, balancesStatus == 200 ? "{\"balances\":[{\"balance_id\":\"b\",\"amount\":187.456,\"units\":\"usd\"}]}"
+                json(out, balancesStatus,
+                        balancesStatus == 200
+                        ? "{\"balances\":[{\"balance_id\":\"b\",\"amount\":187.456,\"units\":\"usd\"}]}"
                         : "{\"err_code\":\"FORBIDDEN\",\"err_msg\":\"No.\"}");
             } else {
                 json(out, 404, "{}");
@@ -126,8 +130,10 @@ public final class FakeDeepgram implements AutoCloseable {
             return;
         }
         String accept = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1")
-                .digest((headers.get("sec-websocket-key") + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").getBytes(StandardCharsets.US_ASCII)));
-        out.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: "
+                .digest((headers.get("sec-websocket-key") + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11")
+                .getBytes(StandardCharsets.US_ASCII)));
+        out.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: "
+                + "Upgrade\r\nSec-WebSocket-Accept: "
                 + accept + "\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
         out.flush();
         double at = 0;
@@ -141,7 +147,9 @@ public final class FakeDeepgram implements AutoCloseable {
             if (op == 0x2) {
                 audio.add(p);
                 if (failAfterAudio) {
-                    frame(out, 0x1, "{\"type\":\"Error\",\"variant\":\"x\",\"description\":\"Something broke\"}".getBytes(StandardCharsets.UTF_8));
+                    frame(out, 0x1,
+                            "{\"type\":\"Error\",\"variant\":\"x\",\"description\":\"Something broke\"}".getBytes(
+                            StandardCharsets.UTF_8));
                     close(out, 1011);
                     return;
                 }

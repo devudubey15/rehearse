@@ -49,8 +49,12 @@ class StudyControllerTest extends ApiTestBase {
         }) {
             assertEquals(400, put("/api/study/setup", j("{plan:" + bad + ",sounds:" + SOUNDS + "}")).status(), bad);
         }
-        assertEquals(400, put("/api/study/setup", j("{plan:" + PLAN + ",sounds:" + SOUNDS.replace("gong", "drum") + "}")).status());
-        assertEquals(400, put("/api/study/setup", j("{plan:" + PLAN + ",sounds:" + SOUNDS.replace("breakStart", "lunch") + "}")).status());
+        assertEquals(400,
+                put("/api/study/setup", j("{plan:" + PLAN + ",sounds:" + SOUNDS.replace("gong", "drum") + "}"))
+                .status());
+        assertEquals(400,
+                put("/api/study/setup", j("{plan:" + PLAN + ",sounds:" + SOUNDS.replace("breakStart", "lunch") + "}"))
+                .status());
     }
 
     @Test
@@ -69,7 +73,8 @@ class StudyControllerTest extends ApiTestBase {
 
     @Test
     void writesNeedTheWritingWindow() throws Exception {
-        assertEquals(409, call("PUT", "/api/study/run", RUN.replace('\'', '"').replaceAll("(\\w+):", "\"$1\":"), null).status());
+        assertEquals(409,
+                call("PUT", "/api/study/run", RUN.replace('\'', '"').replaceAll("(\\w+):", "\"$1\":"), null).status());
     }
 
     @Test

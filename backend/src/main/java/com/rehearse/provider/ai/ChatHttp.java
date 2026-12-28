@@ -38,7 +38,7 @@ public final class ChatHttp {
         return b;
     }
 
-    /** Percent-encodes everything but letters, digits and "-._" (as server.py's quote(model, safe='-._')). */
+    /** Percent-encodes everything but letters, digits and "-._", for a model name inside a URL path. */
     public static String pathPart(String s) {
         StringBuilder sb = new StringBuilder();
         for (byte b : s.getBytes(StandardCharsets.UTF_8)) {

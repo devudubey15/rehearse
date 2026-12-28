@@ -57,17 +57,24 @@ class RunControllerTest extends ApiTestBase {
     void theProblemList() throws Exception {
         Reply all = get("/api/problems");
         assertEquals(200, all.status());
-        assertEquals(List.of("graph-paths", "two-lists", "top-salaries"), all.json().path("problems").findValuesAsText("id"),
+        assertEquals(List.of("graph-paths", "two-lists", "top-salaries"),
+                all.json().path("problems").findValuesAsText("id"),
                 "broken files are left out");
         JsonNode first = all.json().path("problems").get(1);
         assertEquals("{\"id\":\"two-lists\",\"kind\":\"coding\",\"title\":\"Merge two lists\",\"difficulty\":\"easy\","
-                + "\"topics\":[\"arrays\",\"two pointers\"],\"exp\":[\"fresher\"],\"solveMinutes\":15}", first.toString(),
+                + "\"topics\":[\"arrays\",\"two pointers\"],\"exp\":[\"fresher\"],\"solveMinutes\":15}",
+                first.toString(),
                 "the list has no tests or solutions");
-        assertEquals(List.of("top-salaries"), get("/api/problems?kind=sql").json().path("problems").findValuesAsText("id"));
-        assertEquals(List.of("two-lists"), get("/api/problems?topic=two%20pointers").json().path("problems").findValuesAsText("id"));
-        assertEquals(List.of("graph-paths"), get("/api/problems?exp=3-6").json().path("problems").findValuesAsText("id"));
-        assertEquals(List.of("graph-paths"), get("/api/problems?kind=coding&difficulty=medium").json().path("problems").findValuesAsText("id"));
-        assertEquals(List.of("top-salaries"), get("/api/problems?exp=fresher&exclude=two-lists,x").json().path("problems").findValuesAsText("id"));
+        assertEquals(List.of("top-salaries"),
+                get("/api/problems?kind=sql").json().path("problems").findValuesAsText("id"));
+        assertEquals(List.of("two-lists"),
+                get("/api/problems?topic=two%20pointers").json().path("problems").findValuesAsText("id"));
+        assertEquals(List.of("graph-paths"),
+                get("/api/problems?exp=3-6").json().path("problems").findValuesAsText("id"));
+        assertEquals(List.of("graph-paths"),
+                get("/api/problems?kind=coding&difficulty=medium").json().path("problems").findValuesAsText("id"));
+        assertEquals(List.of("top-salaries"),
+                get("/api/problems?exp=fresher&exclude=two-lists,x").json().path("problems").findValuesAsText("id"));
         assertEquals(400, get("/api/problems?kind=puzzle").status());
     }
 
@@ -75,7 +82,8 @@ class RunControllerTest extends ApiTestBase {
     void oneWholeProblem() throws Exception {
         Reply r = get("/api/problems/two-lists");
         assertEquals(200, r.status());
-        assertTrue(r.json().path("tests").get(0).path("hidden").asBoolean(), "hidden tests come with the whole problem");
+        assertTrue(r.json().path("tests").get(0).path("hidden").asBoolean(),
+                "hidden tests come with the whole problem");
         assertEquals("…", r.json().path("reference").path("optimal").asText());
         assertEquals(404, get("/api/problems/nope").status());
         assertEquals(404, get("/api/problems/..%2Fsecret").status());
@@ -92,7 +100,8 @@ class RunControllerTest extends ApiTestBase {
         }
         if (s.path("sandbox").asBoolean()) {
             assertTrue(s.path("reason").isNull());
-            assertEquals(s.path("java").asBoolean(), s.path("sql").asBoolean(), "H2 comes with the server, so SQL runs wherever Java does");
+            assertEquals(s.path("java").asBoolean(), s.path("sql").asBoolean(),
+                    "H2 comes with the server, so SQL runs wherever Java does");
         }
         assertEquals(200, get("/api/run/status?recheck=1").status());
     }
@@ -112,7 +121,8 @@ class RunControllerTest extends ApiTestBase {
     void anSqlRunThroughTheServer() throws Exception {
         assumeTrue(new Sandbox(Env.system(), tmp.resolve("check"), null).status(false).sqlReady());
         Reply r = post("/api/run/sql", j("{mode:'submit', schema:'CREATE TABLE t (a INT, b VARCHAR(5));',"
-                + " datasets:[{id:'sample', sql:\"INSERT INTO t VALUES (1,'x'),(2,'y');\"}, {id:'empty', sql:'', hidden:true}],"
+                + " datasets:[{id:'sample', sql:\"INSERT INTO t VALUES (1,'x'),(2,'y');\"}, {id:'empty', sql:'', "
+                + "hidden:true}],"
                 + " query:'SELECT COUNT(*) AS n FROM t;', reference:'SELECT COUNT(a) FROM t'}"));
         assertEquals(200, r.status(), r.text());
         assertEquals("[pass, pass]", r.json().path("results").findValuesAsText("status").toString());
@@ -124,8 +134,11 @@ class RunControllerTest extends ApiTestBase {
     @Test
     void badSqlRunsAreRefused() throws Exception {
         String ok = "schema:'CREATE TABLE t (a INT);', datasets:[{sql:''}], reference:'SELECT 1'";
-        assertEquals(400, post("/api/run/sql", j("{" + ok + ", query:'SELECT 1; DROP TABLE t'}")).status(), "one statement");
-        assertEquals(400, post("/api/run/sql", j("{datasets:[{sql:''}], reference:'SELECT 1', query:'SELECT 1'}")).status(), "no schema");
+        assertEquals(400, post("/api/run/sql", j("{" + ok + ", query:'SELECT 1; DROP TABLE t'}")).status(),
+                "one statement");
+        assertEquals(400,
+                post("/api/run/sql", j("{datasets:[{sql:''}], reference:'SELECT 1', query:'SELECT 1'}")).status(),
+                "no schema");
         assertEquals(400, post("/api/run/sql", j("{" + ok + "}")).status(), "no query");
         assertEquals(413, post("/api/run/sql", j("{" + ok + ", query:'SELECT 1" + " ".repeat(20_001) + "'}")).status());
         assertEquals(400, post("/api/run/sql", "not json").status());
@@ -152,15 +165,19 @@ class RunControllerTest extends ApiTestBase {
             JsonNode s = get("/api/run/status").json();
             assertFalse(s.path("sandbox").asBoolean());
             assertEquals("bubblewrap is not installed", s.path("reason").asText());
-            assertEquals("Install the bubblewrap package", s.path("install").asText(), "no package manager on this PATH");
+            assertEquals("Install the bubblewrap package", s.path("install").asText(),
+                    "no package manager on this PATH");
             Reply r = post("/api/run/java", j("{code:'class A {}'}"));
             assertEquals(503, r.status());
             assertEquals("sandbox_missing", r.code());
             assertFalse(s.path("sql").asBoolean());
-            Reply q = post("/api/run/sql", j("{schema:'CREATE TABLE t (a INT);', datasets:[{sql:''}], reference:'SELECT 1', query:'SELECT 1'}"));
+            Reply q = post("/api/run/sql",
+                    j("{schema:'CREATE TABLE t (a INT);', datasets:[{sql:''}], "
+                            + "reference:'SELECT 1', query:'SELECT 1'}"));
             assertEquals(503, q.status());
             assertEquals("sandbox_missing", q.code());
-            assertEquals(List.of(), get("/api/problems").json().path("problems").findValuesAsText("id"), "no bank folder: an empty list");
+            assertEquals(List.of(), get("/api/problems").json().path("problems").findValuesAsText("id"),
+                    "no bank folder: an empty list");
         }
     }
 }

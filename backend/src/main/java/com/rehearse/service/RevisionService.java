@@ -269,7 +269,8 @@ public final class RevisionService {
                     continue;
                 }
                 JsonNode a = it.path("attempts").get(r.attempt());
-                if (!(a instanceof ObjectNode at) || !(at.path("result").isNull() || at.path("result").isMissingNode())) {
+                if (!(a instanceof ObjectNode at)
+                        || !(at.path("result").isNull() || at.path("result").isMissingNode())) {
                     continue; // no such try, or checked already
                 }
                 ObjectNode result = Json.MAPPER.createObjectNode();

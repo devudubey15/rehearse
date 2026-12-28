@@ -17,7 +17,8 @@ import java.util.regex.Pattern;
 
 /**
  * POST /api/chat without the HTTP part (docs/api/07-chat.md): checks the request, runs it on the
- * chosen provider (through {@link ChatProviderRegistry}, so it names none), keeps the running calls so DELETE /api/chat/{id} can stop them, and counts usage.
+ * chosen provider (through {@link ChatProviderRegistry}, so it names none), keeps the running calls so DELETE
+ * /api/chat/{id} can stop them, and counts usage.
  */
 public final class ChatService {
 
@@ -40,7 +41,7 @@ public final class ChatService {
         this.usage = usage;
     }
 
-    /** Checks the request body, in server.py's order. Every problem is an error before the first byte. */
+    /** Checks the request body. Every problem is an error before the first byte. */
     public ChatRequest prepare(ObjectNode body) {
         AiSettings.Account a = config.account(body.path("provider").asText(null));
         if (a == null) {
@@ -51,9 +52,12 @@ public final class ChatService {
         String notReady = config.notReady(p, pc);
         if (notReady != null) {
             if (notReady.equals("cli_missing")) {
-                throw new AiError("setup", "Claude Code was not found on this computer. Install it and sign in once by running claude in a terminal.", 400);
+                throw new AiError("setup",
+                        "Claude Code was not found on this computer. Install it and sign in once by running claude in "
+                        + "a terminal.", 400);
             }
-            throw new AiError(notReady.equals("no_key") ? "no_key" : "setup", "Set up " + a.name() + " in AI settings first.", 400);
+            throw new AiError(notReady.equals("no_key") ? "no_key" : "setup",
+                    "Set up " + a.name() + " in AI settings first.", 400);
         }
         String tier = body.path("tier").asText("");
         if (!SLOT.containsKey(tier)) {
@@ -71,7 +75,8 @@ public final class ChatService {
             }
         }
         if (!images.isEmpty() && !p.vision()) {
-            throw new AiError("setup", p.name() + " cannot read images here. Pick another AI to read scanned PDFs.", 400);
+            throw new AiError("setup", p.name() + " cannot read images here. Pick another AI to read scanned PDFs.",
+                    400);
         }
         if (parts.stream().allMatch(x -> x.text().isBlank())) {
             throw ApiException.badRequest("The prompt is empty.");
@@ -165,12 +170,14 @@ public final class ChatService {
                 }
             }
             if (fresh.isEmpty()) {
-                throw (AiError) new AiError("rate_limited", "Every working model of this AI is at its limit for now.", 429)
+                throw (AiError) new AiError("rate_limited", "Every working model of this AI is at its limit for now.",
+                        429)
                         .with("retryAt", soonest);
             }
             for (int i = 0; ; i++) {
                 String m = fresh.get(i);
-                ChatRequest r = m.equals(req.model()) ? req : new ChatRequest(req.provider(), req.account(), req.tier(), m,
+                ChatRequest r = m.equals(req.model()) ? req
+                        : new ChatRequest(req.provider(), req.account(), req.tier(), m,
                         req.effort(), req.parts(), req.images(), req.key(), req.base());
                 call.model = m;
                 try {
@@ -178,7 +185,8 @@ public final class ChatService {
                     limited.remove(req.account() + "\n" + m);
                     return;
                 } catch (AiError e) {
-                    if (!e.code().equals("rate_limited") || out.chars() > 0 || call.cancelled() || i + 1 >= fresh.size()) {
+                    if (!e.code().equals("rate_limited") || out.chars() > 0 || call.cancelled()
+                            || i + 1 >= fresh.size()) {
                         throw e;
                     }
                     Object at = e.body().get("retryAt");
@@ -210,7 +218,8 @@ public final class ChatService {
         });
         String want = ModelKind.of(chosen);
         List<String> rank = List.of("full", "big", "light");
-        ok.sort(java.util.Comparator.<String>comparingInt(m -> ModelKind.of(m).equals(want) ? -1 : rank.indexOf(ModelKind.of(m)))
+        ok.sort(java.util.Comparator.<String>comparingInt(m -> ModelKind.of(m).equals(want) ? -1
+                : rank.indexOf(ModelKind.of(m)))
                 .thenComparingLong(m -> checked.path(m).path("ms").asLong(Long.MAX_VALUE)));
         out.addAll(ok.subList(0, Math.min(5, ok.size())));
         return out;

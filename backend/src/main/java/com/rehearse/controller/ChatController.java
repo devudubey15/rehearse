@@ -18,6 +18,8 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
+import static com.rehearse.common.http.Router.Access.OPEN;
+
 /**
  * POST /api/chat and DELETE /api/chat/{id} (docs/api/07-chat.md). The reply is plain text sent in
  * pieces as the AI writes it (AI-07). An error before the first byte is a normal JSON error reply; an
@@ -35,11 +37,14 @@ public final class ChatController {
     }
 
     public void register(Router r) {
-        r.add("POST", "/api/chat", Router.Access.OPEN, this::chat);
-        r.add("DELETE", "/api/chat/{id}", Router.Access.OPEN, req -> {
-            chat.cancel(req.id("id"));
-            return Response.empty();
-        });
+        r.post("/api/chat", OPEN, this::chat);
+        r.delete("/api/chat/{id}", OPEN, this::cancel);
+    }
+
+    /** Stops a running AI call (AI-11). */
+    private Response cancel(Request req) throws IOException {
+        chat.cancel(req.id("id"));
+        return Response.empty();
     }
 
     private Response chat(Request req) throws IOException {
@@ -85,7 +90,8 @@ public final class ChatController {
                 h.set("Cache-Control", "no-store");
                 h.set("X-Content-Type-Options", "nosniff");
                 h.set("X-Rehearse-Provider", cr.account());
-                h.set("X-Rehearse-Model", call.model() != null ? call.model() : cr.model()); // the model that answered (AI-39)
+                // the model that answered (AI-39)
+                h.set("X-Rehearse-Model", call.model() != null ? call.model() : cr.model());
                 ex.sendResponseHeaders(200, 0); // 0 = length not known: the text is sent in chunks
                 body = ex.getResponseBody();
             }

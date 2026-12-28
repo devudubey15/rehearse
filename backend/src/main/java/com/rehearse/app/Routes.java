@@ -22,8 +22,8 @@ import com.rehearse.controller.SystemController;
 import com.rehearse.controller.VoiceController;
 
 /**
- * Every feature's endpoints, in one list. Each feature's *Api class is its controller: it adds its own
- * routes to the router (docs/api/ has one file per area).
+ * Every endpoint, in one list: each controller (controller/) adds its own routes to the router
+ * (common/http/Router) in its register method (docs/api/ has one file per area).
  */
 final class Routes {
 

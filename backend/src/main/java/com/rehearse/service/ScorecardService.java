@@ -108,7 +108,8 @@ public final class ScorecardService {
         int questionCount = sc.path("evaluation").path("questions").size();
         JsonNode answersNode = english == null ? null : english.get("answers");
         int englishAnswers = answersNode != null && answersNode.isIntegralNumber()
-                && answersNode.asLong() >= 1 && answersNode.asLong() <= 1_000 ? answersNode.asInt() : Math.max(1, questionCount);
+                && answersNode.asLong() >= 1
+                && answersNode.asLong() <= 1_000 ? answersNode.asInt() : Math.max(1, questionCount);
         List<EnglishPatterns.Hit> englishHits = EnglishPatterns.readScorecardHits(english, questionCount);
 
         ObjectNode summary = scorecards.write(() -> {
@@ -137,7 +138,8 @@ public final class ScorecardService {
             // 5. The English patterns of the whole interview, counted once per scorecard.
             if (english != null) {
                 // Samples are dated with the interview (its "at"), and their q is the question's text.
-                englishPatterns.apply(new EnglishPatterns.Check("interview", id, "", englishAnswers, at, null, null), englishHits);
+                englishPatterns.apply(new EnglishPatterns.Check("interview", id, "", englishAnswers, at, null, null),
+                        englishHits);
             }
             // 6. The calendar.
             scorecards.markInterview(time.today(), id);
@@ -202,7 +204,8 @@ public final class ScorecardService {
             ArrayNode list = note.withArray("issues");
             boolean known = false;
             for (JsonNode old : list) {
-                known |= scorecard.equals(old.path("scorecard").asText()) && i.path("section").asText().equals(old.path("section").asText())
+                known |= scorecard.equals(old.path("scorecard").asText())
+                        && i.path("section").asText().equals(old.path("section").asText())
                         && i.path("notesSay").asText().equals(old.path("notesSay").asText());
             }
             if (known) {

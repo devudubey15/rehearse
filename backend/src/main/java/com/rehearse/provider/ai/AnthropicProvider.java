@@ -33,7 +33,8 @@ public final class AnthropicProvider implements ChatProvider {
     /** Claude models that accept server-side refusal fallbacks (Claude Haiku has none). */
     public static final Pattern FALLBACK_MODELS = Pattern.compile("^claude-(opus-5|sonnet-5-5|fable-5|mythos-5)");
     /** A 400 that names one of these means an older model rejected the newer optional settings. */
-    private static final Pattern NEWER_SETTINGS = Pattern.compile("effort|output_config|fallback|beta|max_tokens", Pattern.CASE_INSENSITIVE);
+    private static final Pattern NEWER_SETTINGS = Pattern.compile("effort|output_config|fallback|beta|max_tokens",
+            Pattern.CASE_INSENSITIVE);
 
     private final Upstream upstream;
     private final AnthropicAuth anthropic;
@@ -58,40 +59,8 @@ public final class AnthropicProvider implements ChatProvider {
     public void chat(ChatRequest req, Call call, ChatOut out) {
         String url = trim(req.base()) + "/v1/messages";
         Map<String, String> headers = new LinkedHashMap<>(anthropic.headers(req.key()));
-        ObjectNode body = Json.MAPPER.createObjectNode();
-        body.put("model", req.model());
-        body.put("max_tokens", 32000);
-        body.put("stream", true);
-        ObjectNode msg = body.putArray("messages").addObject();
-        msg.put("role", "user");
-        ArrayNode content = msg.putArray("content");
-        for (ChatRequest.Image img : req.images()) {
-            ObjectNode src = content.addObject().put("type", "image").putObject("source");
-            src.put("type", "base64");
-            src.put("media_type", img.mediaType());
-            src.put("data", img.base64());
-        }
-        anthropicText(req.parts(), content);
-        body.putObject("output_config").put("effort", req.effort());
-        if (FALLBACK_MODELS.matcher(req.model()).find()) {
-            body.put("fallbacks", "default"); // on a safety decline the API re-runs the request on a fallback model
-            headers.put("anthropic-beta", "server-side-fallback-2026-07-01");
-        }
-
-        Upstream.Stream opened;
-        try {
-            opened = upstream.post(url, bytes(body), headers, "The Claude API", call);
-        } catch (AiError e) {
-            // An older model picked in AI settings can reject the newer optional settings: try once without them.
-            if (e.http() != 400 || !NEWER_SETTINGS.matcher(e.getMessage()).find()) {
-                throw e;
-            }
-            body.remove("output_config");
-            body.remove("fallbacks");
-            headers.remove("anthropic-beta");
-            body.put("max_tokens", 8192);
-            opened = upstream.post(url, bytes(body), headers, "The Claude API", call);
-        }
+        ObjectNode body = requestBody(req, headers);
+        Upstream.Stream opened = open(url, body, headers, call);
 
         String stop = null;
         long input = -1;
@@ -120,21 +89,11 @@ public final class AnthropicProvider implements ChatProvider {
                             stop = r;
                         }
                         if (ev.path("usage").has("output_tokens")) {
-                            output = ev.path("usage").path("output_tokens").asLong(0); // a running total
+                            // a running total
+                            output = ev.path("usage").path("output_tokens").asLong(0);
                         }
                     }
-                    case "error" -> {
-                        JsonNode err = ev.path("error");
-                        String type = err.path("type").asText("");
-                        String m = err.path("message").asText("");
-                        if (type.equals("overloaded_error")) {
-                            throw new AiError("upstream_error", "The Claude API is busy right now. Try again in a minute.", 502, 0, "server");
-                        }
-                        if (type.equals("rate_limit_error")) {
-                            throw new AiError("rate_limited", m.isEmpty() ? "Too many requests." : m, 429, 0, Limits.reason(null, m));
-                        }
-                        throw new AiError("upstream_error", m.isEmpty() ? "The Claude API stopped with an error." : m);
-                    }
+                    case "error" -> throw streamError(ev.path("error"));
                     default -> {
                         // ping, content_block_start/stop, message_stop
                     }
@@ -147,6 +106,63 @@ public final class AnthropicProvider implements ChatProvider {
         if ("refusal".equals(stop)) {
             throw new AiError("refused", "Claude declined this request.");
         }
+    }
+
+    /** The Messages API body: the images, the prompt's parts, the effort, and the fallback for newer models. */
+    private static ObjectNode requestBody(ChatRequest req, Map<String, String> headers) {
+        ObjectNode body = Json.MAPPER.createObjectNode();
+        body.put("model", req.model());
+        body.put("max_tokens", 32000);
+        body.put("stream", true);
+        ObjectNode msg = body.putArray("messages").addObject();
+        msg.put("role", "user");
+        ArrayNode content = msg.putArray("content");
+        for (ChatRequest.Image img : req.images()) {
+            ObjectNode src = content.addObject().put("type", "image").putObject("source");
+            src.put("type", "base64");
+            src.put("media_type", img.mediaType());
+            src.put("data", img.base64());
+        }
+        anthropicText(req.parts(), content);
+        body.putObject("output_config").put("effort", req.effort());
+        if (FALLBACK_MODELS.matcher(req.model()).find()) {
+            body.put("fallbacks", "default"); // on a safety decline the API re-runs the request on a fallback model
+            headers.put("anthropic-beta", "server-side-fallback-2026-07-01");
+        }
+        return body;
+    }
+
+    /**
+     * Sends the request. An older model picked in AI settings can reject the newer optional settings: then it is
+     * tried once without them.
+     */
+    private Upstream.Stream open(String url, ObjectNode body, Map<String, String> headers, Call call) {
+        try {
+            return upstream.post(url, bytes(body), headers, "The Claude API", call);
+        } catch (AiError e) {
+            if (e.http() != 400 || !NEWER_SETTINGS.matcher(e.getMessage()).find()) {
+                throw e;
+            }
+            body.remove("output_config");
+            body.remove("fallbacks");
+            headers.remove("anthropic-beta");
+            body.put("max_tokens", 8192);
+            return upstream.post(url, bytes(body), headers, "The Claude API", call);
+        }
+    }
+
+    /** An "error" event in the middle of the stream. */
+    private static AiError streamError(JsonNode err) {
+        String type = err.path("type").asText("");
+        String m = err.path("message").asText("");
+        if (type.equals("overloaded_error")) {
+            return new AiError("upstream_error", "The Claude API is busy right now. Try again in a minute.", 502, 0,
+                    "server");
+        }
+        if (type.equals("rate_limit_error")) {
+            return new AiError("rate_limited", m.isEmpty() ? "Too many requests." : m, 429, 0, Limits.reason(null, m));
+        }
+        return new AiError("upstream_error", m.isEmpty() ? "The Claude API stopped with an error." : m);
     }
 
     /**
@@ -183,7 +199,8 @@ public final class AnthropicProvider implements ChatProvider {
         Map<String, String> headers = anthropic.headers(key);
         String after = null;
         for (int page = 0; page < 10; page++) {
-            String q = "?limit=1000" + (after == null ? "" : "&after_id=" + URLEncoder.encode(after, StandardCharsets.UTF_8));
+            String q = "?limit=1000"
+                    + (after == null ? "" : "&after_id=" + URLEncoder.encode(after, StandardCharsets.UTF_8));
             JsonNode j = upstream.getJson(ChatHttp.noSlash(base) + "/v1/models" + q, headers, "The Claude API");
             for (JsonNode m : j.path("data")) {
                 String id = m.path("id").asText("");

@@ -171,7 +171,8 @@ final class LiveStream implements WebSocket.Listener, Lines {
     @Override
     public CompletionStage<?> onClose(WebSocket webSocket, int statusCode, String reason) {
         if (statusCode != WebSocket.NORMAL_CLOSURE && !closing) {
-            fail(statusCode == 1008 ? "bad_key" : "upstream_error", provider.name() + " closed the connection (" + statusCode + ").");
+            fail(statusCode == 1008 ? "bad_key" : "upstream_error",
+                    provider.name() + " closed the connection (" + statusCode + ").");
         }
         stop();
         return null;

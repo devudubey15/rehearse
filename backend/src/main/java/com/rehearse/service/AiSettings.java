@@ -20,8 +20,7 @@ import java.util.regex.Pattern;
 
 /**
  * The AI settings in ~/.config/rehearse/config.json (mode 600, folder mode 700, SEC-05): each
- * provider's base address, models and API key, plus the backup list ("chain"). The same file and
- * shape as server.py, so the two servers can replace each other.
+ * provider's base address, models and API key, plus the backup list ("chain").
  *
  * API keys stay inside this class and the provider calls. {@link #view} is what the page sees, and it
  * never holds a key: only "hasKey" (AI-03).
@@ -143,7 +142,8 @@ public final class AiSettings {
             }
             for (int n = 2; n <= MAX_ACCOUNTS; n++) {
                 String id = p.id() + "." + n;
-                if (conf.path("providers").get(id) instanceof ObjectNode pc && p.id().equals(pc.path("provider").asText())) {
+                if (conf.path("providers").get(id) instanceof ObjectNode pc
+                        && p.id().equals(pc.path("provider").asText())) {
                     out.add(new Account(id, p, n, pc));
                 }
             }
@@ -526,7 +526,8 @@ public final class AiSettings {
                 }
                 one.put("at", now);
             }
-            // a 402 is about the whole account (a plan, a card or credit is missing): no model of it works until that is set up
+            // a 402 is about the whole account (a plan, a card or credit is missing): no model of it works until that
+            // is set up
             results.stream().filter(r -> "needs_plan".equals(r.path("code").asText())).findFirst().ifPresent(plan -> {
                 String m = plan.path("message").asText("");
                 checked.fields().forEachRemaining(e -> {

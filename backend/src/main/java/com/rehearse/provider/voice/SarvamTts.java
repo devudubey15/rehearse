@@ -26,7 +26,10 @@ public final class SarvamTts extends BaseTts {
     public static final long INR_PER_1000 = 3;
     public static final long CREDIT_CHARS = CREDIT_INR * 1000 / INR_PER_1000;
 
-    /** Sarvam has no voice list to ask for, so these are the documented bulbul:v3 speakers (Sarvam does not say which is male or female). */
+    /**
+     * Sarvam has no voice list to ask for, so these are the documented bulbul:v3 speakers (Sarvam does not say which is
+     * male or female).
+     */
     static final List<String> VOICES = List.of(
             "shubh", "aditya", "ritu", "priya", "neha", "rahul", "pooja", "rohan",
             "simran", "kavya", "amit", "dev", "ishita", "shreya", "ratan", "varun",
@@ -92,8 +95,10 @@ public final class SarvamTts extends BaseTts {
             throw new AiError("rate_limited", CREDIT_GONE, 429, 402, "free_limit");
         }
         if (spent(conf) + text.length() > UsagePolicy.stopAt(CREDIT_CHARS)) {
-            throw new AiError("rate_limited", "90% of Sarvam AI's free credit is used (the app's count), so the browser voice speaks,"
-                    + " and it never costs money. Save another account's key to use Sarvam AI again.", 429, 0, "free_limit");
+            throw new AiError("rate_limited",
+                    "90% of Sarvam AI's free credit is used (the app's count), so the browser voice speaks,"
+                    + " and it never costs money. Save another account's key to use Sarvam AI again.", 429, 0,
+                    "free_limit");
         }
     }
 
@@ -113,7 +118,8 @@ public final class SarvamTts extends BaseTts {
     @Override
     public void onCheck() {
         // the user may have added credit on Sarvam AI; a 402 sets it again
-        settings.change(conf -> conf.path("tts").path("services").path("sarvam") instanceof ObjectNode o && o.remove("creditGone") != null);
+        settings.change(conf -> conf.path("tts").path("services").path("sarvam") instanceof ObjectNode o
+                && o.remove("creditGone") != null);
     }
 
     @Override

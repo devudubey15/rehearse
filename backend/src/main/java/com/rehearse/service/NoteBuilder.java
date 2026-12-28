@@ -65,33 +65,8 @@ final class NoteBuilder {
         Map<String, ObjectNode> files = new LinkedHashMap<>();
         long characters = 0;
         for (int i = 0; i < secs.size(); i++) {
-            if (!(secs.get(i) instanceof ObjectNode s)) {
-                throw Fields.bad("sections");
-            }
-            String title = Fields.str(s, "title", 300, true);
-            long level = orElse(Fields.integer(s, "level", 1, 50, false), 1L);
-            Long parent = Fields.integer(s, "parent", 0, i - 1L, false);
-            JsonNode pg = s.get("pages");
-            if (pg != null && !pg.isNull() && !(pg.isArray() && pg.size() == 2 && pg.get(0).canConvertToInt() && pg.get(1).canConvertToInt())) {
-                throw Fields.bad("pages");
-            }
-            String text = orElse(Fields.str(s, "text", Integer.MAX_VALUE, false), "");
-            characters += text.length();
-
-            ObjectNode sec = Json.MAPPER.createObjectNode();
-            sec.put("id", sectionId(id, i));
-            sec.put("note", id);
-            sec.put("order", i);
-            if (parent == null) {
-                sec.putNull("parent");
-            } else {
-                sec.put("parent", sectionId(id, parent.intValue()));
-            }
-            sec.put("level", level);
-            sec.put("title", title);
-            sec.set("pages", pg == null ? Json.MAPPER.nullNode() : pg.deepCopy());
-            sec.put("use", oldTicks.getOrDefault(title, true));
-            sec.put("text", text);
+            ObjectNode sec = section(secs.get(i), i, id, oldTicks);
+            characters += sec.path("text").asText().length();
             files.put("sections/" + String.format("%04d", i) + ".json", sec);
         }
 
@@ -125,6 +100,42 @@ final class NoteBuilder {
         all.put("note.json", note);
         all.putAll(files);
         return new Built(note, all);
+    }
+
+    /** One section of the request, checked, as its file: titles keep their old syllabus tick (NOTE-20). */
+    private static ObjectNode section(JsonNode raw, int i, String id, Map<String, Boolean> oldTicks) {
+        if (!(raw instanceof ObjectNode s)) {
+            throw Fields.bad("sections");
+        }
+        String title = Fields.str(s, "title", 300, true);
+        long level = orElse(Fields.integer(s, "level", 1, 50, false), 1L);
+        Long parent = Fields.integer(s, "parent", 0, i - 1L, false);
+        JsonNode pg = s.get("pages");
+        if (pg != null && !pg.isNull() && !isPageRange(pg)) {
+            throw Fields.bad("pages");
+        }
+        String text = orElse(Fields.str(s, "text", Integer.MAX_VALUE, false), "");
+
+        ObjectNode sec = Json.MAPPER.createObjectNode();
+        sec.put("id", sectionId(id, i));
+        sec.put("note", id);
+        sec.put("order", i);
+        if (parent == null) {
+            sec.putNull("parent");
+        } else {
+            sec.put("parent", sectionId(id, parent.intValue()));
+        }
+        sec.put("level", level);
+        sec.put("title", title);
+        sec.set("pages", pg == null ? Json.MAPPER.nullNode() : pg.deepCopy());
+        sec.put("use", oldTicks.getOrDefault(title, true));
+        sec.put("text", text);
+        return sec;
+    }
+
+    /** [first, last] page numbers. */
+    private static boolean isPageRange(JsonNode pg) {
+        return pg.isArray() && pg.size() == 2 && pg.get(0).canConvertToInt() && pg.get(1).canConvertToInt();
     }
 
     private static <T> T orElse(T value, T fallback) {

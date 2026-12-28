@@ -97,7 +97,9 @@ public final class SqlRunService {
             JsonNode got = yours[i];
             if (!exp.path("kind").asText().equals("ok")) {
                 r.put("status", "error");
-                r.put("error", "The reference query failed on this data, so it cannot be checked: " + error(exp, req.timeMs()));
+                r.put("error",
+                        "The reference query failed on this data, so it cannot be checked: "
+                        + error(exp, req.timeMs()));
                 if (got.path("kind").asText().equals("ok")) {
                     r.set("yours", shown(got));
                 }
@@ -130,7 +132,8 @@ public final class SqlRunService {
 
     private static String error(JsonNode r, int timeMs) {
         if (r.path("kind").asText().equals("timeout")) {
-            return "Time limit exceeded (" + (timeMs % 1000 == 0 ? (timeMs / 1000) + " s" : (timeMs / 1000.0) + " s") + ")";
+            return "Time limit exceeded (" + (timeMs % 1000 == 0 ? (timeMs / 1000) + " s" : (timeMs / 1000.0) + " s")
+                    + ")";
         }
         String e = r.path("error").asText("The query failed.");
         return switch (r.path("where").asText()) {
@@ -170,7 +173,8 @@ public final class SqlRunService {
         Files.createDirectories(dir.resolve("data"));
         Files.writeString(dir.resolve("schema.sql"), req.schema(), StandardCharsets.UTF_8);
         for (int i = 0; i < n; i++) {
-            Files.writeString(dir.resolve("data").resolve(i + ".sql"), req.datasets().get(i).sql(), StandardCharsets.UTF_8);
+            Files.writeString(dir.resolve("data").resolve(i + ".sql"), req.datasets().get(i).sql(),
+                    StandardCharsets.UTF_8);
         }
         Files.writeString(dir.resolve("query.sql"), query, StandardCharsets.UTF_8);
         if (req.check() != null) {
@@ -222,7 +226,8 @@ public final class SqlRunService {
     }
 
     private List<String> java(int from, int count, int timeMs) {
-        return List.of(sandbox.jdkInside().resolve("bin/java").toString(), "-Xmx" + limits.heapMb + "m", "-XX:+UseSerialGC",
+        return List.of(sandbox.jdkInside().resolve("bin/java").toString(), "-Xmx" + limits.heapMb + "m",
+                "-XX:+UseSerialGC",
                 "-XX:-UsePerfData", "-XX:TieredStopAtLevel=1", "-XX:ErrorFile=/tmp/hs_err.log", "-Djava.io.tmpdir=/tmp",
                 "-Duser.home=/tmp", "-Duser.language=en", "-Dfile.encoding=UTF-8",
                 "-cp", Sandbox.HARNESS + ":" + Sandbox.H2, SqlHarness.class.getName(),

@@ -24,6 +24,10 @@ public final class Request {
 
     /** The default body limit (docs/api/README.md, "Body size limits"). */
     public static final long ONE_MB = 1024 * 1024;
+    /** Body limits for small JSON requests: a few fields (4 KB), a short list or form (16 KB), settings (64 KB). */
+    public static final long TINY_BODY = 4 * 1024;
+    public static final long SMALL_BODY = 16 * 1024;
+    public static final long SETTINGS_BODY = 64 * 1024;
 
     private final HttpExchange ex;
     private final String method;
@@ -159,7 +163,7 @@ public final class Request {
     }
 
     /**
-     * Decodes %XX escapes as UTF-8, like Python's urllib.parse.unquote (server.py): a '+' stays a '+',
+     * Decodes %XX escapes as UTF-8: a '+' stays a '+',
      * and a broken escape is kept as it is.
      */
     public static String percentDecode(String s) {

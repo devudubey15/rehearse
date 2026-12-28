@@ -21,6 +21,9 @@ import java.util.Set;
  */
 public final class NotesController {
 
+    /** The largest list of ticked sections (a big book has thousands). */
+    private static final long TICKS_BODY = 4 * Request.ONE_MB;
+
 
     private final NoteService notes;
 
@@ -29,18 +32,53 @@ public final class NotesController {
     }
 
     public void register(Router r) {
-        r.get("/api/notes", req -> Response.ok(Map.of("notes", notes.list(req.query("folder")))));
-        r.post("/api/notes", req -> Response.created(notes.add(req.json(NoteService.NOTE_LIMIT))));
-        r.get("/api/notes/{id}", req -> Response.ok(notes.one(req.id("id"))));
+        r.get("/api/notes", this::list);
+        r.post("/api/notes", this::add);
+        r.get("/api/notes/{id}", this::one);
         r.put("/api/notes/{id}", this::replace);
         r.patch("/api/notes/{id}", this::change);
-        r.delete("/api/notes/{id}", req -> Response.ok(Map.of("undo", notes.delete(req.id("id")))));
-        r.get("/api/notes/{id}/sections", req -> Response.ok(notes.sections(req.id("id"), req.flag("text"))));
+        r.delete("/api/notes/{id}", this::delete);
+        r.get("/api/notes/{id}/sections", this::sections);
         r.patch("/api/notes/{id}/sections", this::tick);
-        r.post("/api/notes/{id}/make-resume", req -> Response.ok(notes.makeResume(req.id("id"))));
+        r.post("/api/notes/{id}/make-resume", this::makeResume);
         r.patch("/api/notes/{id}/issues/{issueId}", this::issue);
         r.get("/api/sections", this::sectionsByIds);
-        r.get("/api/coverage", req -> Response.ok(notes.coverage(Ids.check(req.query("note")))));
+        r.get("/api/coverage", this::coverage);
+    }
+
+    /** The notes, or only those of one folder. */
+    private Response list(Request req) throws IOException {
+        return Response.ok(Map.of("notes", notes.list(req.query("folder"))));
+    }
+
+    /** A new note with its sections. */
+    private Response add(Request req) throws IOException {
+        return Response.created(notes.add(req.json(NoteService.NOTE_LIMIT)));
+    }
+
+    /** One note, without its sections. */
+    private Response one(Request req) throws IOException {
+        return Response.ok(notes.one(req.id("id")));
+    }
+
+    /** Deletes a note and its sections, with Undo (NOTE-07). */
+    private Response delete(Request req) throws IOException {
+        return Response.undo(notes.delete(req.id("id")));
+    }
+
+    /** A note's sections; with text=1 also their text. */
+    private Response sections(Request req) throws IOException {
+        return Response.ok(notes.sections(req.id("id"), req.flag("text")));
+    }
+
+    /** Moves a note that is a resume into the Resume box (NOTE-08). */
+    private Response makeResume(Request req) throws IOException {
+        return Response.ok(notes.makeResume(req.id("id")));
+    }
+
+    /** Which sections of a note the interviews have covered. */
+    private Response coverage(Request req) throws IOException {
+        return Response.ok(notes.coverage(Ids.check(req.query("note"))));
     }
 
     /** ?text=1 asks for the sections' text too. */
@@ -60,7 +98,7 @@ public final class NotesController {
 
     private Response tick(Request req) throws IOException {
         String id = req.id("id");
-        ObjectNode body = req.json(4 * Request.ONE_MB);
+        ObjectNode body = req.json(TICKS_BODY);
         Fields.only(body, "use", "useAll");
         boolean all = body.has("useAll") && Fields.bool(body, "useAll", null);
         ObjectNode changes = all ? null : Fields.object(body, "use", true);

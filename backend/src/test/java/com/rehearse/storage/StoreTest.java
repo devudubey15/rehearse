@@ -158,7 +158,8 @@ class StoreTest {
             store.put("revision/r1.json", obj("{\"status\":\"pending\"}"));
         });
         String undo = store.write(() -> {
-            String u = store.trash("note", "n1", List.of("library/n1", "coverage/n1.json", "missing.json"), List.of("revision/r1.json"));
+            String u = store.trash("note", "n1", List.of("library/n1", "coverage/n1.json", "missing.json"),
+                    List.of("revision/r1.json"));
             store.put("revision/r1.json", obj("{\"status\":\"removed\"}"));
             return u;
         });

@@ -15,7 +15,8 @@ import java.util.regex.Pattern;
 /**
  * What providers say about their limits in reply headers (AI-17, AI-31, AI-32):
  * <ul>
- * <li>Groq and OpenAI: x-ratelimit-limit-requests, x-ratelimit-remaining-tokens, x-ratelimit-reset-requests: "2m59.56s"…</li>
+ * <li>Groq and OpenAI: x-ratelimit-limit-requests, x-ratelimit-remaining-tokens, x-ratelimit-reset-requests:
+ * "2m59.56s"…</li>
  * <li>Claude API: anthropic-ratelimit-requests-limit, …-remaining, …-reset: "2026-12-21T10:00:00Z"</li>
  * <li>Anyone: Retry-After, in seconds or as a date</li>
  * <li>Gemini: no headers, but a 429 body with RetryInfo {"retryDelay": "37s"}</li>
@@ -25,7 +26,8 @@ public final class Limits {
 
     private static final Pattern DURATION_PART = Pattern.compile("(\\d+(?:\\.\\d+)?)(ms|h|m|s)");
     /** Google's words: "Please retry in 15h26m45s" or "retry in 41.2s". */
-    private static final Pattern RETRY_IN = Pattern.compile("(?i)retry in\\s+(?:(\\d+)h)?(?:(\\d+)m(?!s))?(?:(\\d+(?:\\.\\d+)?)s)?");
+    private static final Pattern RETRY_IN = Pattern.compile(
+            "(?i)retry in\\s+(?:(\\d+)h)?(?:(\\d+)m(?!s))?(?:(\\d+(?:\\.\\d+)?)s)?");
     private static final Pattern RETRY_DELAY = Pattern.compile("\"retryDelay\"\\s*:\\s*\"(\\d+(?:\\.\\d+)?)s\"");
 
     private Limits() {
@@ -105,12 +107,14 @@ public final class Limits {
 
     /** Which limit ran out: "tokens", "requests", or null when the headers do not say. */
     public static String reason(HttpHeaders h, String message) {
-        if (number(header(h, "x-ratelimit-remaining-tokens")) == 0 || number(header(h, "anthropic-ratelimit-tokens-remaining")) == 0
+        if (number(header(h, "x-ratelimit-remaining-tokens")) == 0
+                || number(header(h, "anthropic-ratelimit-tokens-remaining")) == 0
                 || number(header(h, "anthropic-ratelimit-input-tokens-remaining")) == 0
                 || number(header(h, "anthropic-ratelimit-output-tokens-remaining")) == 0) {
             return "tokens";
         }
-        if (number(header(h, "x-ratelimit-remaining-requests")) == 0 || number(header(h, "anthropic-ratelimit-requests-remaining")) == 0) {
+        if (number(header(h, "x-ratelimit-remaining-requests")) == 0
+                || number(header(h, "anthropic-ratelimit-requests-remaining")) == 0) {
             return "requests";
         }
         String low = message == null ? "" : message.toLowerCase(Locale.ROOT);
@@ -123,9 +127,12 @@ public final class Limits {
         return null;
     }
 
-    private static final Pattern SAYS_DAY = Pattern.compile("(?i)per ?day|perday|daily|\\bday\\b|\\bdays\\b|24 ?h|requests_per_day|rpd\\b|tpd\\b");
-    private static final Pattern SAYS_SHORT = Pattern.compile("(?i)per ?minute|perminute|\\bminute|per ?second|\\bsecond|\\brpm\\b|\\btpm\\b|\\brps\\b");
-    private static final Pattern SAYS_QUOTA = Pattern.compile("(?i)quota|allocation|allowance|credits?\\b|free tier|free plan|neurons");
+    private static final Pattern SAYS_DAY = Pattern.compile(
+            "(?i)per ?day|perday|daily|\\bday\\b|\\bdays\\b|24 ?h|requests_per_day|rpd\\b|tpd\\b");
+    private static final Pattern SAYS_SHORT = Pattern.compile(
+            "(?i)per ?minute|perminute|\\bminute|per ?second|\\bsecond|\\brpm\\b|\\btpm\\b|\\brps\\b");
+    private static final Pattern SAYS_QUOTA = Pattern.compile(
+            "(?i)quota|allocation|allowance|credits?\\b|free tier|free plan|neurons");
     private static final Pattern LIMIT_ZERO = Pattern.compile("(?i)limit\\s*:\\s*0\\b");
 
     /**
@@ -179,7 +186,8 @@ public final class Limits {
         }
         Matcher in = body == null ? null : RETRY_IN.matcher(body);
         if (in != null && in.find() && (in.group(1) != null || in.group(2) != null || in.group(3) != null)) {
-            double secs = (in.group(1) == null ? 0 : Long.parseLong(in.group(1)) * 3600) + (in.group(2) == null ? 0 : Long.parseLong(in.group(2)) * 60)
+            double secs = (in.group(1) == null ? 0 : Long.parseLong(in.group(1)) * 3600)
+                    + (in.group(2) == null ? 0 : Long.parseLong(in.group(2)) * 60)
                     + (in.group(3) == null ? 0 : Double.parseDouble(in.group(3)));
             return now + Math.round(secs * 1000);
         }
@@ -194,12 +202,15 @@ public final class Limits {
         String[] req = {"x-ratelimit-limit-requests", "x-ratelimit-remaining-requests", "x-ratelimit-reset-requests"};
         if (header(h, "x-ratelimit-limit-requests-day") != null) {
             // SambaNova: per minute in the plain names, per day in the "-day" names; the day is what counts
-            req = new String[] {"x-ratelimit-limit-requests-day", "x-ratelimit-remaining-requests-day", "x-ratelimit-reset-requests-day"};
+            req = new String[] {"x-ratelimit-limit-requests-day", "x-ratelimit-remaining-requests-day",
+                    "x-ratelimit-reset-requests-day"};
         }
         String[] tok = {"x-ratelimit-limit-tokens", "x-ratelimit-remaining-tokens", "x-ratelimit-reset-tokens"};
         if (header(h, req[0]) == null && header(h, tok[0]) == null) {
-            req = new String[] {"anthropic-ratelimit-requests-limit", "anthropic-ratelimit-requests-remaining", "anthropic-ratelimit-requests-reset"};
-            tok = new String[] {"anthropic-ratelimit-tokens-limit", "anthropic-ratelimit-tokens-remaining", "anthropic-ratelimit-tokens-reset"};
+            req = new String[] {"anthropic-ratelimit-requests-limit", "anthropic-ratelimit-requests-remaining",
+                    "anthropic-ratelimit-requests-reset"};
+            tok = new String[] {"anthropic-ratelimit-tokens-limit", "anthropic-ratelimit-tokens-remaining",
+                    "anthropic-ratelimit-tokens-reset"};
         }
         long reqLimit = number(header(h, req[0]));
         long tokLimit = number(header(h, tok[0]));
@@ -250,7 +261,9 @@ public final class Limits {
         o.put("requestsRemaining", 0);
         o.putNull("tokensLimit");
         o.putNull("tokensRemaining");
-        o.put("resetAt", java.time.Instant.ofEpochMilli(now).atZone(PACIFIC).toLocalDate().plusDays(1).atStartOfDay(PACIFIC).toInstant().toEpochMilli());
+        o.put("resetAt",
+                java.time.Instant.ofEpochMilli(now).atZone(PACIFIC).toLocalDate().plusDays(1).atStartOfDay(PACIFIC)
+                .toInstant().toEpochMilli());
         return o;
     }
 
@@ -259,12 +272,14 @@ public final class Limits {
      * Null when the reply has no such numbers.
      */
     public static ObjectNode openRouter(com.fasterxml.jackson.databind.JsonNode reply, long now) {
-        com.fasterxml.jackson.databind.JsonNode f = reply == null ? null : reply.path("data").path("free_model_daily_requests");
+        com.fasterxml.jackson.databind.JsonNode f = reply == null ? null
+                : reply.path("data").path("free_model_daily_requests");
         if (f == null || !f.path("limit").canConvertToLong() || f.path("limit").asLong(0) <= 0) {
             return null;
         }
         long limit = f.path("limit").asLong();
-        long remaining = f.has("remaining") ? Math.max(0, f.path("remaining").asLong()) : Math.max(0, limit - f.path("used").asLong(0));
+        long remaining = f.has("remaining") ? Math.max(0, f.path("remaining").asLong())
+                : Math.max(0, limit - f.path("used").asLong(0));
         ObjectNode o = Json.MAPPER.createObjectNode();
         o.put("at", now);
         o.put("requestsLimit", limit);
@@ -272,7 +287,9 @@ public final class Limits {
         o.putNull("tokensLimit");
         o.putNull("tokensRemaining");
         java.time.ZoneId utc = java.time.ZoneOffset.UTC;
-        o.put("resetAt", java.time.Instant.ofEpochMilli(now).atZone(utc).toLocalDate().plusDays(1).atStartOfDay(utc).toInstant().toEpochMilli());
+        o.put("resetAt",
+                java.time.Instant.ofEpochMilli(now).atZone(utc).toLocalDate().plusDays(1).atStartOfDay(utc).toInstant()
+                .toEpochMilli());
         return o;
     }
 

@@ -24,7 +24,8 @@ class ResetTimeTest {
 
     @Test
     void clockTimeLaterToday() {
-        assertEquals(at("2026-12-21T10:30:00Z"), ResetTime.parse("You've hit your limit · resets 4pm (Asia/Kolkata)", NOW, INDIA));
+        assertEquals(at("2026-12-21T10:30:00Z"),
+                ResetTime.parse("You've hit your limit · resets 4pm (Asia/Kolkata)", NOW, INDIA));
         assertEquals(at("2026-12-21T10:45:00Z"), ResetTime.parse("resets at 4:15 pm", NOW, INDIA));
     }
 
@@ -46,7 +47,8 @@ class ResetTimeTest {
 
     @Test
     void weeklyLimitWithADate() {
-        assertEquals(at("2026-12-24T04:30:00Z"), ResetTime.parse("Weekly limit reached · resets Dec 24, 10am (Asia/Kolkata)", NOW, INDIA));
+        assertEquals(at("2026-12-24T04:30:00Z"),
+                ResetTime.parse("Weekly limit reached · resets Dec 24, 10am (Asia/Kolkata)", NOW, INDIA));
         // A date earlier in the year means next year.
         assertEquals(at("2027-01-02T04:30:00Z"), ResetTime.parse("resets Jan 2, 10am", NOW, INDIA));
     }

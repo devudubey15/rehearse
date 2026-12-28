@@ -43,7 +43,8 @@ public final class EnglishService {
                 continue;
             }
             ObjectNode p = view(stored, sessions, false);
-            if (statuses.contains(p.path("status").asText()) && (level == null || level.equals(p.path("level").asText()))) {
+            if (statuses.contains(p.path("status").asText())
+                    && (level == null || level.equals(p.path("level").asText()))) {
                 list.add(p);
             }
         }

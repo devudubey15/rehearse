@@ -67,12 +67,14 @@ public final class Log {
 
     /** An error while handling a request: the path, and the error's type (its class name), never its message. */
     public static void error(String path, Throwable e) {
-        write(LocalDateTime.now().format(TIME) + " error " + safe(path) + " " + e.getClass().getSimpleName() + where(e));
+        write(LocalDateTime.now().format(TIME) + " error " + safe(path) + " " + e.getClass().getSimpleName()
+                + where(e));
     }
 
     /** An error with a code, such as an AI provider's "rate_limited". */
     public static void code(String path, String provider, String code) {
-        write(LocalDateTime.now().format(TIME) + " " + safe(path) + (provider == null ? "" : " " + safe(provider)) + " " + safe(code));
+        write(LocalDateTime.now().format(TIME) + " " + safe(path) + (provider == null ? "" : " " + safe(provider))
+                + " " + safe(code));
     }
 
     private static synchronized void write(String line) {
@@ -81,7 +83,8 @@ public final class Log {
             return;
         }
         try {
-            Files.write(file, (line + "\n").getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+            Files.write(file, (line + "\n").getBytes(StandardCharsets.UTF_8), StandardOpenOption.CREATE,
+                    StandardOpenOption.APPEND);
             trimIfLarge(file);
         } catch (IOException e) {
             // A full disk or a removed folder must not stop the server; standard error still has the line.

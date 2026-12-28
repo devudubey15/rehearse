@@ -10,7 +10,8 @@ import java.util.List;
  * One checked POST /api/run/sql (docs/api/11-sql.md): the tables, the data sets, the user's query and the reference
  * query, plus an optional check query that reads the tables after a change.
  */
-public record SqlRunRequest(String mode, String schema, List<Dataset> datasets, String query, String reference, String check,
+public record SqlRunRequest(String mode, String schema, List<Dataset> datasets, String query, String reference,
+        String check,
                      boolean ordered, int timeMs) {
 
     public static final int MAX_QUERY = 20_000;
@@ -70,7 +71,8 @@ public record SqlRunRequest(String mode, String schema, List<Dataset> datasets, 
             }
             timeMs = t.asInt();
         }
-        return new SqlRunRequest(mode, schema, datasets, query, reference, check, b.path("ordered").asBoolean(false), timeMs);
+        return new SqlRunRequest(mode, schema, datasets, query, reference, check, b.path("ordered").asBoolean(false),
+                timeMs);
     }
 
     private static String text(JsonNode o, String field, String dflt) {

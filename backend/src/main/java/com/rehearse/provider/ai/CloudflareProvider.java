@@ -22,7 +22,8 @@ public final class CloudflareProvider extends OpenAiCompatibleProvider {
     }
 
     /** Workers AI's OpenAI address with an account ID (AI-40): the page builds it from the Account ID box. */
-    private static final Pattern BASE = Pattern.compile("https://api\\.cloudflare\\.com/client/v4/accounts/[0-9a-f]{32}/ai/v1/?");
+    private static final Pattern BASE = Pattern.compile(
+            "https://api\\.cloudflare\\.com/client/v4/accounts/[0-9a-f]{32}/ai/v1/?");
 
     @Override
     public boolean serves(Provider p) {
@@ -31,7 +32,8 @@ public final class CloudflareProvider extends OpenAiCompatibleProvider {
 
     @Override
     public String badBase(String base) {
-        return BASE.matcher(base).matches() ? null : "That is not a Workers AI address. The app needs your Cloudflare Account ID: 32 letters"
+        return BASE.matcher(base).matches() ? null
+                : "That is not a Workers AI address. The app needs your Cloudflare Account ID: 32 letters"
                 + " and numbers, in the Cloudflare dashboard under AI › Workers AI › Use REST API.";
     }
 
@@ -49,7 +51,8 @@ public final class CloudflareProvider extends OpenAiCompatibleProvider {
         Map<String, String> headers = key == null ? Map.of() : Map.of("authorization", "Bearer " + key);
         int per = 100;
         for (int page = 1; page <= 10; page++) {
-            JsonNode j = upstream.getJson(search + "?task=Text%20Generation&per_page=" + per + "&page=" + page, headers, p.name());
+            JsonNode j = upstream.getJson(search + "?task=Text%20Generation&per_page=" + per + "&page=" + page,
+                    headers, p.name());
             int n = 0;
             for (JsonNode m : j.path("result")) {
                 n++;
@@ -62,7 +65,9 @@ public final class CloudflareProvider extends OpenAiCompatibleProvider {
                 for (JsonNode prop : m.path("properties")) {
                     if (prop.path("property_id").asText("").equals("context_window")) {
                         JsonNode v = prop.path("value");
-                        ctx = v.isTextual() && v.asText().matches("\\d{1,9}") ? Json.MAPPER.getNodeFactory().numberNode(Long.parseLong(v.asText())) : v;
+                        ctx = v.isTextual()
+                                && v.asText().matches("\\d{1,9}")
+                                ? Json.MAPPER.getNodeFactory().numberNode(Long.parseLong(v.asText())) : v;
                     }
                 }
                 note(info, id, ctx == null ? Json.MAPPER.missingNode() : ctx, null);

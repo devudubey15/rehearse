@@ -114,7 +114,8 @@ public final class AppServer {
         } catch (Exception e) {
             // PRIV-07: only the path and the error's type go to the log, never its message.
             Log.error(ex.getRequestURI().getPath(), e);
-            Replies.errorIfNothingSent(ex, 500, Map.of("code", "server_error", "message", "The local server hit an error."));
+            Replies.errorIfNothingSent(ex, 500,
+                    Map.of("code", "server_error", "message", "The local server hit an error."));
         } finally {
             ex.close();
             idle.end();

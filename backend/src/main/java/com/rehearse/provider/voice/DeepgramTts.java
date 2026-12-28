@@ -21,27 +21,41 @@ import java.util.Map;
 public final class DeepgramTts extends BaseTts {
 
     /**
-     * Deepgram's Aura-2 English voices (developers.deepgram.com/docs/tts-models, read on 2026-12-26): id, accent, gender.
+     * Deepgram's Aura-2 English voices (developers.deepgram.com/docs/tts-models, read on 2026-12-26): id, accent,
+     * gender.
      * None is Indian; British and Australian come first. Deepgram has no Hindi voice.
      */
     static final List<String[]> VOICES = List.of(
             new String[]{"pandora", "en-GB", "female"}, new String[]{"draco", "en-GB", "male"},
             new String[]{"theia", "en-AU", "female"}, new String[]{"hyperion", "en-AU", "male"},
             new String[]{"amalthea", "en-PH", "female"},
-            new String[]{"andromeda", "en-US", "female"}, new String[]{"apollo", "en-US", "male"}, new String[]{"arcas", "en-US", "male"},
-            new String[]{"aries", "en-US", "male"}, new String[]{"asteria", "en-US", "female"}, new String[]{"athena", "en-US", "female"},
-            new String[]{"atlas", "en-US", "male"}, new String[]{"aurora", "en-US", "female"}, new String[]{"callista", "en-US", "female"},
-            new String[]{"cora", "en-US", "female"}, new String[]{"cordelia", "en-US", "female"}, new String[]{"delia", "en-US", "female"},
-            new String[]{"electra", "en-US", "female"}, new String[]{"harmonia", "en-US", "female"}, new String[]{"helena", "en-US", "female"},
-            new String[]{"hera", "en-US", "female"}, new String[]{"hermes", "en-US", "male"}, new String[]{"iris", "en-US", "female"},
-            new String[]{"janus", "en-US", "female"}, new String[]{"juno", "en-US", "female"}, new String[]{"jupiter", "en-US", "male"},
-            new String[]{"luna", "en-US", "female"}, new String[]{"mars", "en-US", "male"}, new String[]{"minerva", "en-US", "female"},
-            new String[]{"neptune", "en-US", "male"}, new String[]{"odysseus", "en-US", "male"}, new String[]{"ophelia", "en-US", "female"},
-            new String[]{"orion", "en-US", "male"}, new String[]{"orpheus", "en-US", "male"}, new String[]{"phoebe", "en-US", "female"},
-            new String[]{"pluto", "en-US", "male"}, new String[]{"saturn", "en-US", "male"}, new String[]{"selene", "en-US", "female"},
-            new String[]{"thalia", "en-US", "female"}, new String[]{"vesta", "en-US", "female"}, new String[]{"zeus", "en-US", "male"});
+            new String[]{"andromeda", "en-US", "female"}, new String[]{"apollo", "en-US", "male"},
+            new String[]{"arcas", "en-US", "male"},
+            new String[]{"aries", "en-US", "male"}, new String[]{"asteria", "en-US", "female"},
+            new String[]{"athena", "en-US", "female"},
+            new String[]{"atlas", "en-US", "male"}, new String[]{"aurora", "en-US", "female"},
+            new String[]{"callista", "en-US", "female"},
+            new String[]{"cora", "en-US", "female"}, new String[]{"cordelia", "en-US", "female"},
+            new String[]{"delia", "en-US", "female"},
+            new String[]{"electra", "en-US", "female"}, new String[]{"harmonia", "en-US", "female"},
+            new String[]{"helena", "en-US", "female"},
+            new String[]{"hera", "en-US", "female"}, new String[]{"hermes", "en-US", "male"},
+            new String[]{"iris", "en-US", "female"},
+            new String[]{"janus", "en-US", "female"}, new String[]{"juno", "en-US", "female"},
+            new String[]{"jupiter", "en-US", "male"},
+            new String[]{"luna", "en-US", "female"}, new String[]{"mars", "en-US", "male"},
+            new String[]{"minerva", "en-US", "female"},
+            new String[]{"neptune", "en-US", "male"}, new String[]{"odysseus", "en-US", "male"},
+            new String[]{"ophelia", "en-US", "female"},
+            new String[]{"orion", "en-US", "male"}, new String[]{"orpheus", "en-US", "male"},
+            new String[]{"phoebe", "en-US", "female"},
+            new String[]{"pluto", "en-US", "male"}, new String[]{"saturn", "en-US", "male"},
+            new String[]{"selene", "en-US", "female"},
+            new String[]{"thalia", "en-US", "female"}, new String[]{"vesta", "en-US", "female"},
+            new String[]{"zeus", "en-US", "male"});
 
-    private static final String CREDIT_GONE = "Deepgram's credit is used up, so the next voice speaks. Add credit on Deepgram and press Check.";
+    private static final String CREDIT_GONE = "Deepgram's credit is used up, so the next voice speaks. Add credit on "
+            + "Deepgram and press Check.";
 
     private final VoiceSettings settings;
 
@@ -149,7 +163,8 @@ public final class DeepgramTts extends BaseTts {
     public Audio speak(SpeakCall c) throws IOException {
         ObjectNode req = Json.MAPPER.createObjectNode();
         req.put("text", c.text());
-        String url = c.base() + "/v1/speak?model=" + c.voice() + "&encoding=mp3" + (Math.abs(c.rate() - 1.0) > 0.01 ? "&speed=" + c.rate() : "");
+        String url = c.base() + "/v1/speak?model=" + c.voice() + "&encoding=mp3"
+                + (Math.abs(c.rate() - 1.0) > 0.01 ? "&speed=" + c.rate() : "");
         return audio(url, req, Map.of("Authorization", "Token " + c.key()), "audio/mpeg");
     }
 

@@ -116,7 +116,8 @@ class PdfCleanTest {
         pages.add(page(3, "Start here", "a"));
         pages.add(page(4, "Next part", "b"));
         pages.add(page(5, "Last part", "c"));
-        JsonNode r = PdfClean.result(pages, Json.MAPPER.createArrayNode(), List.of("i", "ii", "1", "2", "3"), "T", List.of());
+        JsonNode r = PdfClean.result(pages, Json.MAPPER.createArrayNode(), List.of("i", "ii", "1", "2", "3"), "T",
+                List.of());
         assertEquals(3, r.path("outline").get(0).path("page").asInt());
         assertEquals(5, r.path("outline").get(2).path("page").asInt());
     }
@@ -125,7 +126,9 @@ class PdfCleanTest {
     void bookmarksComeFirst() {
         ArrayNode bm = Json.MAPPER.createArrayNode();
         bm.addObject().put("title", "Chapter 1").put("page", 2).put("level", 1);
-        JsonNode r = PdfClean.result(List.of(page(1, "Contents", "Chapter 1 .......... 1", "Chapter 2 .......... 2", "Chapter 3 .......... 3"),
+        JsonNode r = PdfClean.result(
+                List.of(page(1, "Contents", "Chapter 1 .......... 1", "Chapter 2 .......... 2",
+                "Chapter 3 .......... 3"),
                 page(2, "Chapter 1", "x")), bm, List.of(), "T", List.of());
         assertEquals("bookmarks", r.path("outlineFrom").asText());
         assertEquals(1, r.path("outline").size());
@@ -179,7 +182,8 @@ class PdfCleanTest {
     void referencesInTheMiddleStay() {
         List<PdfClean.Page> pages = new ArrayList<>();
         for (int n = 1; n <= 40; n++) {
-            pages.add(page(n, n == 10 ? "References" : "Part " + TestPdfs.SENTENCES[n % 40], TestPdfs.SENTENCES[(n + 3) % 40]));
+            pages.add(page(n, n == 10 ? "References" : "Part " + TestPdfs.SENTENCES[n % 40],
+                    TestPdfs.SENTENCES[(n + 3) % 40]));
         }
         assertEquals("content", clean(pages).path("pages").get(9).path("kind").asText());
     }

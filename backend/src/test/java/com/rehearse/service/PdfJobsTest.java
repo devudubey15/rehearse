@@ -27,7 +27,8 @@ class PdfJobsTest {
     PdfJobService jobs;
 
     PdfJobService jobs(int partPages, long maxBytes, Duration partLimit, List<String> options) {
-        jobs = new PdfJobService(tmp.resolve("pdf"), tmp.resolve("cache"), new PdfJobService.Settings(partPages, 1000, maxBytes, partLimit,
+        jobs = new PdfJobService(tmp.resolve("pdf"), tmp.resolve("cache"),
+                new PdfJobService.Settings(partPages, 1000, maxBytes, partLimit,
                 Duration.ofSeconds(30), Duration.ofSeconds(30), Duration.ofHours(1), options));
         return jobs;
     }
@@ -115,7 +116,8 @@ class PdfJobsTest {
     @Test
     void aTooLargeUploadIsRefusedWhileCopying() throws Exception {
         jobs(50, 1000, Duration.ofSeconds(60), List.of());
-        ApiException e = assertThrows(ApiException.class, () -> jobs.start(new ByteArrayInputStream(new byte[5000]), -1));
+        ApiException e = assertThrows(ApiException.class,
+                () -> jobs.start(new ByteArrayInputStream(new byte[5000]), -1));
         assertEquals(413, e.status());
         assertEquals("too_large", e.code());
         try (var files = Files.list(tmp.resolve("pdf"))) {

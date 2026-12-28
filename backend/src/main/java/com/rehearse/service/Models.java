@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * GET /api/models: the models a provider offers (AI-04), like server.py's list_models, plus the
+ * GET /api/models: the models a provider offers (AI-04), plus the
  * optional "info" with each model's context size and whether it reads images, when the provider
  * says so (AI-29, AI-09). Fields a provider does not report are left out.
  */

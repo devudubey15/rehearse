@@ -119,7 +119,8 @@ public final class JavaRunService {
     /** The file name and the class to run, found from the code (the public class names the file). */
     record Source(String file, String main) {
         private static final Pattern PUBLIC = Pattern.compile(
-                "\\bpublic\\s+(?:(?:final|abstract|sealed|non-sealed|strictfp|static)\\s+)*(?:class|interface|enum|record)\\s+([A-Za-z_$][\\w$]*)");
+                "\\bpublic\\s+(?:(?:final|abstract|sealed|non-sealed|strictfp|static)\\s+)*(?:class|interface|enum|"
+                + "record)\\s+([A-Za-z_$][\\w$]*)");
         private static final Pattern PACKAGE = Pattern.compile("^\\s*package\\s+([\\w.]+)\\s*;", Pattern.MULTILINE);
 
         static Source of(String code, String fallback) {
@@ -193,7 +194,8 @@ public final class JavaRunService {
     private static final Pattern DETAIL = Pattern.compile("^\\s+(symbol|location|required|found|reason):\\s+(.*)$");
 
     /** Compiles {@code srcDir/<file>} into {@code classesDir} inside the sandbox (work folder writable). */
-    private ObjectNode compile(Path work, String srcDir, String classesDir, Source src, String code) throws IOException {
+    private ObjectNode compile(Path work, String srcDir, String classesDir, Source src,
+            String code) throws IOException {
         Files.createDirectories(work.resolve(srcDir));
         Files.createDirectories(work.resolve(classesDir));
         Files.writeString(work.resolve(srcDir).resolve(src.file), code, StandardCharsets.UTF_8);
@@ -209,12 +211,14 @@ public final class JavaRunService {
         ArrayNode errors = o.putArray("errors");
         if (r.timedOut()) {
             o.put("ok", false);
-            errors.addObject().put("line", 0).put("message", "Compiling took longer than " + limits.compile.toSeconds() + " seconds.");
+            errors.addObject().put("line", 0)
+                    .put("message", "Compiling took longer than " + limits.compile.toSeconds() + " seconds.");
         } else if (r.exit() != 0) {
             errors.addAll(compileErrors(r.stderr()));
             if (errors.isEmpty()) {
                 String text = r.stderr().strip();
-                errors.addObject().put("line", 0).put("message", text.isEmpty() ? "The code did not compile." : firstLine(text));
+                errors.addObject().put("line", 0)
+                        .put("message", text.isEmpty() ? "The code did not compile." : firstLine(text));
             }
         }
         return o;
@@ -232,7 +236,8 @@ public final class JavaRunService {
             }
             Matcher d = DETAIL.matcher(line);
             if (last != null && d.matches() && !d.group(1).equals("location")) {
-                last.put("message", last.path("message").asText() + " (" + d.group(1) + ": " + d.group(2).strip() + ")");
+                last.put("message",
+                        last.path("message").asText() + " (" + d.group(1) + ": " + d.group(2).strip() + ")");
             }
         }
         return out;
@@ -243,7 +248,8 @@ public final class JavaRunService {
     private List<String> java(String... args) {
         List<String> cmd = new ArrayList<>(List.of(sandbox.jdkInside().resolve("bin/java").toString(),
                 "-Xmx" + limits.heapMb + "m", "-XX:+UseSerialGC", "-XX:-UsePerfData", "-XX:MaxMetaspaceSize=128m",
-                "-XX:MaxDirectMemorySize=64m", "-XX:ErrorFile=/tmp/hs_err.log", "-Djava.io.tmpdir=/tmp", "-Duser.home=/tmp",
+                "-XX:MaxDirectMemorySize=64m", "-XX:ErrorFile=/tmp/hs_err.log", "-Djava.io.tmpdir=/tmp",
+                "-Duser.home=/tmp",
                 "-Duser.language=en", "-Dfile.encoding=UTF-8", "-cp", Sandbox.HARNESS, Harness.class.getName()));
         cmd.addAll(List.of(args));
         return cmd;
@@ -271,8 +277,10 @@ public final class JavaRunService {
         boolean first = true;
         while (next < n) {
             long budget = limits.startup.toMillis() + (long) (n - next) * (req.timeMs() + 500L);
-            Sandbox.Result r = sandbox.run(work, false, java("tests", "classes", src.main, src.file, "in", Integer.toString(next),
-                    Integer.toString(n), Integer.toString(req.timeMs()), outLimits.toString()), Duration.ofMillis(budget), out);
+            Sandbox.Result r = sandbox.run(work, false,
+                    java("tests", "classes", src.main, src.file, "in", Integer.toString(next),
+                    Integer.toString(n), Integer.toString(req.timeMs()), outLimits.toString()),
+                    Duration.ofMillis(budget), out);
             List<JsonNode> lines = lines(out);
             if (first && lines.isEmpty() && !r.timedOut() && (r.exit() == 97 || r.stderr().startsWith("bwrap"))) {
                 throw new ApiException(500, "sandbox_failed", "The sandbox could not start: " + firstLine(r.stderr()));
@@ -301,7 +309,8 @@ public final class JavaRunService {
                 continue;
             }
             // The JVM ended without a word (killed at the time limit, crashed, or Runtime.halt).
-            results[k] = test(req.tests().get(k), r.timedOut() ? "time_limit" : "runtime_error", "", r.timedOut() ? req.timeMs() : 0);
+            results[k] = test(req.tests().get(k), r.timedOut() ? "time_limit" : "runtime_error", "",
+                    r.timedOut() ? req.timeMs() : 0);
             if (r.timedOut()) {
                 results[k].put("error", "Time limit exceeded (" + seconds(req.timeMs()) + ")");
             } else {

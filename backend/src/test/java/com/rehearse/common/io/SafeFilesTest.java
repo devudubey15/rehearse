@@ -34,7 +34,8 @@ class SafeFilesTest {
         Path sub = Files.createDirectories(dir.resolve("ro"));
         Path f = sub.resolve("item.json");
         SafeFiles.write(f, "old".getBytes(StandardCharsets.UTF_8));
-        Files.setPosixFilePermissions(sub, PosixFilePermissions.fromString("r-x------")); // like a full disk: no new file can be made
+        // like a full disk: no new file can be made
+        Files.setPosixFilePermissions(sub, PosixFilePermissions.fromString("r-x------"));
         try {
             assertThrows(IOException.class, () -> SafeFiles.write(f, "new".getBytes(StandardCharsets.UTF_8)));
             assertEquals("old", Files.readString(f));

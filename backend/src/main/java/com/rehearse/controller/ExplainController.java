@@ -41,10 +41,15 @@ public final class ExplainController {
 
     public void register(Router r) {
         r.get("/api/explain", this::days);
-        r.get("/api/explain/{date}", req -> Response.ok(explain.day(date(req))));
+        r.get("/api/explain/{date}", this::day);
         r.put("/api/explain/{date}", this::change);
         r.post("/api/explain/{date}/tries", this::addTry);
         r.post("/api/explain/{date}/tries/{prompt}/{n}/check", this::addCheck);
+    }
+
+    /** One day of explain practice, or an empty day. */
+    private Response day(Request req) throws IOException {
+        return Response.ok(explain.day(date(req)));
     }
 
     private static String date(Request req) {
@@ -145,7 +150,8 @@ public final class ExplainController {
         boolean voice = Fields.bool(body, "voice", false);
         ObjectNode check = Fields.object(body, "check", false);
         List<EnglishPatterns.Hit> hits = check == null ? null : readCheck(check);
-        return Response.created(explain.addTry(date, new ExplainService.NewTry(prompt, n, answer, seconds, voice, check, hits)));
+        return Response.created(
+                explain.addTry(date, new ExplainService.NewTry(prompt, n, answer, seconds, voice, check, hits)));
     }
 
     private Response addCheck(Request req) throws IOException {

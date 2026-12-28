@@ -53,7 +53,8 @@ class RunLogicTest {
     @Test
     void complexityGuesses() {
         assertEquals("O(n)", Complexity.estimate(curve(n -> n / 1000.0 + 0.5, 10_000, 100_000, 1_000_000), 0).name());
-        assertEquals("O(n log n)", Complexity.estimate(curve(n -> n * Math.log(n) / 2000.0, 10_000, 100_000, 1_000_000), 0).name());
+        assertEquals("O(n log n)",
+                Complexity.estimate(curve(n -> n * Math.log(n) / 2000.0, 10_000, 100_000, 1_000_000), 0).name());
         assertEquals("O(n²)", Complexity.estimate(curve(n -> n * n / 1e5, 1_000, 2_000, 4_000), 0).name());
         assertEquals("O(n³)", Complexity.estimate(curve(n -> n * n * n / 1e6, 200, 400, 800), 0).name());
         assertEquals("O(2ⁿ)", Complexity.estimate(curve(n -> Math.pow(2, n) / 1e3, 20, 22, 24), 0).name());
@@ -84,12 +85,17 @@ class RunLogicTest {
 
     @Test
     void theFileIsNamedAfterThePublicClass() {
-        assertEquals(new JavaRunService.Source("Main.java", "Main"), JavaRunService.Source.of("public class Main { }", "Main"));
+        assertEquals(new JavaRunService.Source("Main.java", "Main"),
+                JavaRunService.Source.of("public class Main { }", "Main"));
         assertEquals(new JavaRunService.Source("Solution.java", "Solution"),
-                JavaRunService.Source.of("import java.util.*;\n// public class Fake {\n/* public class Nope { */\nfinal public class Solution {\n"
+                JavaRunService.Source.of(
+                "import java.util.*;\n// public class Fake {\n/* public class Nope { */\nfinal public class Solution "
+                + "{\n"
                         + "  public static class Inner { }\n  String s = \"public class Str {\";\n}\n", "Main"));
-        assertEquals(new JavaRunService.Source("Main.java", "-"), JavaRunService.Source.of("class A { public static void main(String[] a) { } }", "Main"));
-        assertEquals(new JavaRunService.Source("App.java", "my.pkg.App"), JavaRunService.Source.of("package my.pkg;\npublic class App { }", "Main"));
+        assertEquals(new JavaRunService.Source("Main.java", "-"),
+                JavaRunService.Source.of("class A { public static void main(String[] a) { } }", "Main"));
+        assertEquals(new JavaRunService.Source("App.java", "my.pkg.App"),
+                JavaRunService.Source.of("package my.pkg;\npublic class App { }", "Main"));
         assertEquals(new JavaRunService.Source("Gen.java", "-"), JavaRunService.Source.of("class G { }", "Gen"));
     }
 
@@ -108,7 +114,9 @@ class RunLogicTest {
                 2 errors
                 """;
         JsonNode e = JavaRunService.compileErrors(stderr);
-        assertEquals("[{\"line\":4,\"message\":\"';' expected\"},{\"line\":3,\"message\":\"cannot find symbol (symbol: variable x)\"}]",
+        assertEquals(
+                "[{\"line\":4,\"message\":\"';' expected\"},{\"line\":3,\"message\":\"cannot find symbol (symbol: "
+                + "variable x)\"}]",
                 e.toString());
     }
 
@@ -118,11 +126,20 @@ class RunLogicTest {
 
     @Test
     void badRequestsAreRefused() throws Exception {
-        assertEquals(400, assertThrows(ApiException.class, () -> JavaRunRequest.from(json("{\"code\":\"  \"}"))).status());
-        assertEquals(400, assertThrows(ApiException.class, () -> JavaRunRequest.from(json("{\"code\":\"x\",\"mode\":\"debug\"}"))).status());
-        assertEquals(400, assertThrows(ApiException.class, () -> JavaRunRequest.from(json("{\"code\":\"x\",\"checker\":\"fuzzy\"}"))).status());
-        assertEquals(400, assertThrows(ApiException.class, () -> JavaRunRequest.from(json("{\"code\":\"x\",\"timeMs\":50}"))).status());
-        assertEquals(400, assertThrows(ApiException.class, () -> JavaRunRequest.from(json("{\"code\":\"x\",\"tests\":{}}"))).status());
+        assertEquals(400,
+                assertThrows(ApiException.class, () -> JavaRunRequest.from(json("{\"code\":\"  \"}"))).status());
+        assertEquals(400,
+                assertThrows(ApiException.class, () -> JavaRunRequest.from(json("{\"code\":\"x\",\"mode\":\"debug\"}")))
+                .status());
+        assertEquals(400,
+                assertThrows(ApiException.class,
+                () -> JavaRunRequest.from(json("{\"code\":\"x\",\"checker\":\"fuzzy\"}"))).status());
+        assertEquals(400,
+                assertThrows(ApiException.class, () -> JavaRunRequest.from(json("{\"code\":\"x\",\"timeMs\":50}")))
+                .status());
+        assertEquals(400,
+                assertThrows(ApiException.class, () -> JavaRunRequest.from(json("{\"code\":\"x\",\"tests\":{}}")))
+                .status());
         assertEquals(400, assertThrows(ApiException.class, () -> JavaRunRequest.from(json("{\"code\":7}"))).status());
         StringBuilder many = new StringBuilder("{\"code\":\"x\",\"tests\":[");
         for (int i = 0; i < 101; i++) {
@@ -130,23 +147,30 @@ class RunLogicTest {
         }
         assertEquals(400, assertThrows(ApiException.class, () -> JavaRunRequest.from(json(many + "]}"))).status());
         String big = "x".repeat(200_001);
-        assertEquals(413, assertThrows(ApiException.class, () -> JavaRunRequest.from(json("{\"code\":\"" + big + "\"}"))).status());
+        assertEquals(413,
+                assertThrows(ApiException.class, () -> JavaRunRequest.from(json("{\"code\":\"" + big + "\"}")))
+                .status());
         String input = "1".repeat(2_100_000);
-        assertEquals(413, assertThrows(ApiException.class, () -> JavaRunRequest.from(json("{\"code\":\"x\",\"tests\":[{\"input\":\"" + input
+        assertEquals(413,
+                assertThrows(ApiException.class,
+                () -> JavaRunRequest.from(json("{\"code\":\"x\",\"tests\":[{\"input\":\"" + input
                 + "\",\"expected\":\"" + input + "\"}]}"))).status());
         assertEquals(400, assertThrows(ApiException.class,
-                () -> JavaRunRequest.from(json("{\"code\":\"x\",\"mode\":\"submit\",\"scale\":{\"generator\":\"g\",\"sizes\":[0]}}"))).status());
+                () -> JavaRunRequest.from(
+                json("{\"code\":\"x\",\"mode\":\"submit\",\"scale\":{\"generator\":\"g\",\"sizes\":[0]}}"))).status());
     }
 
     @Test
     void defaultsAndScaleOnlyOnSubmit() throws Exception {
-        JavaRunRequest r = JavaRunRequest.from(json("{\"code\":\"x\",\"tests\":[{\"input\":\"1\"}],\"scale\":{\"generator\":\"g\",\"sizes\":[5]}}"));
+        JavaRunRequest r = JavaRunRequest.from(
+                json("{\"code\":\"x\",\"tests\":[{\"input\":\"1\"}],\"scale\":{\"generator\":\"g\",\"sizes\":[5]}}"));
         assertEquals("run", r.mode());
         assertEquals("exact", r.checker());
         assertEquals(2000, r.timeMs());
         assertEquals("t1", r.tests().get(0).id());
         assertNull(r.scale(), "scale is only for submit");
-        r = JavaRunRequest.from(json("{\"code\":\"x\",\"mode\":\"submit\",\"scale\":{\"generator\":\"g\",\"sizes\":[300,100,200]}}"));
+        r = JavaRunRequest.from(
+                json("{\"code\":\"x\",\"mode\":\"submit\",\"scale\":{\"generator\":\"g\",\"sizes\":[300,100,200]}}"));
         assertEquals("[100, 200, 300]", java.util.Arrays.toString(r.scale().sizes()));
         assertEquals(10_000, r.scale().timeMs());
     }
@@ -172,9 +196,11 @@ class RunLogicTest {
     @Test
     void aBrokenBubblewrapIsSaid() throws Exception {
         Path bin = Files.createDirectories(tmp.resolve("bin"));
-        Path bwrap = Files.writeString(bin.resolve("bwrap"), "#!/bin/sh\necho 'bwrap: setting up uid map: Permission denied' >&2\nexit 1\n");
+        Path bwrap = Files.writeString(bin.resolve("bwrap"),
+                "#!/bin/sh\necho 'bwrap: setting up uid map: Permission denied' >&2\nexit 1\n");
         bwrap.toFile().setExecutable(true);
-        Sandbox.Status st = new Sandbox(new Env(Map.of("PATH", bin.toString()), tmp), tmp.resolve("run"), null).status(false);
+        Sandbox.Status st = new Sandbox(new Env(Map.of("PATH", bin.toString()), tmp), tmp.resolve("run"), null)
+                .status(false);
         assertFalse(st.sandbox());
         assertEquals("bubblewrap cannot create a sandbox on this computer", st.reason());
         assertEquals("bwrap: setting up uid map: Permission denied", st.detail());

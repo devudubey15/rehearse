@@ -76,7 +76,8 @@ public final class ProgressService {
     public ArrayNode subjects() {
         Map<String, ArrayNode> bySubject = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         repo.topics().active().stream().sorted(byName()).forEach(t ->
-                bySubject.computeIfAbsent(t.path("subject").asText(), k -> Json.MAPPER.createArrayNode()).add(Fields.view(t)));
+                bySubject.computeIfAbsent(t.path("subject").asText(), k -> Json.MAPPER.createArrayNode())
+                        .add(Fields.view(t)));
         ArrayNode subjects = Json.MAPPER.createArrayNode();
         bySubject.forEach((name, list) -> {
             ObjectNode s = subjects.addObject();

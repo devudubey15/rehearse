@@ -16,8 +16,11 @@ import com.rehearse.service.KeyTest;
 import com.rehearse.service.Models;
 import com.rehearse.service.Usage;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+
+import static com.rehearse.common.http.Router.Access.OPEN;
 
 /**
  * The AI settings (docs/api/06-settings-and-ai.md, "AI providers", "The backup list" and "Usage and
@@ -66,7 +69,8 @@ public final class AiController {
         }
     }
 
-    public AiController(AiSettings config, ChatProviderRegistry providers, Models models, Usage usage, ChatService chat) {
+    public AiController(AiSettings config, ChatProviderRegistry providers, Models models, Usage usage,
+            ChatService chat) {
         this.config = config;
         this.providers = providers;
         this.models = models;
@@ -75,34 +79,74 @@ public final class AiController {
     }
 
     public void register(Router r) {
-        r.get("/api/config", req -> Response.ok(config.view()));
-        r.add("POST", "/api/config", Router.Access.OPEN, req -> {
-            config.save(req.json(64 * 1024));
-            return Response.ok(Map.of("ok", true));
-        });
-        r.add("DELETE", "/api/config/{provider}/key", Router.Access.OPEN, req -> {
-            config.removeKey(req.param("provider"));
-            return Response.ok(Map.of("ok", true));
-        });
-        r.add("DELETE", "/api/config/{provider}", Router.Access.OPEN, req -> chainReply(config.remove(req.param("provider"))));
+        r.get("/api/config", this::settings);
+        r.post("/api/config", OPEN, this::saveSettings);
+        r.delete("/api/config/{provider}/key", OPEN, this::removeKey);
+        r.delete("/api/config/{provider}", OPEN, this::removeProvider);
+        r.post("/api/config/{provider}/accounts", OPEN, this::addAccount);
+        r.post("/api/config/providers", OPEN, this::addOwnAi);
+        r.put("/api/ai/chain", OPEN, this::setChain);
         r.get("/api/models", this::models);
-        r.add("PUT", "/api/ai/chain", Router.Access.OPEN, req -> chainReply(config.setChain(req.json(16 * 1024).get("order"))));
-        r.add("POST", "/api/config/{provider}/accounts", Router.Access.OPEN,
-                req -> addedReply(config.addAccount(req.param("provider"))));
-        r.add("POST", "/api/config/providers", Router.Access.OPEN, req -> addedReply(config.addOwn(req.json(16 * 1024))));
-        r.get("/api/ai/usage", req -> {
-            askLimits();
-            return Response.ok(usage.view(config.accounts()));
-        });
-        // AI-38: tiny calls that count like any call; config.json, so any window may test
-        r.add("POST", "/api/ai/test/{account}", Router.Access.OPEN, req -> Response.ok(keyTest.run(req.param("account"), req.json(16 * 1024))));
-        r.put("/api/ai/limits/{provider}", req -> {
-            AiSettings.Account a = config.account(req.param("provider"));
-            if (a == null) {
-                throw ApiException.notFound("Unknown AI provider.");
-            }
-            return Response.ok(usage.setUserLimit(a.id(), a.provider().id(), req.json(4096)));
-        });
+        r.get("/api/ai/usage", this::usageToday);
+        r.post("/api/ai/test/{account}", OPEN, this::testKey);
+        r.put("/api/ai/limits/{provider}", this::setLimit);
+    }
+
+    /** Every AI with its settings and status; keys are never sent back. */
+    private Response settings(Request req) throws IOException {
+        return Response.ok(config.view());
+    }
+
+    /** Saves one AI's address, model and key. */
+    private Response saveSettings(Request req) throws IOException {
+        config.save(req.json(Request.SETTINGS_BODY));
+        return Response.done();
+    }
+
+    /** Removes an AI's key and keeps its other settings. */
+    private Response removeKey(Request req) throws IOException {
+        config.removeKey(req.param("provider"));
+        return Response.done();
+    }
+
+    /** Removes an AI from the list, with its key. */
+    private Response removeProvider(Request req) throws IOException {
+        return chainReply(config.remove(req.param("provider")));
+    }
+
+    /** One more key for the same AI (AI-36). */
+    private Response addAccount(Request req) throws IOException {
+        return addedReply(config.addAccount(req.param("provider")));
+    }
+
+    /** The user's own OpenAI-compatible AI (AI-37). */
+    private Response addOwnAi(Request req) throws IOException {
+        return addedReply(config.addOwn(req.json(Request.SMALL_BODY)));
+    }
+
+    /** The order of the backup list (AI-12). */
+    private Response setChain(Request req) throws IOException {
+        return chainReply(config.setChain(req.json(Request.SMALL_BODY).get("order")));
+    }
+
+    /** What each AI has used today and what is left (AI-32). */
+    private Response usageToday(Request req) throws IOException {
+        askLimits();
+        return Response.ok(usage.view(config.accounts()));
+    }
+
+    /** AI-38: tiny calls that count like any call; config.json only, so any window may test. */
+    private Response testKey(Request req) throws IOException {
+        return Response.ok(keyTest.run(req.param("account"), req.json(Request.SMALL_BODY)));
+    }
+
+    /** The user's own daily limit for an AI (AI-41). */
+    private Response setLimit(Request req) throws IOException {
+        AiSettings.Account a = config.account(req.param("provider"));
+        if (a == null) {
+            throw ApiException.notFound("Unknown AI provider.");
+        }
+        return Response.ok(usage.setUserLimit(a.id(), a.provider().id(), req.json(Request.TINY_BODY)));
     }
 
     /** {"account": id, "chain": [...]}: a new account or AI of your own, and the backup list as saved. */

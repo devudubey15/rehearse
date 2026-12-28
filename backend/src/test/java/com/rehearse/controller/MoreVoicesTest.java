@@ -39,8 +39,10 @@ class MoreVoicesTest extends ApiTestBase {
             throw new IllegalStateException(e);
         }
         Env env = new Env(Map.of("REHEARSE_TTS_BASE_CARTESIA", fake.base(), "REHEARSE_TTS_BASE_ELEVENLABS", fake.base(),
-                "REHEARSE_TTS_BASE_SMALLEST", fake.base(), "REHEARSE_TTS_BASE_SPEECHMATICS", fake.base(), "REHEARSE_TTS_BASE_GEMINI", fake.base(),
-                "REHEARSE_TTS_BASE_GNANI", fake.base(), "REHEARSE_TTS_BASE_VARTALOOP", fake.base()), tmp.resolve("home"));
+                "REHEARSE_TTS_BASE_SMALLEST", fake.base(), "REHEARSE_TTS_BASE_SPEECHMATICS", fake.base(),
+                "REHEARSE_TTS_BASE_GEMINI", fake.base(),
+                "REHEARSE_TTS_BASE_GNANI", fake.base(), "REHEARSE_TTS_BASE_VARTALOOP", fake.base()),
+                tmp.resolve("home"));
         return new Api(app, new Ai(env, app.dirs.configFile(), 8000));
     }
 
@@ -78,7 +80,9 @@ class MoreVoicesTest extends ApiTestBase {
     void threeMoreServicesWaitBelowTheBrowserVoice() throws Exception {
         JsonNode c = get("/api/tts/config").json();
         assertEquals(11, c.path("services").size());
-        assertEquals("[\"browser\",\"google\",\"azure\",\"sarvam\",\"deepgram\",\"cartesia\",\"elevenlabs\",\"smallest\",\"speechmatics\",\"gemini\",\"gnani\",\"vartaloop\"]",
+        assertEquals(
+                "[\"browser\",\"google\",\"azure\",\"sarvam\",\"deepgram\",\"cartesia\",\"elevenlabs\",\"smallest\","
+                + "\"speechmatics\",\"gemini\",\"gnani\",\"vartaloop\"]",
                 c.path("order").toString());
         assertEquals(20_000, row("cartesia").path("usage").path("free").asLong());
         assertEquals("month", row("cartesia").path("limitEvery").asText());
@@ -95,11 +99,17 @@ class MoreVoicesTest extends ApiTestBase {
 
     @Test
     void cartesiaListsIndianVoicesAndSpeaksWithTheFirst() throws Exception {
-        fake.ok("/voices?limit=100&language=en_IN", "{\"data\":[{\"id\":\"v-us\",\"name\":\"Ann\",\"gender\":\"feminine\",\"accents\":[{\"locale\":\"en-US\",\"is_native\":true}]},"
-                + "{\"id\":\"v-in\",\"name\":\"Riya\",\"gender\":\"feminine\",\"accents\":[{\"locale\":\"en-IN\",\"is_native\":true}]}],\"has_more\":false}");
-        fake.ok("/voices?limit=100&language=hi", "{\"data\":[{\"id\":\"v-hi\",\"name\":\"Arjun\",\"gender\":\"masculine\",\"language\":\"hi\",\"accents\":[{\"locale\":\"hi-IN\",\"is_native\":true}]}],\"has_more\":false}");
+        fake.ok("/voices?limit=100&language=en_IN",
+                "{\"data\":[{\"id\":\"v-us\",\"name\":\"Ann\",\"gender\":\"feminine\","
+                + "\"accents\":[{\"locale\":\"en-US\",\"is_native\":true}]},"
+                + "{\"id\":\"v-in\",\"name\":\"Riya\",\"gender\":\"feminine\",\"accents\":[{\"locale\":\"en-IN\","
+                + "\"is_native\":true}]}],\"has_more\":false}");
+        fake.ok("/voices?limit=100&language=hi",
+                "{\"data\":[{\"id\":\"v-hi\",\"name\":\"Arjun\",\"gender\":\"masculine\",\"language\":\"hi\","
+                + "\"accents\":[{\"locale\":\"hi-IN\",\"is_native\":true}]}],\"has_more\":false}");
         fake.ok("/tts/bytes", "MP3");
-        assertEquals(200, post("/api/tts/config", Map.of("service", "cartesia", "key", "sk_car_test_1234567")).status());
+        assertEquals(200,
+                post("/api/tts/config", Map.of("service", "cartesia", "key", "sk_car_test_1234567")).status());
         JsonNode v = get("/api/tts/voices?service=cartesia").json().path("voices");
         assertEquals(2, v.size(), "only the Indian English and Hindi voices");
         assertEquals("v-in", v.path(0).path("id").asText());
@@ -107,7 +117,8 @@ class MoreVoicesTest extends ApiTestBase {
         assertEquals("female", v.path(0).path("gender").asText());
         assertEquals("male", v.path(1).path("gender").asText());
 
-        assertEquals(200, speak("{\"text\":\"Tell me about yourself.\",\"service\":\"cartesia\",\"rate\":1.2}").statusCode());
+        assertEquals(200,
+                speak("{\"text\":\"Tell me about yourself.\",\"service\":\"cartesia\",\"rate\":1.2}").statusCode());
         FakeProvider.Seen s = seen("/tts/bytes");
         assertEquals("Bearer sk_car_test_1234567", s.header("authorization"));
         assertEquals(CartesiaTts.VERSION, s.header("cartesia-version"));
@@ -127,12 +138,19 @@ class MoreVoicesTest extends ApiTestBase {
     @Test
     void elevenLabsReadsItsExactCountAndStopsAt90Percent() throws Exception {
         long reset = System.currentTimeMillis() / 1000 + 86_400 * 10;
-        fake.ok("/v2/voices?page_size=100", "{\"voices\":[{\"voice_id\":\"us1\",\"name\":\"Sam\",\"labels\":{\"accent\":\"american\",\"gender\":\"male\"}},"
-                + "{\"voice_id\":\"in1\",\"name\":\"Priya\",\"labels\":{\"accent\":\"indian\",\"gender\":\"female\"}}],\"has_more\":false}");
+        fake.ok("/v2/voices?page_size=100",
+                "{\"voices\":[{\"voice_id\":\"us1\",\"name\":\"Sam\",\"labels\":{\"accent\":\"american\","
+                + "\"gender\":\"male\"}},"
+                + "{\"voice_id\":\"in1\",\"name\":\"Priya\",\"labels\":{\"accent\":\"indian\","
+                + "\"gender\":\"female\"}}],\"has_more\":false}");
         fake.ok("/v1/text-to-speech/in1?output_format=mp3_44100_128", "MP3");
-        fake.ok("/v1/user/subscription", "{\"character_count\":8990,\"character_limit\":10000,\"next_character_count_reset_unix\":" + reset + "}");
+        fake.ok("/v1/user/subscription",
+                "{\"character_count\":8990,\"character_limit\":10000,\"next_character_count_reset_unix\":" + reset
+                + "}");
         post("/api/tts/config", Map.of("service", "elevenlabs", "key", "xi-test-key-123456"));
-        assertEquals("in1", get("/api/tts/voices?service=elevenlabs").json().path("voices").path(0).path("id").asText(), "Indian accent first");
+        assertEquals("in1",
+                get("/api/tts/voices?service=elevenlabs").json().path("voices").path(0).path("id").asText(),
+                "Indian accent first");
 
         assertEquals("ok", post("/api/tts/check/elevenlabs", "{}").json().path("state").asText());
         FakeProvider.Seen s = seen("/v1/text-to-speech/");
@@ -146,13 +164,16 @@ class MoreVoicesTest extends ApiTestBase {
         assertEquals(reset * 1000, u.path("resetAt").asLong());
 
         int before = fake.seen.size();
-        assertEquals(429, speak("{\"text\":\"This line is longer than ten.\",\"service\":\"elevenlabs\"}").statusCode(), "past 90% of the exact limit");
+        assertEquals(429,
+                speak("{\"text\":\"This line is longer than ten.\",\"service\":\"elevenlabs\"}").statusCode(),
+                "past 90% of the exact limit");
         assertEquals(before, fake.seen.size(), "nothing went to ElevenLabs");
     }
 
     @Test
     void aUsedUpQuotaIsNotAWrongKey() throws Exception {
-        fake.ok("/v2/voices?page_size=100", "{\"voices\":[{\"voice_id\":\"v1\",\"name\":\"Sam\",\"labels\":{}}],\"has_more\":false}");
+        fake.ok("/v2/voices?page_size=100",
+                "{\"voices\":[{\"voice_id\":\"v1\",\"name\":\"Sam\",\"labels\":{}}],\"has_more\":false}");
         fake.reply("/v1/text-to-speech/v1?output_format=mp3_44100_128", 401, Map.of(),
                 "{\"detail\":{\"status\":\"quota_exceeded\",\"message\":\"This request exceeds your quota.\"}}");
         post("/api/tts/config", Map.of("service", "elevenlabs", "key", "xi-test-key-123456"));
@@ -167,15 +188,19 @@ class MoreVoicesTest extends ApiTestBase {
 
     @Test
     void smallestIsPaidSpeaksIndianAndStopsOnlyWhenItsCreditIsGone() throws Exception {
-        fake.ok("/waves/v1/lightning-v3.1-pro/get_voices", "{\"voices\":[{\"voiceId\":\"meher\",\"displayName\":\"Meher\",\"tags\":{\"accent\":\"indian\",\"gender\":\"female\"}},"
-                + "{\"voiceId\":\"liam\",\"displayName\":\"Liam\",\"tags\":{\"accent\":\"american\",\"gender\":\"male\"}}]}");
+        fake.ok("/waves/v1/lightning-v3.1-pro/get_voices",
+                "{\"voices\":[{\"voiceId\":\"meher\",\"displayName\":\"Meher\",\"tags\":{\"accent\":\"indian\","
+                + "\"gender\":\"female\"}},"
+                + "{\"voiceId\":\"liam\",\"displayName\":\"Liam\",\"tags\":{\"accent\":\"american\","
+                + "\"gender\":\"male\"}}]}");
         fake.ok("/waves/v1/tts", "MP3");
         post("/api/tts/config", Map.of("service", "smallest", "key", "sk_small_123456"));
         JsonNode v = get("/api/tts/voices?service=smallest").json().path("voices");
         assertEquals(1, v.size(), "only the Indian voices");
         assertEquals("en-IN", v.path(0).path("lang").asText());
 
-        assertEquals(200, speak("{\"text\":\"Tell me about yourself.\",\"service\":\"smallest\",\"rate\":0.8}").statusCode());
+        assertEquals(200,
+                speak("{\"text\":\"Tell me about yourself.\",\"service\":\"smallest\",\"rate\":0.8}").statusCode());
         FakeProvider.Seen s = seen("/waves/v1/tts");
         assertEquals("Bearer sk_small_123456", s.header("authorization"));
         JsonNode b = s.json();
@@ -187,7 +212,8 @@ class MoreVoicesTest extends ApiTestBase {
         assertEquals(23, row("smallest").path("usage").path("chars").asLong());
 
         fake.reply("/waves/v1/tts", 402, Map.of(), "{\"error\":\"Out of credits\"}");
-        assertEquals(200, speak("{\"text\":\"Hello.\",\"service\":\"smallest\"}").statusCode(), "the fake's queued 200 goes first");
+        assertEquals(200, speak("{\"text\":\"Hello.\",\"service\":\"smallest\"}").statusCode(),
+                "the fake's queued 200 goes first");
         assertEquals(429, speak("{\"text\":\"Hello.\",\"service\":\"smallest\"}").statusCode());
         assertTrue(row("smallest").path("usage").path("creditGone").asBoolean());
     }
@@ -200,7 +226,8 @@ class MoreVoicesTest extends ApiTestBase {
         assertEquals(4, v.size());
         assertEquals("en-GB", v.path(0).path("lang").asText());
 
-        HttpResponse<byte[]> a = speak("{\"text\":\"Tell me about yourself.\",\"service\":\"speechmatics\",\"rate\":1.2}");
+        HttpResponse<byte[]> a = speak(
+                "{\"text\":\"Tell me about yourself.\",\"service\":\"speechmatics\",\"rate\":1.2}");
         assertEquals(200, a.statusCode());
         assertEquals("audio/wav", a.headers().firstValue("content-type").orElse(""));
         FakeProvider.Seen s = seen("/generate/");
@@ -213,7 +240,9 @@ class MoreVoicesTest extends ApiTestBase {
         assertEquals(0, row("deepgram").path("usage").path("spent").asLong());
 
         int before = fake.seen.size();
-        assertEquals(400, speak("{\"text\":\"Namaste.\",\"lang\":\"hi-IN\",\"service\":\"speechmatics\"}").statusCode(), "no Hindi voice");
+        assertEquals(400,
+                speak("{\"text\":\"Namaste.\",\"lang\":\"hi-IN\",\"service\":\"speechmatics\"}").statusCode(),
+                "no Hindi voice");
         assertEquals(before, fake.seen.size());
         assertEquals(400, post("/api/tts/config", Map.of("service", "speechmatics", "voice", "bad voice!")).status());
     }
@@ -221,7 +250,9 @@ class MoreVoicesTest extends ApiTestBase {
     @Test
     void geminiUsesTheAiKeyAndWrapsRawAudioAsWav() throws Exception {
         assertFalse(row("gemini").path("hasKey").asBoolean());
-        assertEquals(200, post("/api/config", Map.of("provider", "gemini", "models", Map.of("main", "g"), "key", "AIza-ai-key-123456")).status());
+        assertEquals(200,
+                post("/api/config",
+                Map.of("provider", "gemini", "models", Map.of("main", "g"), "key", "AIza-ai-key-123456")).status());
         JsonNode r = row("gemini");
         assertTrue(r.path("hasKey").asBoolean(), "the Gemini key of Settings › AI");
         assertTrue(r.path("fromAi").asBoolean());
@@ -230,7 +261,9 @@ class MoreVoicesTest extends ApiTestBase {
         assertEquals(30, get("/api/tts/voices?service=gemini").json().path("voices").size());
 
         String pcm = java.util.Base64.getEncoder().encodeToString(new byte[]{1, 0, 2, 0});
-        fake.ok("/v1beta/interactions", "{\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"audio\",\"mime_type\":\"audio/L16;rate=24000\",\"data\":\"" + pcm + "\"}]}]}");
+        fake.ok("/v1beta/interactions",
+                "{\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"audio\","
+                + "\"mime_type\":\"audio/L16;rate=24000\",\"data\":\"" + pcm + "\"}]}]}");
         assertEquals(200, post("/api/tts/config", Map.of("service", "gemini", "voice", "Charon")).status());
         HttpResponse<byte[]> a = speak("{\"text\":\"Tell me about yourself.\",\"service\":\"gemini\",\"rate\":0.85}");
         assertEquals(200, a.statusCode());
@@ -242,7 +275,8 @@ class MoreVoicesTest extends ApiTestBase {
         assertEquals(GeminiTts.MODEL, b.path("model").asText());
         assertEquals("Charon", b.path("generation_config").path("speech_config").path(0).path("voice").asText());
         assertEquals("Tell me about yourself.", b.path("input").path(0).path("content").path(0).path("text").asText());
-        assertTrue(b.path("input").path(0).path("content").path(0).path("annotations").path(0).path("style").asText().contains("slowly"));
+        assertTrue(b.path("input").path(0).path("content").path(0).path("annotations").path(0).path("style").asText()
+                .contains("slowly"));
         assertTrue(row("gemini").path("fromAi").asBoolean(), "saving a voice keeps the AI's key where it is");
         String saved = java.nio.file.Files.readString(app.dirs.configFile());
         assertEquals(1, saved.split("AIza-ai-key-123456", -1).length - 1, "the key is kept once, under the AI");
@@ -260,7 +294,8 @@ class MoreVoicesTest extends ApiTestBase {
         JsonNode v = get("/api/tts/voices?service=gnani").json().path("voices");
         assertEquals(34, v.size());
         assertEquals("Shivani", row("gnani").path("voice").asText());
-        assertEquals(200, speak("{\"text\":\"Namaste.\",\"lang\":\"hi-IN\",\"service\":\"gnani\",\"rate\":1.25}").statusCode());
+        assertEquals(200,
+                speak("{\"text\":\"Namaste.\",\"lang\":\"hi-IN\",\"service\":\"gnani\",\"rate\":1.25}").statusCode());
         FakeProvider.Seen s = seen("/api/v1/tts/inference");
         assertEquals("gn-test-key-123456", s.header("x-api-key-id"));
         JsonNode b = s.json();
@@ -287,7 +322,8 @@ class MoreVoicesTest extends ApiTestBase {
     @Test
     void vartaloopListsIndianVoicesAndReadsItsExactBalance() throws Exception {
         fake.ok("/v1/voices", "{\"voices\":[{\"name\":\"ananya\",\"language\":\"en-IN\",\"gender\":\"female\"},"
-                + "{\"name\":\"saanvi\",\"language\":\"hi-IN+en-IN\",\"gender\":\"female\"},{\"name\":\"kenji\",\"language\":\"ja-JP\",\"gender\":\"male\"}]}");
+                + "{\"name\":\"saanvi\",\"language\":\"hi-IN+en-IN\",\"gender\":\"female\"},{\"name\":\"kenji\","
+                + "\"language\":\"ja-JP\",\"gender\":\"male\"}]}");
         fake.reply("/v1/tts", 200, Map.of("Content-Type", "audio/wav"), "RIFFWAVE");
         fake.ok("/v1/balance", "{\"balance_chars\":9000,\"month_chars\":1000}");
         post("/api/tts/config", Map.of("service", "vartaloop", "key", "vt_live_test_123456"));
@@ -310,31 +346,42 @@ class MoreVoicesTest extends ApiTestBase {
         post("/api/tts/check/vartaloop", Map.of());   // the fake's earlier reply goes first
         post("/api/tts/check/vartaloop", Map.of());
         assertEquals(3, row("vartaloop").path("usage").path("balanceChars").asLong());
-        assertEquals(429, speak("{\"text\":\"Tell me about yourself.\",\"service\":\"vartaloop\"}").statusCode(), "the balance is too small for this line");
+        assertEquals(429, speak("{\"text\":\"Tell me about yourself.\",\"service\":\"vartaloop\"}").statusCode(),
+                "the balance is too small for this line");
     }
 
     @Test
     void anElevenLabsKeyWithoutAPermissionSaysSoAndIsMarked() throws Exception {
         fake.reply("/v2/voices?page_size=100", 401, Map.of(),
-                "{\"detail\":{\"status\":\"missing_permissions\",\"message\":\"The API key you used is missing the permission voices_read to execute this operation.\"}}");
+                "{\"detail\":{\"status\":\"missing_permissions\",\"message\":\"The API key you used is missing the "
+                + "permission voices_read to execute this operation.\"}}");
         post("/api/tts/config", Map.of("service", "elevenlabs", "key", "xi-restricted-key-123"));
         JsonNode c = post("/api/tts/check/elevenlabs", Map.of()).json();
         assertEquals("bad_key", c.path("state").asText());
         String m = c.path("message").asText();
         assertTrue(m.contains("missing a permission") && m.contains("voices_read") && m.contains("Replace"), m);
         assertFalse(m.contains("AI settings"), "a voice key is fixed in Settings › Voice");
-        assertEquals("bad_key", row("elevenlabs").path("check").asText(), "the row shows the key does not work, not \"Not checked yet\"");
+        assertEquals("bad_key", row("elevenlabs").path("check").asText(),
+                "the row shows the key does not work, not \"Not checked yet\"");
 
-        String said = Upstream.upstreamMessage("{\"detail\":{\"status\":\"detected_unusual_activity\",\"message\":\"Unusual activity detected. Free Tier usage disabled.\"}}");
-        AiError e = VoiceService.keyError("ElevenLabs", (AiError) new AiError("bad_key", "x", 502, 401, null).said(said));
-        assertTrue(e.getMessage().contains("turned off its free plan") && e.getMessage().contains("Free Tier usage disabled"), e.getMessage());
+        String said = Upstream.upstreamMessage(
+                "{\"detail\":{\"status\":\"detected_unusual_activity\",\"message\":\"Unusual activity detected. Free "
+                + "Tier usage disabled.\"}}");
+        AiError e = VoiceService.keyError("ElevenLabs",
+                (AiError) new AiError("bad_key", "x", 502, 401, null).said(said));
+        assertTrue(e.getMessage().contains("turned off its free plan")
+                && e.getMessage().contains("Free Tier usage disabled"), e.getMessage());
     }
 
     @Test
     void aVoiceAtItsLimitIsLeftAloneUntilItOpensAgain() throws Exception {
         String pcm = java.util.Base64.getEncoder().encodeToString(new byte[]{1, 0});
-        fake.ok("/v1beta/interactions", "{\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"audio\",\"data\":\"" + pcm + "\"}]}]}");
-        fake.reply("/v1beta/interactions", 429, Map.of(), "{\"error\":{\"message\":\"Rate limit exceeded for model gemini-3.8-flash-tts (limit: 10 requests per day on Free Tier). Please retry in 2h0m0s.\",\"code\":\"too_many_requests\"}}");
+        fake.ok("/v1beta/interactions",
+                "{\"steps\":[{\"type\":\"model_output\",\"content\":[{\"type\":\"audio\",\"data\":\"" + pcm
+                + "\"}]}]}");
+        fake.reply("/v1beta/interactions", 429, Map.of(),
+                "{\"error\":{\"message\":\"Rate limit exceeded for model gemini-3.8-flash-tts (limit: 10 requests per "
+                + "day on Free Tier). Please retry in 2h0m0s.\",\"code\":\"too_many_requests\"}}");
         post("/api/tts/config", Map.of("service", "gemini", "key", "AIza-voice-only-77"));
         post("/api/tts/config", Map.of("order", java.util.List.of("gemini", "browser")));
         assertEquals(200, speak("{\"text\":\"Hello.\"}").statusCode());
@@ -347,13 +394,16 @@ class MoreVoicesTest extends ApiTestBase {
         HttpResponse<byte[]> r = speak("{\"text\":\"Tell me about yourself.\"}");
         assertEquals(429, r.statusCode());
         long until = row("gemini").path("limitedUntil").asLong();
-        assertTrue(until >= before + 2 * 3600_000L - 5_000 && until <= System.currentTimeMillis() + 2 * 3600_000L + 5_000, "the time Google gave");
+        assertTrue(until >= before + 2 * 3600_000L - 5_000
+                && until <= System.currentTimeMillis() + 2 * 3600_000L + 5_000, "the time Google gave");
         assertTrue(get("/api/tts/config").json().path("selected").isNull(), "the browser voice speaks meanwhile");
         long asked = fake.seen.stream().filter(x -> x.path().startsWith("/v1beta/interactions")).count();
         assertEquals(429, speak("{\"text\":\"Next question.\",\"service\":\"gemini\"}").statusCode());
-        assertEquals(asked, fake.seen.stream().filter(x -> x.path().startsWith("/v1beta/interactions")).count(), "no request while the limit runs");
+        assertEquals(asked, fake.seen.stream().filter(x -> x.path().startsWith("/v1beta/interactions")).count(),
+                "no request while the limit runs");
 
         post("/api/tts/check/gemini", Map.of());
-        assertTrue(fake.seen.stream().filter(x -> x.path().startsWith("/v1beta/interactions")).count() > asked, "Check asks again");
+        assertTrue(fake.seen.stream().filter(x -> x.path().startsWith("/v1beta/interactions")).count() > asked,
+                "Check asks again");
     }
 }

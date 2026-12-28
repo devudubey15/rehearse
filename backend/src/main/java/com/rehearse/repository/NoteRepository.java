@@ -20,7 +20,8 @@ import static com.rehearse.storage.DataLayout.sectionFile;
 import static com.rehearse.storage.DataLayout.sectionsDir;
 
 /**
- * The notes' files (docs/database/01-items.md): library/&lt;noteId&gt;/note.json, library/&lt;noteId&gt;/sections/0007.json
+ * The notes' files (docs/database/01-items.md): library/&lt;noteId&gt;/note.json,
+ * library/&lt;noteId&gt;/sections/0007.json
  * and coverage/&lt;noteId&gt;.json. A note and its sections are always written together as one folder. Other features
  * read notes and the resume through this class.
  */
@@ -61,7 +62,8 @@ public final class NoteRepository {
                 // a damaged note file: leave it out of the list
             }
         }
-        out.sort(Comparator.comparingLong((ObjectNode n) -> n.path("addedAt").asLong()).thenComparing(n -> n.path("id").asText()));
+        out.sort(Comparator.comparingLong((ObjectNode n) -> n.path("addedAt").asLong())
+                .thenComparing(n -> n.path("id").asText()));
         return out;
     }
 

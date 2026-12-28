@@ -66,7 +66,9 @@ class LogTest {
         String text = log();
         List<String> lines = text.lines().toList();
         assertEquals(3, lines.size(), text);
-        assertTrue(lines.get(0).matches("\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d error /api/notes IllegalStateException at common\\.log\\.LogTest:\\d+"),
+        assertTrue(lines.get(0)
+                .matches("\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d error /api/notes "
+                        + "IllegalStateException at common\\.log\\.LogTest:\\d+"),
                 lines.get(0));
         assertTrue(lines.get(1).endsWith(" /api/chat groq rate_limited"), lines.get(1));
         assertFalse(lines.get(0).contains("HashMap"), "never the exception's message");

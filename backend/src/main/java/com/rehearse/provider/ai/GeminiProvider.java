@@ -86,7 +86,8 @@ public final class GeminiProvider implements ChatProvider {
 
     @Override
     public void models(Provider p, String base, String key, List<String> ids, ObjectNode info) {
-        JsonNode j = upstream.getJson(ChatHttp.noSlash(base) + "/models?pageSize=1000", Map.of("x-goog-api-key", key == null ? "" : key), "Gemini");
+        JsonNode j = upstream.getJson(ChatHttp.noSlash(base) + "/models?pageSize=1000",
+                Map.of("x-goog-api-key", key == null ? "" : key), "Gemini");
         for (JsonNode m : j.path("models")) {
             String name = m.path("name").asText("");
             boolean chat = false;

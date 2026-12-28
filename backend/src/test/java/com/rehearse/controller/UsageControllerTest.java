@@ -68,20 +68,28 @@ class UsageControllerTest extends ApiTestBase {
     void theNumbersComeFromTheCountsTheReportsAndTheUsersLimit() throws Exception {
         // Groq said its limits a minute ago, and they refill in a minute: its own numbers are current
         // (lower than this app's count says, because the same key is used elsewhere too).
-        usageFile("groq", "{v:1, account:'groq', provider:'groq', days:{'2026-12-21':{requests:12, tokens:30100, estimatedTokens:0}},"
-                + "pausedUntil:null, reported:{at:" + (NOW - 60000) + ", requestsLimit:1000, requestsRemaining:900, tokensLimit:100000,"
-                + "tokensRemaining:50000, resetAt:" + (NOW + 60000) + "}, userLimit:{requestsPerDay:null, tokensPerDay:null}}");
+        usageFile("groq",
+                "{v:1, account:'groq', provider:'groq', days:{'2026-12-21':{requests:12, tokens:30100, "
+                + "estimatedTokens:0}},"
+                + "pausedUntil:null, reported:{at:" + (NOW - 60000)
+                + ", requestsLimit:1000, requestsRemaining:900, tokensLimit:100000,"
+                + "tokensRemaining:50000, resetAt:" + (NOW + 60000)
+                + "}, userLimit:{requestsPerDay:null, tokensPerDay:null}}");
         // OpenAI's report is old (its reset has passed): the limit stays, the rest is worked out from the count.
         usageFile("openai", "{v:1, account:'openai', provider:'openai', days:{'2026-12-20':{requests:50, tokens:9000},"
-                + "'2026-12-21':{requests:3, tokens:500}}, reported:{at:" + (NOW - 7200000) + ", requestsLimit:10, requestsRemaining:1,"
+                + "'2026-12-21':{requests:3, tokens:500}}, reported:{at:" + (NOW - 7200000)
+                + ", requestsLimit:10, requestsRemaining:1,"
                 + "tokensLimit:null, tokensRemaining:null, resetAt:" + (NOW - 3600000) + "}}");
         // Gemini reports nothing; the user entered 250 requests a day.
-        usageFile("gemini", "{v:1, account:'gemini', provider:'gemini', days:{'2026-12-21':{requests:31, tokens:84200}},"
+        usageFile("gemini",
+                "{v:1, account:'gemini', provider:'gemini', days:{'2026-12-21':{requests:31, tokens:84200}},"
                 + "reported:null, userLimit:{requestsPerDay:250, tokensPerDay:null}}");
         // The subscription has no numbers, only a pause; OpenRouter's pause is over.
-        usageFile("claude-code", "{v:1, account:'claude-code', provider:'claude-code', days:{'2026-12-21':{requests:40, tokens:118000}},"
+        usageFile("claude-code",
+                "{v:1, account:'claude-code', provider:'claude-code', days:{'2026-12-21':{requests:40, tokens:118000}},"
                 + "pausedUntil:" + (NOW + 600000) + "}");
-        usageFile("openrouter", "{v:1, account:'openrouter', provider:'openrouter', days:{}, pausedUntil:" + (NOW - 1) + "}");
+        usageFile("openrouter",
+                "{v:1, account:'openrouter', provider:'openrouter', days:{}, pausedUntil:" + (NOW - 1) + "}");
 
         JsonNode u = get("/api/ai/usage").json();
 
@@ -116,7 +124,8 @@ class UsageControllerTest extends ApiTestBase {
 
     @Test
     void theUserSetsAndClearsTheirOwnLimit() throws Exception {
-        usageFile("gemini", "{v:1, account:'gemini', provider:'gemini', days:{'2026-12-21':{requests:31, tokens:84200}}}");
+        usageFile("gemini",
+                "{v:1, account:'gemini', provider:'gemini', days:{'2026-12-21':{requests:31, tokens:84200}}}");
         Reply r = put("/api/ai/limits/gemini", "{\"requestsPerDay\": 100}");
         assertEquals(200, r.status());
         assertEquals("gemini", r.json().path("account").asText());
@@ -145,8 +154,10 @@ class UsageControllerTest extends ApiTestBase {
 
     @Test
     void badLimitsAreRefused() throws Exception {
-        for (String bad : new String[] {"{\"requestsPerDay\": 0}", "{\"requestsPerDay\": -5}", "{\"requestsPerDay\": 1.5}",
-                "{\"requestsPerDay\": \"100\"}", "{\"tokensPerDay\": 10000000000000}", "{\"tokensPerDay\": true}", "[1]", "nope"}) {
+        for (String bad : new String[] {"{\"requestsPerDay\": 0}", "{\"requestsPerDay\": -5}",
+                "{\"requestsPerDay\": 1.5}",
+                "{\"requestsPerDay\": \"100\"}", "{\"tokensPerDay\": 10000000000000}", "{\"tokensPerDay\": true}",
+                "[1]", "nope"}) {
             Reply r = put("/api/ai/limits/gemini", bad);
             assertEquals(400, r.status(), bad);
         }

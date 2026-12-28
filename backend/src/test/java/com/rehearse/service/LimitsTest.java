@@ -36,7 +36,8 @@ class LimitsTest {
     void retryAfterInSecondsOrAsADate() {
         assertEquals(NOW + 30_000, Limits.retryAt(headers("retry-after", "30"), null, NOW));
         // Google's words in a 429 (Gemini TTS, 2026-12-26)
-        assertEquals(NOW + (15 * 3600 + 26 * 60 + 45) * 1000L, Limits.retryAt(null, "Please retry in 15h26m45s or upgrade your tier", NOW));
+        assertEquals(NOW + (15 * 3600 + 26 * 60 + 45) * 1000L,
+                Limits.retryAt(null, "Please retry in 15h26m45s or upgrade your tier", NOW));
         assertEquals(NOW + 41_200, Limits.retryAt(null, "Please retry in 41.2s.", NOW));
         assertEquals(NOW + 120_000, Limits.retryAt(null, "retry in 2m", NOW));
         assertEquals(0, Limits.retryAt(null, "retry in a while", NOW));
@@ -54,7 +55,8 @@ class LimitsTest {
 
     @Test
     void claudeApiResetsAreDates() {
-        HttpHeaders h = headers("anthropic-ratelimit-tokens-remaining", "0", "anthropic-ratelimit-tokens-reset", "2026-12-21T10:00:45Z");
+        HttpHeaders h = headers("anthropic-ratelimit-tokens-remaining", "0", "anthropic-ratelimit-tokens-reset",
+                "2026-12-21T10:00:45Z");
         assertEquals("tokens", Limits.reason(h, null));
         assertEquals(NOW + 45_000, Limits.retryAt(h, null, NOW));
     }
@@ -73,7 +75,8 @@ class LimitsTest {
 
     @Test
     void reportedLimits() {
-        var r = Limits.reported(headers("x-ratelimit-limit-requests", "14400", "x-ratelimit-remaining-requests", "14370",
+        var r = Limits.reported(
+                headers("x-ratelimit-limit-requests", "14400", "x-ratelimit-remaining-requests", "14370",
                 "x-ratelimit-reset-requests", "2m59.56s"), NOW);
         assertEquals(NOW, r.path("at").asLong());
         assertEquals(14400, r.path("requestsLimit").asInt());
@@ -92,9 +95,12 @@ class LimitsTest {
 
     @Test
     void geminiTellsItsDailyLimitInThe429Body() {
-        String body = "{\"error\":{\"code\":429,\"status\":\"RESOURCE_EXHAUSTED\",\"details\":[{\"@type\":\"type.googleapis.com/google.rpc.QuotaFailure\","
-                + "\"violations\":[{\"quotaMetric\":\"generativelanguage.googleapis.com/generate_content_free_tier_requests\","
-                + "\"quotaId\":\"GenerateRequestsPerDayPerProjectPerModel-FreeTier\",\"quotaDimensions\":{\"model\":\"gemini-flash\"},\"quotaValue\":\"20\"}]},"
+        String body = "{\"error\":{\"code\":429,\"status\":\"RESOURCE_EXHAUSTED\","
+                + "\"details\":[{\"@type\":\"type.googleapis.com/google.rpc.QuotaFailure\","
+                + "\"violations\":[{\"quotaMetric\":\"generativelanguage.googleapis.com/"
+                + "generate_content_free_tier_requests\","
+                + "\"quotaId\":\"GenerateRequestsPerDayPerProjectPerModel-FreeTier\","
+                + "\"quotaDimensions\":{\"model\":\"gemini-flash\"},\"quotaValue\":\"20\"}]},"
                 + "{\"@type\":\"type.googleapis.com/google.rpc.RetryInfo\",\"retryDelay\":\"37s\"}]}}";
         var r = Limits.fromQuotaBody(body, NOW);
         assertEquals(20, r.path("requestsLimit").asLong());
@@ -108,7 +114,9 @@ class LimitsTest {
 
     @Test
     void openRouterSaysItsFreeModelAllowance() throws Exception {
-        var j = com.rehearse.common.json.Json.MAPPER.readTree("{\"data\":{\"label\":\"x\",\"free_model_daily_requests\":{\"used\":12,\"limit\":50,\"remaining\":38}}}");
+        var j = com.rehearse.common.json.Json.MAPPER.readTree(
+                "{\"data\":{\"label\":\"x\",\"free_model_daily_requests\":{\"used\":12,\"limit\":50,"
+                + "\"remaining\":38}}}");
         var r = Limits.openRouter(j, NOW);
         assertEquals(50, r.path("requestsLimit").asLong());
         assertEquals(38, r.path("requestsRemaining").asLong());

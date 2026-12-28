@@ -66,7 +66,8 @@ public final class Migration {
      * {@code folderSteps} maps a version n to a step that runs once the data, which was older than
      * n + 1, is converted; steps run in version order.
      */
-    public Migration(DataDir dirs, int current, Map<Integer, Converter> converters, Map<Integer, FolderStep> folderSteps) {
+    public Migration(DataDir dirs, int current, Map<Integer, Converter> converters, Map<Integer,
+            FolderStep> folderSteps) {
         this.dirs = dirs;
         this.current = current;
         this.converters = converters;
@@ -83,7 +84,8 @@ public final class Migration {
             int min = range[0];
             int max = range[1];
             if (max > current) {
-                String msg = "This data was saved by a newer version of Rehearse. Update the app to use it; nothing was changed.";
+                String msg = "This data was saved by a newer version of Rehearse. Update the app to use it; nothing "
+                        + "was changed.";
                 store.setReadOnly(msg);
                 return new Result("too_new", max, current, null, msg);
             }
@@ -132,7 +134,8 @@ public final class Migration {
             SafeFiles.rename(dirs.data(), old);
             SafeFiles.rename(staging, dirs.data());
             SafeFiles.deleteTree(old);
-            Log.info("Data converted from version " + from + " to " + current + "; copy in backups/" + backup.getFileName());
+            Log.info("Data converted from version " + from + " to " + current + "; copy in backups/"
+                    + backup.getFileName());
             return new Result("done", from, current, backup.toString(), null);
         } catch (Exception e) {
             Log.error("migration", e);

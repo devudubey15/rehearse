@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <pre>
  *   controller   reads the request, calls a service, writes the reply      uses service, model, common
  *   provider     one class per outside service (an AI, a voice, the mic)   uses service, model, common
- *   service      the rules (business logic)                                uses repository, model, sandbox, worker, common
+ * service the rules (business logic) uses repository, model, sandbox, worker, common
  *   repository   reads and writes the data folder and config.json          uses storage, model, common
  *   model        the shapes and rules of the data (records, forms)         uses common
  *   storage      safe writes, the data folder's lock and migration         uses common
@@ -105,7 +105,10 @@ class DependencyRulesTest {
         assertTrue(found.isEmpty(), "Controllers use each other:\n" + String.join("\n", found));
     }
 
-    /** The harness is copied alone into the sandbox (Sandbox.prepareHarness): any other class of ours would be missing there. */
+    /**
+     * The harness is copied alone into the sandbox (Sandbox.prepareHarness): any other class of ours would be missing
+     * there.
+     */
     @Test
     void theHarnessUsesNothingElseOfOurs() throws IOException {
         List<String> found = new ArrayList<>();
@@ -118,10 +121,14 @@ class DependencyRulesTest {
         assertTrue(found.isEmpty(), "The code-run harness may use only the JDK, H2 and itself: " + found);
     }
 
-    /** The voice rules never ask which service they talk to: each service's own ways live in its class in provider/voice. */
+    /**
+     * The voice rules never ask which service they talk to: each service's own ways live in its class in
+     * provider/voice.
+     */
     @Test
     void theVoiceRulesNameNoService() throws IOException {
-        List<String> ids = List.of("google", "azure", "sarvam", "deepgram", "cartesia", "elevenlabs", "smallest", "speechmatics",
+        List<String> ids = List.of("google", "azure", "sarvam", "deepgram", "cartesia", "elevenlabs", "smallest",
+                "speechmatics",
                 "gemini", "gnani", "vartaloop");
         List<String> found = new ArrayList<>();
         for (String file : List.of("service/VoiceService.java", "service/TtsProvider.java", "service/UsagePolicy.java",
@@ -133,7 +140,8 @@ class DependencyRulesTest {
                 }
             }
         }
-        assertTrue(found.isEmpty(), "Put a service's own rule in its provider class, not here:\n" + String.join("\n", found));
+        assertTrue(found.isEmpty(),
+                "Put a service's own rule in its provider class, not here:\n" + String.join("\n", found));
     }
 
     /** The chat rules know an AI only through ChatProvider: a new way of talking to an AI is one new provider class. */
@@ -145,7 +153,8 @@ class DependencyRulesTest {
             names.add(p.kind());
         }
         List<String> found = new ArrayList<>();
-        for (String file : List.of("service/ChatService.java", "service/ChatProvider.java", "service/ChatProviderRegistry.java",
+        for (String file : List.of("service/ChatService.java", "service/ChatProvider.java",
+                "service/ChatProviderRegistry.java",
                 "service/Models.java", "service/AiSettings.java", "service/KeyTest.java", "service/Usage.java",
                 "controller/AiController.java", "controller/ChatController.java")) {
             String code = withoutCommentsKeepStrings(Files.readString(MAIN.resolve(file)));
@@ -169,7 +178,8 @@ class DependencyRulesTest {
                 found.add(file);
             }
         }
-        assertTrue(found.isEmpty(), "Put the service's own rule in provider/mic, not here:\n" + String.join("\n", found));
+        assertTrue(found.isEmpty(),
+                "Put the service's own rule in provider/mic, not here:\n" + String.join("\n", found));
     }
 
     /** "service" for "service", "provider" for "provider.ai", "" for Main's own package. */

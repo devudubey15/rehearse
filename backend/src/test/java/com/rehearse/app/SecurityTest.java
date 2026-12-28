@@ -54,8 +54,10 @@ class SecurityTest extends ApiTestBase {
         assertEquals("export const a = 1;", js.body());
         assertEquals("text/javascript; charset=utf-8", js.headers().firstValue("Content-Type").orElse(""));
         assertEquals("nosniff", js.headers().firstValue("X-Content-Type-Options").orElse(""));
-        assertEquals("text/css; charset=utf-8", raw("/src/features/study/a.css", null, null).headers().firstValue("Content-Type").orElse(""));
-        for (String bad : new String[] {"/src/notes.txt", "/src/../package.json", "/src/%2e%2e/package.json", "/package.json",
+        assertEquals("text/css; charset=utf-8",
+                raw("/src/features/study/a.css", null, null).headers().firstValue("Content-Type").orElse(""));
+        for (String bad : new String[] {"/src/notes.txt", "/src/../package.json", "/src/%2e%2e/package.json",
+                "/package.json",
                 "/src/link.js", "/src/missing.js", "/src/.hidden.js", "/src/features/../main.js"}) {
             assertEquals(404, raw(bad, null, null).statusCode(), bad);
         }

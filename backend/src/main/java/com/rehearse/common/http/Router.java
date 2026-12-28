@@ -59,6 +59,27 @@ public final class Router {
         return add("DELETE", pattern, Access.WRITE, h);
     }
 
+    /** The same, with who may call it given: {@code r.post("/api/config", OPEN, this::save)}. */
+    public Router get(String pattern, Access access, Handler h) {
+        return add("GET", pattern, access, h);
+    }
+
+    public Router post(String pattern, Access access, Handler h) {
+        return add("POST", pattern, access, h);
+    }
+
+    public Router put(String pattern, Access access, Handler h) {
+        return add("PUT", pattern, access, h);
+    }
+
+    public Router patch(String pattern, Access access, Handler h) {
+        return add("PATCH", pattern, access, h);
+    }
+
+    public Router delete(String pattern, Access access, Handler h) {
+        return add("DELETE", pattern, access, h);
+    }
+
     public Router add(String method, String pattern, Access access, Handler h) {
         routes.add(new Route(method, pattern.substring(1).split("/", -1), access, h));
         return this;

@@ -164,7 +164,8 @@ public final class EnglishV2 {
     public static void sortSamples(ArrayNode samples, int max) {
         List<JsonNode> list = new ArrayList<>();
         samples.forEach(list::add);
-        list.sort(Comparator.comparingLong((JsonNode s) -> s.path("at").isNumber() ? -s.path("at").asLong() : Long.MAX_VALUE));
+        list.sort(Comparator.comparingLong((JsonNode s) -> s.path("at").isNumber() ? -s.path("at").asLong()
+                : Long.MAX_VALUE));
         samples.removeAll();
         for (int i = 0; i < list.size() && i < max; i++) {
             samples.add(list.get(i));
@@ -178,34 +179,53 @@ public final class EnglishV2 {
      * the converted copy (every file is already at {@code current}).
      */
     public static void backfill(Path data, int current) throws IOException {
+        Map<String, ObjectNode> patterns = readPatterns(data);
+        Map<String, ObjectNode> scorecards = readScorecards(data);
+        addOldSamples(data, current, patterns, scorecards);
+        timeOldChecks(data, current, patterns, scorecards);
+    }
+
+    /** english/&lt;patternId&gt;.json, by pattern id. */
+    private static Map<String, ObjectNode> readPatterns(Path data) throws IOException {
         Map<String, ObjectNode> patterns = new TreeMap<>();
         Path english = data.resolve("english");
-        if (Files.isDirectory(english)) {
-            try (DirectoryStream<Path> ds = Files.newDirectoryStream(english, "*.json")) {
-                for (Path f : ds) {
-                    String name = f.getFileName().toString();
-                    String id = name.substring(0, name.length() - ".json".length());
-                    if (!name.startsWith(".") && EnglishRepository.PATTERN_ID.matcher(id).matches()) {
-                        patterns.put(id, (ObjectNode) Json.MAPPER.readTree(Files.readAllBytes(f)));
-                    }
+        if (!Files.isDirectory(english)) {
+            return patterns;
+        }
+        try (DirectoryStream<Path> ds = Files.newDirectoryStream(english, "*.json")) {
+            for (Path f : ds) {
+                String name = f.getFileName().toString();
+                String id = name.substring(0, name.length() - ".json".length());
+                if (!name.startsWith(".") && EnglishRepository.PATTERN_ID.matcher(id).matches()) {
+                    patterns.put(id, (ObjectNode) Json.MAPPER.readTree(Files.readAllBytes(f)));
                 }
             }
         }
+        return patterns;
+    }
+
+    /** scorecards/&lt;id&gt;/scorecard.json, by scorecard id. */
+    private static Map<String, ObjectNode> readScorecards(Path data) throws IOException {
         Map<String, ObjectNode> scorecards = new TreeMap<>();
         Path cards = data.resolve("scorecards");
-        if (Files.isDirectory(cards)) {
-            try (DirectoryStream<Path> ds = Files.newDirectoryStream(cards)) {
-                for (Path d : ds) {
-                    String id = d.getFileName().toString();
-                    Path f = d.resolve("scorecard.json");
-                    if (Ids.valid(id) && !id.startsWith(".") && Files.isRegularFile(f)) {
-                        scorecards.put(id, (ObjectNode) Json.MAPPER.readTree(Files.readAllBytes(f)));
-                    }
+        if (!Files.isDirectory(cards)) {
+            return scorecards;
+        }
+        try (DirectoryStream<Path> ds = Files.newDirectoryStream(cards)) {
+            for (Path d : ds) {
+                String id = d.getFileName().toString();
+                Path f = d.resolve("scorecard.json");
+                if (Ids.valid(id) && !id.startsWith(".") && Files.isRegularFile(f)) {
+                    scorecards.put(id, (ObjectNode) Json.MAPPER.readTree(Files.readAllBytes(f)));
                 }
             }
         }
+        return scorecards;
+    }
 
-        // 1. Samples from the corrections of old scorecards.
+    /** Step 1: samples from the corrections of old scorecards, written to the patterns they belong to. */
+    private static void addOldSamples(Path data, int current, Map<String, ObjectNode> patterns,
+            Map<String, ObjectNode> scorecards) throws IOException {
         Map<String, Boolean> changed = new LinkedHashMap<>();
         for (Map.Entry<String, ObjectNode> e : scorecards.entrySet()) {
             String id = e.getKey();
@@ -221,24 +241,10 @@ public final class EnglishV2 {
                 }
                 String said = c.path("said").asText();
                 ArrayNode samples = (ArrayNode) p.get("samples");
-                boolean known = false;
-                for (JsonNode s : samples) {
-                    if (id.equals(s.path("ref").asText(null)) && same(said, s.path("said").asText(""))) {
-                        known = true;
-                        break;
-                    }
-                }
-                if (known) {
+                if (hasSample(samples, id, said)) {
                     continue;
                 }
-                Integer question = null;
-                JsonNode qs = c.path("questions");
-                if (qs.isArray() && !qs.isEmpty() && qs.get(0).canConvertToInt() && qs.get(0).isIntegralNumber()) {
-                    int n = qs.get(0).asInt();
-                    if (n >= 0 && n < questions.size()) {
-                        question = n;
-                    }
-                }
+                Integer question = questionIndex(c.path("questions"), questions.size());
                 String q = question == null ? null : textOrNull(questions.get(question).get("q"));
                 samples.add(sample(said, c.path("better").asText(), textOrNull(c.get("why")), "interview", id, "",
                         question, null, q, at));
@@ -250,8 +256,32 @@ public final class EnglishV2 {
             sortSamples((ArrayNode) p.get("samples"), EnglishRepository.MAX_SAMPLES);
             write(data.resolve("english").resolve(pid + ".json"), p, current);
         }
+    }
 
-        // 2. The times of old checks, so the charts can place them.
+    /** Whether this scorecard's sentence is already a sample. */
+    private static boolean hasSample(ArrayNode samples, String scorecardId, String said) {
+        for (JsonNode s : samples) {
+            if (scorecardId.equals(s.path("ref").asText(null)) && same(said, s.path("said").asText(""))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The first question a correction names, when it is one of the scorecard's questions; else null. */
+    private static Integer questionIndex(JsonNode named, int questionCount) {
+        if (named.isArray() && !named.isEmpty() && named.get(0).canConvertToInt() && named.get(0).isIntegralNumber()) {
+            int n = named.get(0).asInt();
+            if (n >= 0 && n < questionCount) {
+                return n;
+            }
+        }
+        return null;
+    }
+
+    /** Step 2: the times of old checks, so the charts can place them. */
+    private static void timeOldChecks(Path data, int current, Map<String, ObjectNode> patterns,
+            Map<String, ObjectNode> scorecards) throws IOException {
         Path checksFile = data.resolve(EnglishRepository.CHECKS);
         ObjectNode checks;
         try {
@@ -267,19 +297,7 @@ public final class EnglishV2 {
             String where = c.path("where").asText();
             String ref = c.path("ref").asText();
             String key = c.path("key").asText();
-            JsonNode from = null;
-            for (ObjectNode p : patterns.values()) {
-                for (JsonNode s : p.path("seen")) {
-                    if (where.equals(s.path("where").asText()) && ref.equals(s.path("ref").asText())
-                            && key.equals(s.path("key").asText()) && s.path("at").isNumber()) {
-                        from = s;
-                        break;
-                    }
-                }
-                if (from != null) {
-                    break;
-                }
-            }
+            JsonNode from = seenEntry(patterns, where, ref, key);
             Long at = null;
             if (from != null) {
                 at = from.path("at").asLong();
@@ -300,6 +318,19 @@ public final class EnglishV2 {
         if (timed) {
             write(checksFile, checks, current);
         }
+    }
+
+    /** The first pattern's "seen" entry for this check that has a time, or null. */
+    private static JsonNode seenEntry(Map<String, ObjectNode> patterns, String where, String ref, String key) {
+        for (ObjectNode p : patterns.values()) {
+            for (JsonNode s : p.path("seen")) {
+                if (where.equals(s.path("where").asText()) && ref.equals(s.path("ref").asText())
+                        && key.equals(s.path("key").asText()) && s.path("at").isNumber()) {
+                    return s;
+                }
+            }
+        }
+        return null;
     }
 
     /** When an explain practice try was checked: its checkedAt in explain/&lt;date&gt;.json, or null. */

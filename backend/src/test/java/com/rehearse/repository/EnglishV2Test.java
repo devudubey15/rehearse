@@ -20,7 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** Data version 2 (docs/database/02-write-rules.md, "Version 2: English patterns"): old files are converted at start. */
+/**
+ * Data version 2 (docs/database/02-write-rules.md, "Version 2: English patterns"): old files are converted at start.
+ */
 class EnglishV2Test {
 
     @TempDir
@@ -39,30 +41,42 @@ class EnglishV2Test {
         store.startUp();
         Path data = dirs.data();
         // A pattern as the version 1 server wrote it: learned, a clean run, 3 examples, 2 checks seen.
-        write(data, "english/past_tense_projects.json", "{\"v\":1,\"id\":\"past_tense_projects\",\"label\":\"Past tense\","
+        write(data, "english/past_tense_projects.json",
+                "{\"v\":1,\"id\":\"past_tense_projects\",\"label\":\"Past tense\","
                 + "\"rule\":\"Finished work is told in the past.\",\"status\":\"learned\",\"cleanRun\":7,\"examples\":["
-                + "{\"said\":\"I am using Redis\",\"better\":\"I used Redis\",\"where\":\"practice\",\"at\":" + (T2 + 5) + "},"
-                + "{\"said\":\"I am building a chat app\",\"better\":\"I built a chat app\",\"where\":\"interview\",\"at\":" + T2 + "},"
+                + "{\"said\":\"I am using Redis\",\"better\":\"I used Redis\",\"where\":\"practice\",\"at\":"
+                + (T2 + 5) + "},"
+                + "{\"said\":\"I am building a chat app\",\"better\":\"I built a chat "
+                + "app\",\"where\":\"interview\",\"at\":" + T2 + "},"
                 + "{\"said\":\"I am making it\",\"better\":\"I made it\",\"where\":\"interview\",\"at\":" + T1 + "}],"
-                + "\"seen\":[{\"at\":" + T1 + ",\"where\":\"interview\",\"ref\":\"sc1\",\"key\":\"\",\"answers\":9,\"hits\":2},"
+                + "\"seen\":[{\"at\":" + T1
+                + ",\"where\":\"interview\",\"ref\":\"sc1\",\"key\":\"\",\"answers\":9,\"hits\":2},"
                 + "{\"at\":" + T2 + ",\"where\":\"interview\",\"ref\":\"sc2\",\"key\":\"\",\"answers\":7,\"hits\":1},"
-                + "{\"at\":" + (T2 + 5) + ",\"where\":\"practice\",\"ref\":\"2026-12-20\",\"key\":\"p0-t0\",\"answers\":1,\"hits\":1}],"
+                + "{\"at\":" + (T2 + 5)
+                + ",\"where\":\"practice\",\"ref\":\"2026-12-20\",\"key\":\"p0-t0\",\"answers\":1,\"hits\":1}],"
                 + "\"lastHitAt\":" + (T2 + 5) + ",\"firstAt\":" + T1 + "}");
-        write(data, "english/filler_basically.json", "{\"v\":1,\"id\":\"filler_basically\",\"label\":\"basically\",\"rule\":\"Pause.\","
-                + "\"status\":\"hidden\",\"cleanRun\":0,\"examples\":[],\"seen\":[],\"lastHitAt\":" + T1 + ",\"firstAt\":" + T1 + "}");
+        write(data, "english/filler_basically.json",
+                "{\"v\":1,\"id\":\"filler_basically\",\"label\":\"basically\",\"rule\":\"Pause.\","
+                + "\"status\":\"hidden\",\"cleanRun\":0,\"examples\":[],\"seen\":[],\"lastHitAt\":" + T1
+                + ",\"firstAt\":" + T1 + "}");
         write(data, "english-checks.json", "{\"v\":1,\"keys\":[\"interview/sc1/\",\"practice/2026-12-19/p1-t0\","
                 + "\"interview/sc2/\",\"practice/2026-12-20/p0-t0\",\"explain_again/sc2/q0-t0\"]}");
         // Old scorecards: their corrections had a pattern but were never stored as samples.
         write(data, "scorecards/sc1/scorecard.json", "{\"v\":1,\"id\":\"sc1\",\"at\":" + T1 + ",\"evaluation\":{"
-                + "\"questions\":[{\"n\":0,\"q\":\"Tell me about your project.\"},{\"n\":1,\"q\":\"What is caching?\"}],"
+                + "\"questions\":[{\"n\":0,\"q\":\"Tell me about your project.\"},{\"n\":1,\"q\":\"What is "
+                + "caching?\"}],"
                 + "\"english\":{\"corrections\":["
-                + "{\"said\":\"I am  MAKING it\",\"better\":\"I made it\",\"pattern\":\"past_tense_projects\",\"count\":2},"
-                + "{\"said\":\"I am deploying it\",\"better\":\"I deployed it\",\"why\":\"It is done.\",\"pattern\":\"past_tense_projects\",\"questions\":[1,0]},"
+                + "{\"said\":\"I am  MAKING it\",\"better\":\"I made "
+                + "it\",\"pattern\":\"past_tense_projects\",\"count\":2},"
+                + "{\"said\":\"I am deploying it\",\"better\":\"I deployed it\",\"why\":\"It is "
+                + "done.\",\"pattern\":\"past_tense_projects\",\"questions\":[1,0]},"
                 + "{\"said\":\"I used database\",\"better\":\"I used a database\",\"pattern\":\"article_missing\"},"
                 + "{\"said\":\"Thing\",\"better\":\"The thing\",\"kind\":\"grammar\"}]}}}");
         write(data, "scorecards/sc1/summary.json", "{\"v\":1,\"id\":\"sc1\",\"at\":" + T1 + "}");
-        write(data, "scorecards/sc2/scorecard.json", "{\"v\":1,\"id\":\"sc2\",\"at\":" + T2 + ",\"evaluation\":{\"questions\":[],"
-                + "\"english\":{\"corrections\":[{\"said\":\"We are testing it\",\"better\":\"We tested it\",\"pattern\":\"past_tense_projects\",\"questions\":[4]}]}}}");
+        write(data, "scorecards/sc2/scorecard.json",
+                "{\"v\":1,\"id\":\"sc2\",\"at\":" + T2 + ",\"evaluation\":{\"questions\":[],"
+                + "\"english\":{\"corrections\":[{\"said\":\"We are testing it\",\"better\":\"We tested "
+                + "it\",\"pattern\":\"past_tense_projects\",\"questions\":[4]}]}}}");
         write(data, "explain/2026-12-19.json", "{\"v\":1,\"date\":\"2026-12-19\",\"prompts\":[],\"tries\":["
                 + "{\"prompt\":1,\"n\":0,\"checkedAt\":1765990000000}]}");
         write(data, "topics/t1.json", "{\"v\":1,\"name\":\"HashMap\"}");
@@ -97,7 +111,9 @@ class EnglishV2Test {
         assertEquals(5, samples.size(), samples.toString());
         List<String> said = new java.util.ArrayList<>();
         samples.forEach(s -> said.add(s.path("said").asText()));
-        assertEquals(List.of("I am using Redis", "I am building a chat app", "We are testing it", "I am making it", "I am deploying it"), said,
+        assertEquals(
+                List.of("I am using Redis", "I am building a chat app", "We are testing it", "I am making it",
+                "I am deploying it"), said,
                 "latest first");
         JsonNode redis = samples.get(0);
         assertEquals("practice", redis.path("where").asText());
@@ -120,19 +136,23 @@ class EnglishV2Test {
         JsonNode hidden = read("english/filler_basically.json");
         assertEquals("hidden", hidden.path("status").asText());
         assertEquals(0, hidden.path("samples").size());
-        assertFalse(Files.exists(dirs.data().resolve("english/article_missing.json")), "a pattern without a file is not made");
+        assertFalse(Files.exists(dirs.data().resolve("english/article_missing.json")),
+                "a pattern without a file is not made");
 
         JsonNode checks = read("english-checks.json");
         assertFalse(checks.has("keys"));
         JsonNode list = checks.path("checks");
         assertEquals(5, list.size());
-        assertEquals("{\"where\":\"interview\",\"ref\":\"sc1\",\"key\":\"\",\"at\":" + T1 + ",\"answers\":9}", list.get(0).toString(),
+        assertEquals("{\"where\":\"interview\",\"ref\":\"sc1\",\"key\":\"\",\"at\":" + T1 + ",\"answers\":9}",
+                list.get(0).toString(),
                 "the time and answers of the seen entry");
-        assertEquals(1765990000000L, list.get(1).path("at").asLong(), "a practice check without a seen entry: the try's checkedAt");
+        assertEquals(1765990000000L, list.get(1).path("at").asLong(),
+                "a practice check without a seen entry: the try's checkedAt");
         assertTrue(list.get(1).path("answers").isNull());
         assertEquals(T2, list.get(2).path("at").asLong());
         assertEquals(T2 + 5, list.get(3).path("at").asLong());
-        assertEquals(T2, list.get(4).path("at").asLong(), "Explain it again without a seen entry: the scorecard's time");
+        assertEquals(T2, list.get(4).path("at").asLong(),
+                "Explain it again without a seen entry: the scorecard's time");
 
         // Other files only change their "v"; old scorecards are not converted.
         assertEquals("{\"v\":2,\"name\":\"HashMap\"}", Files.readString(dirs.data().resolve("topics/t1.json")));
@@ -154,7 +174,9 @@ class EnglishV2Test {
     void theConvertedDataReadsThroughTheApiRules() throws IOException {
         EnglishV2.migration(dirs).run(store);
         List<EnglishPatterns.Session> sessions = EnglishPatterns.sessions(EnglishRepository.readChecks(store));
-        assertEquals(List.of("practice/2026-12-19", "interview/sc1", "interview/sc2", "explain_again/sc2", "practice/2026-12-20"),
+        assertEquals(
+                List.of("practice/2026-12-19", "interview/sc1", "interview/sc2", "explain_again/sc2",
+                "practice/2026-12-20"),
                 sessions.stream().map(EnglishPatterns.Session::key).toList(), "in time order");
         JsonNode p = EnglishPatterns.view(store.read("english/past_tense_projects.json"), sessions, false);
         assertEquals("pattern", p.path("level").asText(), "5 samples after the backfill");

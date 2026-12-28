@@ -43,7 +43,8 @@ class SystemCheckTest extends ApiTestBase {
         } catch (java.io.IOException e) {
             throw new IllegalStateException(e);
         }
-        return new Api(app, new Ai(new Env(Map.of("PATH", bin.toString()), tmp.resolve("home")), app.dirs.configFile()));
+        return new Api(app,
+                new Ai(new Env(Map.of("PATH", bin.toString()), tmp.resolve("home")), app.dirs.configFile()));
     }
 
     @AfterEach
@@ -192,7 +193,8 @@ class SystemCheckTest extends ApiTestBase {
         script("xdg-open", "printf '%s\\n' \"$@\" > " + args);
         Files.createDirectories(app.dirs.configDir());
         Files.createDirectories(app.dirs.profile());
-        Map<String, Path> dirs = Map.of("data", app.dirs.data(), "config", app.dirs.configDir(), "logs", app.dirs.root(),
+        Map<String, Path> dirs = Map.of("data", app.dirs.data(), "config", app.dirs.configDir(), "logs",
+                app.dirs.root(),
                 "profile", app.dirs.profile());
         for (Map.Entry<String, Path> e : dirs.entrySet()) {
             Reply r = post("/api/data-folder/open", j("{which:'" + e.getKey() + "'}"));
@@ -211,7 +213,8 @@ class SystemCheckTest extends ApiTestBase {
         Reply r = post("/api/data-folder/open", null);
         assertEquals(500, r.status());
         assertEquals("server_error", r.code());
-        assertEquals("Could not open the file manager. The folder is: " + app.dirs.data(), r.json().path("message").asText());
+        assertEquals("Could not open the file manager. The folder is: " + app.dirs.data(),
+                r.json().path("message").asText());
 
         script("xdg-open", "exit 4");
         r = post("/api/data-folder/open", null);

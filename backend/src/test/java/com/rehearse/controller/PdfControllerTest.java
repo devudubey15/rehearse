@@ -117,7 +117,8 @@ class PdfControllerTest extends ApiTestBase {
         assertEquals("done", waitDone(job).path("status").asText());
         JsonNode r = get("/api/pdf/" + job + "/result").json();
         assertEquals("bookmarks", r.path("outlineFrom").asText());
-        assertEquals("[{\"title\":\"Chapter 1\",\"page\":2,\"level\":1},{\"title\":\"Section 1.1\",\"page\":3,\"level\":2},"
+        assertEquals(
+                "[{\"title\":\"Chapter 1\",\"page\":2,\"level\":1},{\"title\":\"Section 1.1\",\"page\":3,\"level\":2},"
                 + "{\"title\":\"Chapter 2\",\"page\":4,\"level\":1}]", r.path("outline").toString());
     }
 

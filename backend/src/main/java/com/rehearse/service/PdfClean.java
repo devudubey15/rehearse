@@ -35,13 +35,18 @@ public final class PdfClean {
     private static final Pattern PAGE_NUMBER = Pattern.compile(
             "^(?:page\\s+)?(?:\\d{1,4}|[ivxlcdm]{1,7})(?:\\s*(?:of|/)\\s*\\d{1,4})?$", Pattern.CASE_INSENSITIVE);
     private static final Pattern TOC_LINE = Pattern.compile(
-            "^(?<title>.*\\p{L}.*?)(?:\\s*[.·…_]{2,}\\s*|\\s+)(?<page>\\d{1,4}|[ivxlcdm]{1,7})$", Pattern.CASE_INSENSITIVE);
-    private static final Pattern CONTENTS_HEADING = Pattern.compile("^(?:table of\\s+)?contents$", Pattern.CASE_INSENSITIVE);
+            "^(?<title>.*\\p{L}.*?)(?:\\s*[.·…_]{2,}\\s*|\\s+)(?<page>\\d{1,4}|[ivxlcdm]{1,7})$",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern CONTENTS_HEADING = Pattern.compile("^(?:table of\\s+)?contents$",
+            Pattern.CASE_INSENSITIVE);
     private static final Pattern INDEX_LINE = Pattern.compile(
-            "^\\p{L}[^,]{0,80},\\s*\\d{1,4}(?:\\s*[-–]\\s*\\d{1,4})?(?:\\s*,\\s*\\d{1,4}(?:\\s*[-–]\\s*\\d{1,4})?)*$");
+            "^\\p{L}[^,]{0,80},\\s*"
+            + "\\d{1,4}(?:\\s*[-–]\\s*\\d{1,4})?(?:\\s*,\\s*\\d{1,4}(?:\\s*[-–]\\s*\\d{1,4})?)*$");
     private static final Pattern CHAPTER_HEADING = Pattern.compile(
-            "^(?:chapter|unit|lesson|module|part)\\s+(?:\\d+|one|i)\\b|^1(?:\\.|\\s)\\s*\\p{L}", Pattern.CASE_INSENSITIVE);
-    private static final Pattern NEW_CHAPTER = Pattern.compile("^(?:chapter|part|appendix)\\b", Pattern.CASE_INSENSITIVE);
+            "^(?:chapter|unit|lesson|module|part)\\s+(?:\\d+|one|i)\\b|^1(?:\\.|\\s)\\s*\\p{L}",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern NEW_CHAPTER = Pattern.compile("^(?:chapter|part|appendix)\\b",
+            Pattern.CASE_INSENSITIVE);
     private static final Pattern NUMBERED = Pattern.compile("^(\\d+(?:\\.\\d+)*)\\.?\\s+\\p{L}");
 
     private PdfClean() {
@@ -52,7 +57,8 @@ public final class PdfClean {
      * @param labels  the printed page label of each page (index 0 = page 1), possibly empty
      * @param failed  the page ranges [from, to] whose part could not be read
      */
-    public static ObjectNode result(List<Page> pages, JsonNode outline, List<String> labels, String title, List<int[]> failed) {
+    public static ObjectNode result(List<Page> pages, JsonNode outline, List<String> labels, String title,
+            List<int[]> failed) {
         int total = pages.size();
         List<List<String>> lines = new ArrayList<>();
         for (Page p : pages) {
@@ -118,7 +124,8 @@ public final class PdfClean {
         blank.forEach(bl::add);
         ArrayNode removed = skipped.putArray("removed");
         for (int i = 0; i < total;) {
-            String what = kind[i].equals("toc") ? "toc" : kind[i].equals("front") || kind[i].equals("back") ? why[i] : null;
+            String what = kind[i].equals("toc") ? "toc" : kind[i].equals("front")
+                    || kind[i].equals("back") ? why[i] : null;
             if (what == null) {
                 i++;
                 continue;
@@ -242,7 +249,8 @@ public final class PdfClean {
             long matching = page.stream().filter(l -> TOC_LINE.matcher(l).matches()).count();
             boolean heading = CONTENTS_HEADING.matcher(page.get(0)).matches() && matching >= 3;
             boolean mostly = matching >= 5 && matching * 2 >= page.size();
-            boolean goesOn = !toc.isEmpty() && toc.get(toc.size() - 1) == i - 1 && matching >= 3 && matching * 5 >= page.size() * 2;
+            boolean goesOn = !toc.isEmpty() && toc.get(toc.size() - 1) == i - 1 && matching >= 3
+                    && matching * 5 >= page.size() * 2;
             if (heading || mostly || goesOn) {
                 kind[i] = "toc";
                 toc.add(i);
@@ -346,13 +354,15 @@ public final class PdfClean {
         for (JsonNode e : outline) {
             String t = e.path("title").asText("");
             int page = e.path("page").asInt(0);
-            if (page >= 1 && page <= lines.size() && frontWhy(List.of(t), true) == null && !CONTENTS_HEADING.matcher(t).matches()) {
+            if (page >= 1 && page <= lines.size() && frontWhy(List.of(t), true) == null
+                    && !CONTENTS_HEADING.matcher(t).matches()) {
                 return page - 1;
             }
         }
         int limit = Math.min(lines.size(), Math.max(30, lines.size() / 5));
         for (int i = 0; i < limit; i++) {
-            if (kind[i].equals("content") && !lines.get(i).isEmpty() && CHAPTER_HEADING.matcher(lines.get(i).get(0)).find()) {
+            if (kind[i].equals("content") && !lines.get(i).isEmpty()
+                    && CHAPTER_HEADING.matcher(lines.get(i).get(0)).find()) {
                 return i;
             }
         }
@@ -395,7 +405,8 @@ public final class PdfClean {
         if (titleOnly) {
             return null;
         }
-        if (all.contains("all rights reserved") || all.contains("isbn") || all.matches(".*(©|\\(c\\)|copyright)\\s*\\d{4}.*")) {
+        if (all.contains("all rights reserved") || all.contains("isbn")
+                || all.matches(".*(©|\\(c\\)|copyright)\\s*\\d{4}.*")) {
             return "copyright";
         }
         int words = all.split("\\s+").length;

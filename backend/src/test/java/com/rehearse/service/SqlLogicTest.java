@@ -29,12 +29,14 @@ class SqlLogicTest {
         assertEquals("SELECT 1 /* ; */ + 1", SqlRunRequest.oneStatement("SELECT 1 /* ; */ + 1", "query"));
         assertEquals("", SqlRunRequest.oneStatement("  ", "query"));
 
-        for (String two : new String[] {"SELECT 1; SELECT 2", "DELETE FROM t; DROP TABLE t", "SELECT 1;\n/* x */ SELECT 2",
+        for (String two : new String[] {"SELECT 1; SELECT 2", "DELETE FROM t; DROP TABLE t",
+                "SELECT 1;\n/* x */ SELECT 2",
                 "SELECT 'a\\'; SELECT 2", "SELECT 1 # ; SELECT 2"}) {
             ApiException e = assertThrows(ApiException.class, () -> SqlRunRequest.oneStatement(two, "query"), two);
             assertEquals(400, e.status());
         }
-        ApiException big = assertThrows(ApiException.class, () -> SqlRunRequest.oneStatement("SELECT 1 " + " ".repeat(20_000), "query"));
+        ApiException big = assertThrows(ApiException.class,
+                () -> SqlRunRequest.oneStatement("SELECT 1 " + " ".repeat(20_000), "query"));
         assertEquals(413, big.status());
     }
 
@@ -76,7 +78,8 @@ class SqlLogicTest {
     @Test
     void badRequests() {
         String[][] cases = {
-                {"mode", "\"walk\""}, {"schema", "\"  \""}, {"schema", "null"}, {"query", "\"\""}, {"query", "\"SELECT 1; SELECT 2\""},
+                {"mode", "\"walk\""}, {"schema", "\"  \""}, {"schema", "null"}, {"query", "\"\""},
+                        {"query", "\"SELECT 1; SELECT 2\""},
                 {"reference", "null"}, {"datasets", "[]"}, {"datasets", "{}"}, {"datasets", "[1]"}, {"timeMs", "50"},
                 {"timeMs", "20000"}, {"timeMs", "\"fast\""}, {"check", "\"SELECT 1; SELECT 2\""}, {"query", "5"},
         };
@@ -103,7 +106,8 @@ class SqlLogicTest {
 
     static JsonNode table(String rows) {
         try {
-            return Json.MAPPER.readTree("{\"kind\":\"ok\",\"columns\":[\"a\",\"b\"],\"rows\":" + rows + ",\"truncated\":false}");
+            return Json.MAPPER.readTree("{\"kind\":\"ok\",\"columns\":[\"a\",\"b\"],\"rows\":" + rows
+                    + ",\"truncated\":false}");
         } catch (Exception e) {
             throw new AssertionError(e);
         }
@@ -111,18 +115,24 @@ class SqlLogicTest {
 
     @Test
     void comparing() throws Exception {
-        assertTrue(SqlChecker.same(table("[[\"1\",\"x\"],[\"2\",\"y\"]]"), table("[[\"2\",\"y\"],[\"1\",\"x\"]]"), false),
+        assertTrue(SqlChecker.same(table("[[\"1\",\"x\"],[\"2\",\"y\"]]"), table("[[\"2\",\"y\"],[\"1\",\"x\"]]"),
+                false),
                 "row order does not count");
-        assertFalse(SqlChecker.same(table("[[\"1\",\"x\"],[\"2\",\"y\"]]"), table("[[\"2\",\"y\"],[\"1\",\"x\"]]"), true),
+        assertFalse(SqlChecker.same(table("[[\"1\",\"x\"],[\"2\",\"y\"]]"), table("[[\"2\",\"y\"],[\"1\",\"x\"]]"),
+                true),
                 "unless the problem asks for an order");
-        assertTrue(SqlChecker.same(table("[[\"50000\",null]]"), table("[[\"50000.00\",null]]"), true), "numbers by value, NULL = NULL");
+        assertTrue(SqlChecker.same(table("[[\"50000\",null]]"), table("[[\"50000.00\",null]]"), true),
+                "numbers by value, NULL = NULL");
         assertFalse(SqlChecker.same(table("[[\"1\",null]]"), table("[[\"1\",\"\"]]"), true), "NULL is not empty text");
-        assertFalse(SqlChecker.same(table("[[\"1\",\"x\"],[\"1\",\"x\"]]"), table("[[\"1\",\"x\"]]"), false), "duplicates count");
-        assertFalse(SqlChecker.same(table("[[\"1\",\"x\"]]"), table("[[\"1\",\"X\"]]"), false), "text is compared exactly");
+        assertFalse(SqlChecker.same(table("[[\"1\",\"x\"],[\"1\",\"x\"]]"), table("[[\"1\",\"x\"]]"), false),
+                "duplicates count");
+        assertFalse(SqlChecker.same(table("[[\"1\",\"x\"]]"), table("[[\"1\",\"X\"]]"), false),
+                "text is compared exactly");
         assertTrue(SqlChecker.same(table("[]"), table("[]"), false));
         assertFalse(SqlChecker.same(table("[]"), table("[[\"1\",\"x\"]]"), false));
 
-        JsonNode oneColumn = Json.MAPPER.readTree("{\"kind\":\"ok\",\"columns\":[\"a\"],\"rows\":[],\"truncated\":false}");
+        JsonNode oneColumn = Json.MAPPER.readTree(
+                "{\"kind\":\"ok\",\"columns\":[\"a\"],\"rows\":[],\"truncated\":false}");
         assertFalse(SqlChecker.same(oneColumn, table("[]"), false), "the number of columns counts");
         JsonNode renamed = Json.MAPPER.readTree("{\"kind\":\"ok\",\"columns\":[\"p\",\"q\"],\"rows\":[[\"1\",\"x\"]]}");
         assertTrue(SqlChecker.same(renamed, table("[[\"1\",\"x\"]]"), false), "column names do not count");

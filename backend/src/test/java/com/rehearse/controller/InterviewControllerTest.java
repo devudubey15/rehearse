@@ -11,16 +11,23 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class InterviewControllerTest extends ApiTestBase {
 
-    static final String STATE = "{id:'iv1', startedAt:5, status:'live', settings:{round:'technical'}, plan:{topics:[]}, state:{phase:'topics'}}";
+    static final String STATE = "{id:'iv1', startedAt:5, status:'live', settings:{round:'technical'}, "
+            + "plan:{topics:[]}, state:{phase:'topics'}}";
 
     @Test
     void theInterviewIsSavedInPiecesAndReadBackWhole() throws Exception {
         assertEquals(204, get("/api/interview").status());
         assertEquals(204, put("/api/interview", j(STATE)).status());
-        assertEquals(204, put("/api/interview/turns/1", j("{interview:'iv1', who:'me', text:'An answer', via:'typed'}")).status());
+        assertEquals(204,
+                put("/api/interview/turns/1", j("{interview:'iv1', who:'me', text:'An answer', via:'typed'}"))
+                .status());
         assertEquals(204, put("/api/interview/turns/0", j("{interview:'iv1', who:'ai', text:'Hi'}")).status());
-        assertEquals(204, put("/api/interview/turns/1", j("{interview:'iv1', who:'me', text:'An answer', via:'typed', judgement:{score:3}}")).status());
-        assertEquals(204, put("/api/interview/editor", j("{interview:'iv1', code:'class A {}', query:null, designNotes:null}")).status());
+        assertEquals(204,
+                put("/api/interview/turns/1",
+                j("{interview:'iv1', who:'me', text:'An answer', via:'typed', judgement:{score:3}}")).status());
+        assertEquals(204,
+                put("/api/interview/editor", j("{interview:'iv1', code:'class A {}', query:null, designNotes:null}"))
+                .status());
         assertEquals(204, put("/api/interview/parts/topic-0", j("{interview:'iv1', piece:{score:7}}")).status());
 
         JsonNode iv = get("/api/interview").json();

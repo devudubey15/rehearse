@@ -76,7 +76,8 @@ class AiControllerTest extends ApiTestBase {
     String fakeProvider(Map<String, Object[]> replies) throws IOException {
         fake = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
         fake.createContext("/", ex -> {
-            String path = ex.getRequestURI().getPath() + (ex.getRequestURI().getRawQuery() == null ? "" : "?" + ex.getRequestURI().getRawQuery());
+            String path = ex.getRequestURI().getPath()
+                    + (ex.getRequestURI().getRawQuery() == null ? "" : "?" + ex.getRequestURI().getRawQuery());
             Map<String, String> h = new ConcurrentHashMap<>();
             for (String name : List.of("Authorization", "X-api-key", "Anthropic-version", "X-goog-api-key")) {
                 String v = ex.getRequestHeaders().getFirst(name);
@@ -87,7 +88,8 @@ class AiControllerTest extends ApiTestBase {
             seen.put(path, h);
             Object[] r = replies.get(path);
             int status = r == null ? 404 : (int) r[0];
-            byte[] body = (r == null ? "{\"error\":{\"message\":\"no such path\"}}" : (String) r[1]).getBytes(StandardCharsets.UTF_8);
+            byte[] body = (r == null ? "{\"error\":{\"message\":\"no such path\"}}" : (String) r[1])
+                    .getBytes(StandardCharsets.UTF_8);
             ex.getResponseHeaders().set("Content-Type", "application/json");
             ex.sendResponseHeaders(status, body.length);
             try (OutputStream out = ex.getResponseBody()) {
@@ -131,7 +133,8 @@ class AiControllerTest extends ApiTestBase {
         assertEquals("once", provider(r.json(), "qwen").path("limitEvery").asText());
         assertEquals("none", provider(r.json(), "ollama").path("limitEvery").asText());
         for (Provider p : Providers.ALL) {
-            assertTrue(p.id().equals("custom") || Providers.LIMIT_EVERY.containsKey(p.id()), "AI-42: a tag for " + p.id());
+            assertTrue(p.id().equals("custom") || Providers.LIMIT_EVERY.containsKey(p.id()),
+                    "AI-42: a tag for " + p.id());
         }
         assertTrue(gemini.path("keyUrl").asText().startsWith("https://"));
         assertTrue(gemini.has("training") && gemini.path("training").isNull());
@@ -162,7 +165,8 @@ class AiControllerTest extends ApiTestBase {
 
     @Test
     void savingAKeyNeverSendsItBack() throws Exception {
-        Reply saved = post("/api/config", j("{provider:'groq', models:{fast:'llama-small', main:'llama-big', best:''}, key:'" + KEY + "'}"));
+        Reply saved = post("/api/config",
+                j("{provider:'groq', models:{fast:'llama-small', main:'llama-big', best:''}, key:'" + KEY + "'}"));
         assertEquals(200, saved.status());
         assertTrue(saved.json().path("ok").asBoolean());
 
@@ -211,7 +215,8 @@ class AiControllerTest extends ApiTestBase {
 
     @Test
     void settingsNeedNoWriterRole() throws Exception {
-        Reply r = call("POST", "/api/config", j("{provider:'gemini', models:{main:'g'}, key:'k'}"), "window-bbbbbbbbbbbb2");
+        Reply r = call("POST", "/api/config", j("{provider:'gemini', models:{main:'g'}, key:'k'}"),
+                "window-bbbbbbbbbbbb2");
         assertEquals(200, r.status());
         Reply chain = call("PUT", "/api/ai/chain", j("{order:['gemini']}"), null);
         assertEquals(200, chain.status());
@@ -221,7 +226,8 @@ class AiControllerTest extends ApiTestBase {
 
     @Test
     void removingTheKeyKeepsBaseAndModels() throws Exception {
-        post("/api/config", j("{provider:'ollama', base:'http://127.0.0.1:9999/v1', models:{main:'m'}, key:'" + KEY + "'}"));
+        post("/api/config",
+                j("{provider:'ollama', base:'http://127.0.0.1:9999/v1', models:{main:'m'}, key:'" + KEY + "'}"));
         Reply r = delete("/api/config/ollama/key");
         assertEquals(200, r.status());
         assertTrue(r.json().path("ok").asBoolean());
@@ -336,8 +342,10 @@ class AiControllerTest extends ApiTestBase {
         post("/api/config", j("{provider:'custom', base:'" + base + "/v1', models:{main:'m1'}, key:'first-key-1234'}"));
         String id = post("/api/config/custom/accounts", j("{}")).json().path("account").asText();
         assertEquals("custom.2", id);
-        assertEquals(base + "/v1", provider(get("/api/config").json(), id).path("base").asText(), "the address comes along");
-        post("/api/config", j("{provider:'custom.2', base:'" + base + "/v1', models:{main:'m1'}, key:'second-key-1234'}"));
+        assertEquals(base + "/v1", provider(get("/api/config").json(), id).path("base").asText(),
+                "the address comes along");
+        post("/api/config",
+                j("{provider:'custom.2', base:'" + base + "/v1', models:{main:'m1'}, key:'second-key-1234'}"));
         assertEquals("[\"m1\"]", get("/api/models?provider=custom.2").json().path("models").toString());
         assertEquals("Bearer second-key-1234", seen.get("/v1/models").get("authorization"));
         get("/api/models?provider=custom");
@@ -357,7 +365,8 @@ class AiControllerTest extends ApiTestBase {
         }
         assertEquals(400, post("/api/config/groq/accounts", j("{}")).status());
         assertFalse(provider(get("/api/config").json(), "groq").path("canAddAccount").asBoolean());
-        assertEquals(400, post("/api/config", j("{provider:'groq.10', models:{}}")).status(), "only accounts that exist");
+        assertEquals(400, post("/api/config", j("{provider:'groq.10', models:{}}")).status(),
+                "only accounts that exist");
     }
 
     @Test
@@ -369,7 +378,8 @@ class AiControllerTest extends ApiTestBase {
         assertFalse(r.json().path("chain").toString().contains("groq.2"));
         assertEquals(Providers.ALL.size(), get("/api/config").json().path("providers").size());
         assertFalse(Files.readString(app.dirs.configFile()).contains(KEY));
-        assertEquals("groq.2", post("/api/config/groq/accounts", j("{}")).json().path("account").asText(), "the number is free again");
+        assertEquals("groq.2", post("/api/config/groq/accounts", j("{}")).json().path("account").asText(),
+                "the number is free again");
     }
 
     @Test
@@ -394,7 +404,8 @@ class AiControllerTest extends ApiTestBase {
 
         // the same name again is refused; a second account is fine
         assertEquals(400, post("/api/config/providers", j("{name:'together ai', base:'" + base + "/v1'}")).status());
-        assertEquals("my-together-ai.2", post("/api/config/my-together-ai/accounts", j("{}")).json().path("account").asText());
+        assertEquals("my-together-ai.2",
+                post("/api/config/my-together-ai/accounts", j("{}")).json().path("account").asText());
 
         // removing it deletes it with its accounts
         Reply gone = delete("/api/config/my-together-ai");
@@ -407,9 +418,15 @@ class AiControllerTest extends ApiTestBase {
     void yourOwnAiNeedsANameAndAnAddress() throws Exception {
         assertEquals(400, post("/api/config/providers", j("{name:'', base:'https://x.example/v1'}")).status());
         assertEquals(400, post("/api/config/providers", j("{name:'X', base:'file:///etc/passwd'}")).status());
-        assertEquals(400, post("/api/config/providers", j("{name:'Google Gemini', base:'https://x.example/v1'}")).status(), "a table name");
-        assertEquals("my-ai", post("/api/config/providers", j("{name:'???', base:'https://x.example/v1'}")).json().path("account").asText());
-        assertEquals("my-ai-2", post("/api/config/providers", j("{name:'!!!', base:'https://x.example/v1'}")).json().path("account").asText());
+        assertEquals(400,
+                post("/api/config/providers", j("{name:'Google Gemini', base:'https://x.example/v1'}")).status(),
+                "a table name");
+        assertEquals("my-ai",
+                post("/api/config/providers", j("{name:'???', base:'https://x.example/v1'}")).json().path("account")
+                .asText());
+        assertEquals("my-ai-2",
+                post("/api/config/providers", j("{name:'!!!', base:'https://x.example/v1'}")).json().path("account")
+                .asText());
     }
 
     @Test
@@ -419,16 +436,21 @@ class AiControllerTest extends ApiTestBase {
         assertTrue(cf.path("baseHint").asText().contains("<account ID>"));
         post("/api/config", j("{provider:'cloudflare', models:{main:'@cf/x'}, key:'" + KEY + "'}"));
         assertEquals("no_base", provider(get("/api/config").json(), "cloudflare").path("notReady").asText());
-        assertEquals("Enter your Cloudflare Account ID first.", get("/api/models?provider=cloudflare").json().path("error").asText());
+        assertEquals("Enter your Cloudflare Account ID first.",
+                get("/api/models?provider=cloudflare").json().path("error").asText());
         // AI-40: only a Workers AI address with a 32-character account ID, never the token check address
-        Reply bad = post("/api/config", j("{provider:'cloudflare', models:{main:'@cf/x'}, base:'https://api.cloudflare.com/client/v4/user/tokens/verify'}"));
+        Reply bad = post("/api/config",
+                j("{provider:'cloudflare', models:{main:'@cf/x'}, "
+                        + "base:'https://api.cloudflare.com/client/v4/user/tokens/verify'}"));
         assertEquals(400, bad.status());
         assertTrue(bad.json().path("message").asText().contains("Account ID"));
         String good = "https://api.cloudflare.com/client/v4/accounts/0123456789abcdef0123456789abcdef/ai/v1";
-        assertEquals(200, post("/api/config", j("{provider:'cloudflare', models:{main:'@cf/x'}, base:'" + good + "'}")).status());
+        assertEquals(200,
+                post("/api/config", j("{provider:'cloudflare', models:{main:'@cf/x'}, base:'" + good + "'}")).status());
         JsonNode after = provider(get("/api/config").json(), "cloudflare");
         assertEquals(good, after.path("base").asText());
-        assertTrue(after.path("notReady").isNull() || after.path("notReady").asText().isEmpty() || !after.path("notReady").asText().equals("no_base"));
+        assertTrue(after.path("notReady").isNull() || after.path("notReady").asText().isEmpty()
+                || !after.path("notReady").asText().equals("no_base"));
     }
 
     // ---------- testing a key (AI-38) ----------
@@ -442,7 +464,8 @@ class AiControllerTest extends ApiTestBase {
             int status;
             String out;
             String type = "application/json";
-            java.util.regex.Matcher mm = java.util.regex.Pattern.compile("\"model\"\\s*:\\s*\"([^\"]+)\"").matcher(body);
+            java.util.regex.Matcher mm = java.util.regex.Pattern.compile("\"model\"\\s*:\\s*\"([^\"]+)\"")
+                    .matcher(body);
             String model = mm.find() ? mm.group(1) : "";
             asked.add(model);
             if (!("Bearer " + goodKey).equals(auth)) {
@@ -454,7 +477,8 @@ class AiControllerTest extends ApiTestBase {
                 ex.getResponseHeaders().set("retry-after", "300");
             } else if (body.contains("\"paid-model\"")) {
                 status = 429;
-                out = "{\"error\":{\"message\":\"Quota exceeded for metric: free_tier_requests, limit: 0, model: paid-model\"}}";
+                out = "{\"error\":{\"message\":\"Quota exceeded for metric: free_tier_requests, limit: 0, model: "
+                        + "paid-model\"}}";
             } else if (body.contains("\"busy-model\"")) {
                 status = 429;
                 out = "{\"error\":{\"message\":\"Too many requests, limit: 15 per minute\"}}";
@@ -494,9 +518,12 @@ class AiControllerTest extends ApiTestBase {
     @Test
     void aKeyTestSaysWhichModelsWorkAndKeepsIt() throws Exception {
         String base = fakeChat("good-key-1234");
-        post("/api/config", j("{provider:'custom', base:'" + base + "', models:{main:'ok-model'}, key:'good-key-1234'}"));
-        assertEquals("not_checked", provider(get("/api/config").json(), "custom").path("check").asText(), "Ready only after a check (AI-10)");
-        Reply r = post("/api/ai/test/custom", j("{models:['ok-model','paid-model','busy-model','gone-model','ok-model','agent-model']}"));
+        post("/api/config",
+                j("{provider:'custom', base:'" + base + "', models:{main:'ok-model'}, key:'good-key-1234'}"));
+        assertEquals("not_checked", provider(get("/api/config").json(), "custom").path("check").asText(),
+                "Ready only after a check (AI-10)");
+        Reply r = post("/api/ai/test/custom",
+                j("{models:['ok-model','paid-model','busy-model','gone-model','ok-model','agent-model']}"));
         assertEquals(200, r.status());
         assertEquals("ok", provider(get("/api/config").json(), "custom").path("check").asText());
         JsonNode res = r.json().path("results");
@@ -523,23 +550,31 @@ class AiControllerTest extends ApiTestBase {
 
     /** POST /api/chat, keeping the reply headers. */
     java.net.http.HttpResponse<String> chatRaw(String loose) throws Exception {
-        return http.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://127.0.0.1:" + server.port() + "/api/chat"))
-                .header("X-MI-Token", server.token()).POST(java.net.http.HttpRequest.BodyPublishers.ofString(j(loose).toString())).build(),
+        return http.send(
+                java.net.http.HttpRequest.newBuilder(
+                java.net.URI.create("http://127.0.0.1:" + server.port() + "/api/chat"))
+                .header("X-MI-Token", server.token())
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofString(j(loose).toString())).build(),
                 java.net.http.HttpResponse.BodyHandlers.ofString());
     }
 
     @Test
     void theNextWorkingModelAnswersWhenTheChosenOneIsAtItsLimit() throws Exception {
         String base = fakeChat("good-key-1234");
-        post("/api/config", j("{provider:'custom', base:'" + base + "', models:{fast:'big-model', main:'big-model', best:'big-model'}, key:'good-key-1234'}"));
-        assertEquals(200, post("/api/ai/test/custom", j("{models:['big-model','quick-lite','other-model','paid-model']}")).status());
+        post("/api/config",
+                j("{provider:'custom', base:'" + base
+                + "', models:{fast:'big-model', main:'big-model', best:'big-model'}, key:'good-key-1234'}"));
+        assertEquals(200,
+                post("/api/ai/test/custom", j("{models:['big-model','quick-lite','other-model','paid-model']}"))
+                .status());
 
         busyNow.add("big-model");
         asked.clear();
         var r = chatRaw("{provider:'custom', tier:'quick', prompt:'Hi'}");
         assertEquals(200, r.statusCode(), r.body());
         assertEquals("OK", r.body());
-        assertEquals("other-model", r.headers().firstValue("X-Rehearse-Model").orElse(null), "AI-39: the same kind (full) first");
+        assertEquals("other-model", r.headers().firstValue("X-Rehearse-Model").orElse(null),
+                "AI-39: the same kind (full) first");
         assertEquals(List.of("big-model", "other-model"), asked);
 
         asked.clear();
@@ -555,13 +590,16 @@ class AiControllerTest extends ApiTestBase {
         assertEquals(List.of("other-model", "quick-lite"), asked, "never a model that did not work in the check");
         r = chatRaw("{provider:'custom', prompt:'Fourth'}");
         assertEquals(429, r.statusCode());
-        assertTrue(Json.MAPPER.readTree(r.body()).path("retryAt").asLong() > System.currentTimeMillis(), "all limited: the soonest retryAt");
+        assertTrue(Json.MAPPER.readTree(r.body()).path("retryAt").asLong() > System.currentTimeMillis(),
+                "all limited: the soonest retryAt");
     }
 
     @Test
     void everyTierUsesTheOneModel() throws Exception {
         String base = fakeChat("good-key-1234");
-        post("/api/config", j("{provider:'custom', base:'" + base + "', models:{fast:'small-x', main:'main-x', best:'best-x'}, key:'good-key-1234'}"));
+        post("/api/config",
+                j("{provider:'custom', base:'" + base
+                + "', models:{fast:'small-x', main:'main-x', best:'best-x'}, key:'good-key-1234'}"));
         for (String tier : List.of("quick", "default", "complex")) {
             asked.clear();
             assertEquals(200, chatRaw("{provider:'custom', tier:'" + tier + "', prompt:'Hi'}").statusCode());
@@ -590,8 +628,10 @@ class AiControllerTest extends ApiTestBase {
         String base = fakeChat("good-key-1234");
         post("/api/config", j("{provider:'custom', base:'" + base + "', models:{main:'a'}, key:'good-key-1234'}"));
         // the page checks one model per request; "worked" says an earlier one of this check answered
-        assertTrue(post("/api/ai/test/custom", j("{models:['a']}")).json().path("results").get(0).path("ok").asBoolean());
-        JsonNode closed = post("/api/ai/test/custom", j("{models:['closed-model'], worked:true}")).json().path("results").get(0);
+        assertTrue(post("/api/ai/test/custom", j("{models:['a']}")).json().path("results").get(0).path("ok")
+                .asBoolean());
+        JsonNode closed = post("/api/ai/test/custom", j("{models:['closed-model'], worked:true}")).json()
+                .path("results").get(0);
         assertEquals("no_access", closed.path("code").asText());
         JsonNode p = provider(get("/api/config").json(), "custom");
         assertEquals("ok", p.path("check").asText());
@@ -601,7 +641,9 @@ class AiControllerTest extends ApiTestBase {
         assertEquals("no_access", res.get(1).path("code").asText());
         assertTrue(res.get(2).path("ok").asBoolean());
         // without a working model first, a 403 is still a bad key
-        assertEquals("bad_key", post("/api/ai/test/custom", j("{models:['closed-model']}")).json().path("results").get(0).path("code").asText());
+        assertEquals("bad_key",
+                post("/api/ai/test/custom", j("{models:['closed-model']}")).json().path("results").get(0).path("code")
+                .asText());
     }
 
     @Test
@@ -618,7 +660,8 @@ class AiControllerTest extends ApiTestBase {
         assertTrue(res.get(1).path("notTried").asBoolean());
         JsonNode p = provider(get("/api/config").json(), "custom");
         assertEquals("needs_plan", p.path("check").asText());
-        assertEquals("You need a subscription to access this API.", p.path("checked").path("plan-model").path("message").asText());
+        assertEquals("You need a subscription to access this API.",
+                p.path("checked").path("plan-model").path("message").asText());
         // an account that worked before and now answers 402 (its credit ended) is not Ready any more
         post("/api/ai/test/custom", j("{models:['a']}"));
         assertEquals("ok", provider(get("/api/config").json(), "custom").path("check").asText());
@@ -670,7 +713,8 @@ class AiControllerTest extends ApiTestBase {
 
     @Test
     void aKeyTestNeedsSetupAndModels() throws Exception {
-        assertEquals("not_ready", post("/api/ai/test/groq", j("{models:['x']}")).json().path("results").get(0).path("code").asText());
+        assertEquals("not_ready",
+                post("/api/ai/test/groq", j("{models:['x']}")).json().path("results").get(0).path("code").asText());
         assertEquals(400, post("/api/ai/test/groq", j("{models:[]}")).status());
         assertEquals(400, post("/api/ai/test/nope", j("{models:['x']}")).status());
         StringBuilder many = new StringBuilder("{models:[");
@@ -729,14 +773,16 @@ class AiControllerTest extends ApiTestBase {
 
     @Test
     void claudeCodeModelsAreFixed() throws Exception {
-        assertEquals("[\"haiku\",\"sonnet\",\"opus\"]", get("/api/models?provider=claude-code").json().path("models").toString());
+        assertEquals("[\"haiku\",\"sonnet\",\"opus\"]",
+                get("/api/models?provider=claude-code").json().path("models").toString());
     }
 
     @Test
     void openAiCompatibleListIsSortedWithInfo() throws Exception {
         String base = fakeProvider(Map.of("/v1/models", new Object[] {200,
                 "{\"data\":[{\"id\":\"zeta\",\"context_window\":131072},{\"id\":\"alpha\"},"
-                        + "{\"id\":\"vis\",\"context_length\":8192,\"architecture\":{\"input_modalities\":[\"text\",\"image\"]}},{\"x\":1}]}"}));
+                        + "{\"id\":\"vis\",\"context_length\":8192,\"architecture\":{\"input_modalities\":[\"text\","
+                        + "\"image\"]}},{\"x\":1}]}"}));
         post("/api/config", j("{provider:'custom', base:'" + base + "/v1/', models:{main:'m'}, key:'" + KEY + "'}"));
         Reply r = get("/api/models?provider=custom");
         assertEquals(200, r.status());
@@ -756,7 +802,9 @@ class AiControllerTest extends ApiTestBase {
 
     @Test
     void aRejectedKeyIsAnErrorWithoutTheKey() throws Exception {
-        String base = fakeProvider(Map.of("/v1/models", new Object[] {401, "{\"error\":{\"message\":\"Incorrect API key " + KEY + "\"}}"}));
+        String base = fakeProvider(
+                Map.of("/v1/models",
+                new Object[] {401, "{\"error\":{\"message\":\"Incorrect API key " + KEY + "\"}}"}));
         post("/api/config", j("{provider:'custom', base:'" + base + "/v1', models:{main:'m'}, key:'" + KEY + "'}"));
         Reply r = get("/api/models?provider=custom");
         assertEquals(200, r.status());
@@ -776,10 +824,13 @@ class AiControllerTest extends ApiTestBase {
     @Test
     void geminiKeepsOnlyChatModels() throws Exception {
         String base = fakeProvider(Map.of("/v1beta/models?pageSize=1000", new Object[] {200,
-                "{\"models\":[{\"name\":\"models/gemini-b\",\"inputTokenLimit\":1048576,\"supportedGenerationMethods\":[\"generateContent\"]},"
+                "{\"models\":[{\"name\":\"models/gemini-b\",\"inputTokenLimit\":1048576,"
+                + "\"supportedGenerationMethods\":[\"generateContent\"]},"
                         + "{\"name\":\"models/embed\",\"supportedGenerationMethods\":[\"embedContent\"]},"
-                        + "{\"name\":\"models/gemini-a\",\"supportedGenerationMethods\":[\"countTokens\",\"generateContent\"]}]}"}));
-        ObjectNode out = new Models(TestChatProviders.http(ai.upstream, ai.anthropic)).list(Providers.find("gemini"), base + "/v1beta", KEY);
+                        + "{\"name\":\"models/gemini-a\",\"supportedGenerationMethods\":[\"countTokens\","
+                        + "\"generateContent\"]}]}"}));
+        ObjectNode out = new Models(TestChatProviders.http(ai.upstream, ai.anthropic))
+                .list(Providers.find("gemini"), base + "/v1beta", KEY);
         assertEquals("[\"gemini-a\",\"gemini-b\"]", out.path("models").toString());
         assertEquals(1048576, out.path("info").path("gemini-b").path("context").asInt());
         assertEquals(KEY, seen.get("/v1beta/models?pageSize=1000").get("x-goog-api-key"));
@@ -788,9 +839,12 @@ class AiControllerTest extends ApiTestBase {
     @Test
     void anthropicFollowsPagesWithTheKey() throws Exception {
         String base = fakeProvider(Map.of(
-                "/v1/models?limit=1000", new Object[] {200, "{\"data\":[{\"id\":\"claude-b\"}],\"has_more\":true,\"last_id\":\"claude-b\"}"},
-                "/v1/models?limit=1000&after_id=claude-b", new Object[] {200, "{\"data\":[{\"id\":\"claude-a\"}],\"has_more\":false}"}));
-        ObjectNode out = new Models(TestChatProviders.http(ai.upstream, ai.anthropic)).list(Providers.find("anthropic"), base, KEY);
+                "/v1/models?limit=1000",
+                new Object[] {200, "{\"data\":[{\"id\":\"claude-b\"}],\"has_more\":true,\"last_id\":\"claude-b\"}"},
+                "/v1/models?limit=1000&after_id=claude-b",
+                new Object[] {200, "{\"data\":[{\"id\":\"claude-a\"}],\"has_more\":false}"}));
+        ObjectNode out = new Models(TestChatProviders.http(ai.upstream, ai.anthropic))
+                .list(Providers.find("anthropic"), base, KEY);
         assertEquals("[\"claude-b\",\"claude-a\"]", out.path("models").toString());
         Map<String, String> h = seen.get("/v1/models?limit=1000");
         assertEquals(KEY, h.get("x-api-key"));
@@ -800,11 +854,13 @@ class AiControllerTest extends ApiTestBase {
     @Test
     void anthropicWithoutKeyUsesTheAntSignIn() throws Exception {
         Models m = new Models(TestChatProviders.http(ai.upstream, ai.anthropic));
-        AiError none = assertThrows(AiError.class, () -> m.list(Providers.find("anthropic"), "http://127.0.0.1:1", null));
+        AiError none = assertThrows(AiError.class,
+                () -> m.list(Providers.find("anthropic"), "http://127.0.0.1:1", null));
         assertEquals("no_key", none.code());
 
         script("ant", "[ \"$1 $2 $3\" = \"auth print-credentials --access-token\" ] && echo tok-from-ant");
-        String base = fakeProvider(Map.of("/v1/models?limit=1000", new Object[] {200, "{\"data\":[{\"id\":\"claude-x\"}]}"}));
+        String base = fakeProvider(
+                Map.of("/v1/models?limit=1000", new Object[] {200, "{\"data\":[{\"id\":\"claude-x\"}]}"}));
         assertEquals("[\"claude-x\"]", m.list(Providers.find("anthropic"), base, null).path("models").toString());
         assertEquals("Bearer tok-from-ant", seen.get("/v1/models?limit=1000").get("authorization"));
         assertNull(seen.get("/v1/models?limit=1000").get("x-api-key"));
@@ -815,7 +871,9 @@ class AiControllerTest extends ApiTestBase {
     @Test
     void noReplyEverHoldsAKey() throws Exception {
         for (String id : List.of("anthropic", "openai", "gemini", "groq", "openrouter", "custom")) {
-            post("/api/config", j("{provider:'" + id + "', base:'http://127.0.0.1:1/v1', models:{main:'m'}, key:'" + KEY + "-" + id + "'}"));
+            post("/api/config",
+                    j("{provider:'" + id + "', base:'http://127.0.0.1:1/v1', models:{main:'m'}, key:'" + KEY + "-" + id
+                    + "'}"));
         }
         List<String> texts = new ArrayList<>();
         texts.add(get("/api/config").text());

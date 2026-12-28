@@ -7,11 +7,16 @@ import com.rehearse.service.PdfJobService;
 
 import java.io.IOException;
 
+import static com.rehearse.common.http.Router.Access.OPEN;
+
 /**
  * Reading PDFs (docs/api/09-pdf.md): the controller. Nothing here stores data in the data folder, so there is no
  * writer check. The work itself is in {@link PdfJobService}.
  */
 public final class PdfController {
+
+    /** The largest JSON body this controller reads. */
+    private static final long PAGES_BODY = 64 * 1024;
 
     private final PdfJobService jobs;
 
@@ -20,15 +25,32 @@ public final class PdfController {
     }
 
     public void register(Router r) {
-        r.add("POST", "/api/pdf", Router.Access.OPEN, this::upload);
-        r.get("/api/pdf/{job}", req -> Response.ok(jobs.progress(req.param("job"))));
-        r.get("/api/pdf/{job}/result", req -> Response.ok(jobs.result(req.param("job"))));
-        r.add("POST", "/api/pdf/{job}/images", Router.Access.OPEN,
-                req -> Response.ok(jobs.images(req.param("job"), req.json(64 * 1024).get("pages"))));
-        r.add("DELETE", "/api/pdf/{job}", Router.Access.OPEN, req -> {
-            jobs.delete(req.param("job"));
-            return Response.empty();
-        });
+        r.post("/api/pdf", OPEN, this::upload);
+        r.get("/api/pdf/{job}", this::progress);
+        r.get("/api/pdf/{job}/result", this::result);
+        r.post("/api/pdf/{job}/images", OPEN, this::images);
+        r.delete("/api/pdf/{job}", OPEN, this::delete);
+    }
+
+    /** How far the reading has got. */
+    private Response progress(Request req) throws IOException {
+        return Response.ok(jobs.progress(req.param("job")));
+    }
+
+    /** The text of every page, once read. */
+    private Response result(Request req) throws IOException {
+        return Response.ok(jobs.result(req.param("job")));
+    }
+
+    /** Images of scanned pages, for the AI to read (NOTE-04). */
+    private Response images(Request req) throws IOException {
+        return Response.ok(jobs.images(req.param("job"), req.json(PAGES_BODY).get("pages")));
+    }
+
+    /** Stops the reading and removes its files. */
+    private Response delete(Request req) throws IOException {
+        jobs.delete(req.param("job"));
+        return Response.empty();
     }
 
     /** The body is the PDF's bytes, streamed to a file (never held in memory whole). Reply 202. */

@@ -52,7 +52,8 @@ public abstract class ApiTestBase {
     protected void startServer() throws Exception {
         Path front = tmp.resolve("frontend");
         Files.createDirectories(front.resolve("fonts"));
-        Files.writeString(front.resolve("index.html"), "<!doctype html><html><head><title>t</title></head><body></body></html>");
+        Files.writeString(front.resolve("index.html"),
+                "<!doctype html><html><head><title>t</title></head><body></body></html>");
         Files.writeString(front.resolve("icon.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"/>");
         DataDir dirs = new DataDir(tmp.resolve("share/rehearse"), tmp.resolve("config/rehearse"));
         Store store = new Store(dirs);
@@ -101,7 +102,8 @@ public abstract class ApiTestBase {
             b.header("X-MI-Window", window);
         }
         String text = body == null ? null : body instanceof String s ? s : Json.MAPPER.writeValueAsString(body);
-        b.method(method, text == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(text));
+        b.method(method,
+                text == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(text));
         HttpResponse<String> r = http.send(b.build(), HttpResponse.BodyHandlers.ofString());
         JsonNode json = null;
         if (!r.body().isEmpty() && r.headers().firstValue("Content-Type").orElse("").startsWith("application/json")) {

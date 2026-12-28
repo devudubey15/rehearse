@@ -45,7 +45,9 @@ public final class Launcher {
     private final DataDir dirs;
     private final List<String> serverCommand;
 
-    /** {@code serverCommand}: the command that starts the server ({@link #serverCommand(DataDir, List)} outside tests). */
+    /**
+     * {@code serverCommand}: the command that starts the server ({@link #serverCommand(DataDir, List)} outside tests).
+     */
     public Launcher(Env env, DataDir dirs, List<String> serverCommand) {
         this.env = env;
         this.dirs = dirs;
@@ -184,7 +186,8 @@ public final class Launcher {
         try {
             HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2))
                     .proxy(HttpClient.Builder.NO_PROXY).build();
-            HttpResponse<String> r = client.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/health"))
+            HttpResponse<String> r = client.send(
+                    HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/health"))
                     .timeout(Duration.ofSeconds(2)).build(), HttpResponse.BodyHandlers.ofString());
             JsonNode health = Json.MAPPER.readTree(r.body());
             return r.statusCode() == 200 && "rehearse".equals(health.path("app").asText()) ? port : 0;
@@ -208,7 +211,7 @@ public final class Launcher {
         Files.move(tmp, runFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     }
 
-    /** Removed by the server as it stops, but only while it is still its own (like server.py). */
+    /** Removed by the server as it stops, but only while it is still its own: a newer server may have written it. */
     public static void removeRunFile(Path runFile, long pid) {
         try {
             if (Json.MAPPER.readTree(runFile.toFile()).path("pid").asLong(-1) == pid) {

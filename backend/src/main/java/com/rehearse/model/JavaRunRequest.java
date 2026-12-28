@@ -57,7 +57,8 @@ public record JavaRunRequest(String mode, String code, List<Test> tests, String 
             if (!x.isObject()) {
                 throw ApiException.badRequest("Each test must be an object.");
             }
-            Test test = new Test(text(x, "id", "t" + (tests.size() + 1)), text(x, "input", ""), text(x, "expected", ""));
+            Test test = new Test(text(x, "id", "t" + (tests.size() + 1)), text(x, "input", ""),
+                    text(x, "expected", ""));
             chars += test.input().length() + test.expected().length();
             tests.add(test);
         }

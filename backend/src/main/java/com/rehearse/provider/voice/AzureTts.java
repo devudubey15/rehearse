@@ -46,7 +46,8 @@ public final class AzureTts extends BaseTts {
     @Override
     public List<Map<String, String>> voices(String base, String key) {
         List<Map<String, String>> out = new ArrayList<>();
-        JsonNode j = upstream.getJson(base + "/cognitiveservices/voices/list", Map.of("Ocp-Apim-Subscription-Key", key), name());
+        JsonNode j = upstream.getJson(base + "/cognitiveservices/voices/list",
+                Map.of("Ocp-Apim-Subscription-Key", key), name());
         for (JsonNode v : j) {
             String lang = v.path("Locale").asText("");
             String id = v.path("ShortName").asText("");
@@ -63,7 +64,8 @@ public final class AzureTts extends BaseTts {
         String voiceLang = c.voice().matches("^[a-z]{2}-[A-Z]{2}-.*") ? c.voice().substring(0, 5) : c.lang();
         int percent = (int) Math.round((c.rate() - 1.0) * 100);
         String ssml = "<speak version='1.0' xml:lang='" + voiceLang + "' xmlns='http://www.w3.org/2001/10/synthesis'>"
-                + "<voice name='" + c.voice() + "'><prosody rate='" + (percent >= 0 ? "+" : "") + percent + "%'>" + xml(c.text())
+                + "<voice name='" + c.voice() + "'><prosody rate='" + (percent >= 0 ? "+" : "") + percent + "%'>"
+                + xml(c.text())
                 + "</prosody></voice></speak>";
         Map<String, String> h = new LinkedHashMap<>();
         h.put("Ocp-Apim-Subscription-Key", c.key());
@@ -74,6 +76,7 @@ public final class AzureTts extends BaseTts {
     }
 
     private static String xml(String t) {
-        return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&apos;");
+        return t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
+                .replace("'", "&apos;");
     }
 }

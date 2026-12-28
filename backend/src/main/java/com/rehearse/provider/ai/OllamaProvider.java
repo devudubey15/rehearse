@@ -61,7 +61,8 @@ public final class OllamaProvider extends OpenAiCompatibleProvider {
             req.images().forEach(i -> imgs.add(i.base64()));
         }
         body.putObject("options").put("num_ctx", numCtx(req.prompt().length()));
-        try (Upstream.Stream s = upstream.post(base + "/api/chat", bytes(body), Map.of("content-type", "application/json"), "Ollama", call)) {
+        try (Upstream.Stream s = upstream.post(base + "/api/chat", bytes(body),
+                Map.of("content-type", "application/json"), "Ollama", call)) {
             for (String line; (line = s.line()) != null;) {
                 if (line.isBlank()) {
                     continue;

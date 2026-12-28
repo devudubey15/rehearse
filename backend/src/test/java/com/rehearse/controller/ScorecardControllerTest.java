@@ -14,18 +14,23 @@ class ScorecardControllerTest extends ApiTestBase {
     static String body(String id, long at) {
         return "{scorecard:{id:'" + id + "', at:" + at + ", minutes:22,"
                 + " settings:{type:'notes', role:'Java Developer', round:'technical', exp:'fresher'},"
-                + " evaluation:{overall:6.4, verdict:'Lean hire', english:{score:5.5, hindiCount:2, patterns:[{name:'past tense', count:3}]},"
+                + " evaluation:{overall:6.4, verdict:'Lean hire', english:{score:5.5, hindiCount:2, "
+                + "patterns:[{name:'past tense', count:3}]},"
                 + "  communication:{score:7, habit:'answer_first'},"
                 + "  questions:[{n:0, q:'What is polymorphism?', score:3, subject:'Java', topic:'Polymorphism'},"
                 + "             {n:1, q:'Reverse a list', score:5, kind:'coding', topic:'Linked lists'},"
                 + "             {n:2, q:'Index?', score:1, subject:'SQL', topic:'indexing'}]},"
-                + " stats:{wpm:112, fillersPerMin:0.8, voicePct:80}, focus:{habit:'answer_first'}, turns:[{who:'ai', text:'Hi'}]},"
+                + " stats:{wpm:112, fillersPerMin:0.8, voicePct:80}, focus:{habit:'answer_first'}, turns:[{who:'ai', "
+                + "text:'Hi'}]},"
                 + " revision:["
-                + "  {kind:'question', question:0, text:'What is polymorphism?', keyPoints:['dispatch'], subject:'Java', topic:'Polymorphism'},"
+                + "  {kind:'question', question:0, text:'What is polymorphism?', keyPoints:['dispatch'], "
+                + "subject:'Java', topic:'Polymorphism'},"
                 + "  {kind:'question', question:2, text:'Index?', subject:'SQL', topic:'Indexing'},"
-                + "  {kind:'question', question:1, text:'q3'}, {kind:'question', question:3, text:'q4 is over the cap'}],"
+                + "  {kind:'question', question:1, text:'q3'}, {kind:'question', question:3, text:'q4 is over the "
+                + "cap'}],"
                 + " englishPatterns:{answers:9, patterns:["
-                + "  {id:'past_tense_projects', label:'Past tense for projects', rule:'A finished project is told in the past.', hits:3,"
+                + "  {id:'past_tense_projects', label:'Past tense for projects', rule:'A finished project is told in "
+                + "the past.', hits:3,"
                 + "   examples:[{said:'I am building a chat app', better:'I built a chat app'}]},"
                 + "  {id:'basically', label:'Saying basically', rule:'Start with the answer.', hits:0}]}}";
     }
@@ -66,7 +71,8 @@ class ScorecardControllerTest extends ApiTestBase {
         // Sending it again (after a 507, say) adds nothing twice.
         assertEquals(201, post("/api/scorecards", j(body("sc1", 1766300000000L))).status());
         assertEquals(3, get("/api/revision").json().path("items").size());
-        assertEquals(1, get("/api/english/patterns").json().path("patterns").get(0).path("seen").size(), "counted once");
+        assertEquals(1, get("/api/english/patterns").json().path("patterns").get(0).path("seen").size(),
+                "counted once");
         assertEquals(1, get("/api/progress").json().path("entries").size());
         assertEquals(3, get("/api/topics").json().path("subjects").size());
         assertEquals(1, get("/api/calendar").json().path("days").path("2026-12-21").path("interviews").asInt());
@@ -105,11 +111,13 @@ class ScorecardControllerTest extends ApiTestBase {
     @Test
     void recheckChangesTheScoreProgressAndRevision() throws Exception {
         post("/api/scorecards", j(body("sc1", 1000)));
-        Reply r = post("/api/scorecards/sc1/questions/2/recheck", j("{score:4, reason:'Named the B+ tree.', provider:'anthropic', model:'best'}"));
+        Reply r = post("/api/scorecards/sc1/questions/2/recheck",
+                j("{score:4, reason:'Named the B+ tree.', provider:'anthropic', model:'best'}"));
         assertEquals(200, r.status(), r.text());
         assertEquals(4, r.json().path("score").asInt());
         assertEquals(1, r.json().path("rechecked").path("from").asInt());
-        assertEquals(4, get("/api/progress").json().path("entries").get(0).path("questions").get(2).path("score").asInt());
+        assertEquals(4,
+                get("/api/progress").json().path("entries").get(0).path("questions").get(2).path("score").asInt());
         assertEquals(404, get("/api/revision/sc1-q2").status(), "the item left the list");
         assertEquals("recheck", app.store.read("revision/sc1-q2.json").path("removedBy").asText());
         assertEquals(409, post("/api/scorecards/sc1/questions/2/recheck", j("{score:5}")).status());

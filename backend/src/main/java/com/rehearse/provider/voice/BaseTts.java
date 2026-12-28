@@ -61,7 +61,8 @@ abstract class BaseTts implements TtsProvider {
     JsonNode postJson(String url, ObjectNode body, Map<String, String> auth) throws IOException {
         Map<String, String> h = new LinkedHashMap<>(auth);
         h.put("Content-Type", "application/json");
-        try (Upstream.Stream r = upstream.send(url, Json.MAPPER.writeValueAsBytes(body), h, name, Duration.ofSeconds(30))) {
+        try (Upstream.Stream r = upstream.send(url, Json.MAPPER.writeValueAsBytes(body), h, name,
+                Duration.ofSeconds(30))) {
             return Json.MAPPER.readTree(r.readBytes(MAX_AUDIO * 2));
         }
     }
@@ -130,8 +131,10 @@ abstract class BaseTts implements TtsProvider {
     /** Raw 16-bit mono PCM with a WAV header in front. */
     public static byte[] wav(byte[] pcm, int rate) {
         ByteBuffer b = ByteBuffer.allocate(44 + pcm.length).order(ByteOrder.LITTLE_ENDIAN);
-        b.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(36 + pcm.length).put("WAVE".getBytes(StandardCharsets.US_ASCII));
-        b.put("fmt ".getBytes(StandardCharsets.US_ASCII)).putInt(16).putShort((short) 1).putShort((short) 1).putInt(rate).putInt(rate * 2)
+        b.put("RIFF".getBytes(StandardCharsets.US_ASCII)).putInt(36 + pcm.length)
+                .put("WAVE".getBytes(StandardCharsets.US_ASCII));
+        b.put("fmt ".getBytes(StandardCharsets.US_ASCII)).putInt(16).putShort((short) 1).putShort((short) 1)
+                .putInt(rate).putInt(rate * 2)
                 .putShort((short) 2).putShort((short) 16);
         b.put("data".getBytes(StandardCharsets.US_ASCII)).putInt(pcm.length).put(pcm);
         return b.array();

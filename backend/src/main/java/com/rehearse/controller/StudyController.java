@@ -19,6 +19,12 @@ import java.util.Map;
  */
 public final class StudyController {
 
+    /** The largest study setup or saved plan. */
+    private static final long SETUP_BODY = 64 * 1024;
+
+    /** The largest running timer (its blocks and what was spent). */
+    private static final long RUN_BODY = 256 * 1024;
+
     private final StudyService study;
 
     public StudyController(StudyService study) {
@@ -26,21 +32,39 @@ public final class StudyController {
     }
 
     public void register(Router r) {
-        r.get("/api/study", req -> Response.ok(study.all()));
+        r.get("/api/study", this::all);
         r.put("/api/study/setup", this::putSetup);
         r.put("/api/study/run", this::putRun);
-        r.delete("/api/study/run", req -> {
-            study.endRun();
-            return Response.empty();
-        });
+        r.delete("/api/study/run", this::endRun);
         r.post("/api/study/plans", this::savePlan);
-        r.get("/api/study/plans/{id}", req -> Response.ok(Fields.view(study.plan(req.id("id")))));
-        r.delete("/api/study/plans/{id}", req -> Response.ok(Map.of("undo", study.deletePlan(req.id("id")))));
+        r.get("/api/study/plans/{id}", this::plan);
+        r.delete("/api/study/plans/{id}", this::deletePlan);
         r.put("/api/study/days/{date}", this::putDay);
     }
 
+    /** The setup, the running timer and the saved plans. */
+    private Response all(Request req) throws IOException {
+        return Response.ok(study.all());
+    }
+
+    /** The timer was stopped or the day is over. */
+    private Response endRun(Request req) throws IOException {
+        study.endRun();
+        return Response.empty();
+    }
+
+    /** One saved plan. */
+    private Response plan(Request req) throws IOException {
+        return Response.ok(Fields.view(study.plan(req.id("id"))));
+    }
+
+    /** Deletes a saved plan, with Undo (STUDY-08). */
+    private Response deletePlan(Request req) throws IOException {
+        return Response.undo(study.deletePlan(req.id("id")));
+    }
+
     private Response putSetup(Request req) throws IOException {
-        ObjectNode body = req.json(64 * 1024);
+        ObjectNode body = req.json(SETUP_BODY);
         StudyForms.checkPlan(Fields.object(body, "plan", true));
         StudyForms.checkSounds(Fields.object(body, "sounds", true));
         study.saveSetup((ObjectNode) body.get("plan"), (ObjectNode) body.get("sounds"));
@@ -48,14 +72,14 @@ public final class StudyController {
     }
 
     private Response putRun(Request req) throws IOException {
-        ObjectNode body = req.json(256 * 1024);
+        ObjectNode body = req.json(RUN_BODY);
         StudyForms.checkRun(body);
         study.saveRun(body);
         return Response.empty();
     }
 
     private Response savePlan(Request req) throws IOException {
-        ObjectNode body = req.json(64 * 1024);
+        ObjectNode body = req.json(SETUP_BODY);
         String name = Fields.str(body, "name", 60, true).strip();
         if (name.isEmpty()) {
             throw Fields.bad("name");

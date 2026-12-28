@@ -12,7 +12,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * The headers for the Claude API: the saved API key, or else a short-lived token from the "ant"
- * command-line tool when the user signed in with "ant auth login" (as server.py's ant_token).
+ * command-line tool when the user signed in with "ant auth login".
  * The token is kept for 4 minutes so each call does not start a process.
  */
 public final class AnthropicAuth {
@@ -43,7 +43,8 @@ public final class AnthropicAuth {
         }
         String tok = token();
         if (tok == null) {
-            throw new AiError("no_key", "Add a Claude API key in AI settings, or sign in in a terminal with: ant auth login", 400);
+            throw new AiError("no_key",
+                    "Add a Claude API key in AI settings, or sign in in a terminal with: ant auth login", 400);
         }
         h.put("authorization", "Bearer " + tok);
         return h;

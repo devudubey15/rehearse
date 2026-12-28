@@ -50,7 +50,8 @@ class LauncherTest {
         Files.createDirectories(bin);
         front = tmp.resolve("frontend");
         Files.createDirectories(front);
-        Files.writeString(front.resolve("index.html"), "<!doctype html><html><head><title>t</title></head><body></body></html>");
+        Files.writeString(front.resolve("index.html"),
+                "<!doctype html><html><head><title>t</title></head><body></body></html>");
         Files.writeString(front.resolve("icon.svg"), "<svg xmlns=\"http://www.w3.org/2000/svg\"/>");
         dirs = new DataDir(tmp.resolve("share/rehearse"), tmp.resolve("config/rehearse"));
         env = new Env(Map.of("PATH", bin.toString(), "HOME", tmp.resolve("home").toString(),
@@ -60,7 +61,9 @@ class LauncherTest {
         if (Files.isExecutable(setsid)) {
             Files.createSymbolicLink(bin.resolve("setsid"), setsid);
         }
-        script("google-chrome", "printf '%s\\n' \"$@\" >> " + tmp.resolve("chrome-args") + "; echo --- >> " + tmp.resolve("chrome-args"));
+        script("google-chrome",
+                "printf '%s\\n' \"$@\" >> " + tmp.resolve("chrome-args") + "; echo --- >> "
+                + tmp.resolve("chrome-args"));
         try (ServerSocket s = new ServerSocket(0)) {
             port = s.getLocalPort();
         }
@@ -82,7 +85,8 @@ class LauncherTest {
     }
 
     Launcher launcher(String... extra) {
-        List<String> options = new ArrayList<>(List.of("--port", String.valueOf(port), "--frontend-dir", front.toString()));
+        List<String> options = new ArrayList<>(
+                List.of("--port", String.valueOf(port), "--frontend-dir", front.toString()));
         options.addAll(List.of(extra));
         return new Launcher(env, dirs, Launcher.serverCommand(dirs, options));
     }
@@ -91,7 +95,8 @@ class LauncherTest {
     List<ProcessHandle> servers() {
         String mark = dirs.tmp().toString();
         return ProcessHandle.allProcesses()
-                .filter(h -> h.info().commandLine().map(c -> c.contains(mark) && c.contains(Main.class.getName())).orElse(false))
+                .filter(h -> h.info().commandLine().map(c -> c.contains(mark) && c.contains(Main.class.getName()))
+                .orElse(false))
                 .toList();
     }
 
@@ -126,11 +131,13 @@ class LauncherTest {
         assertTrue(lines.contains("--user-data-dir=" + dirs.profile()), args);
         assertTrue(lines.contains("--class=Rehearse"), args);
         // The study timer's bells and clock keep going in a hidden window, without a click first (STUDY-13, STUDY-17).
-        for (String flag : List.of("--autoplay-policy=no-user-gesture-required", "--disable-background-timer-throttling",
+        for (String flag : List.of("--autoplay-policy=no-user-gesture-required",
+                "--disable-background-timer-throttling",
                 "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows")) {
             assertTrue(lines.contains(flag), flag + ": " + args);
         }
-        assertFalse(lines.contains("--enable-speech-dispatcher"), "no robotic computer voices and no Chrome warning bar (VOICE-10, dropped): " + args);
+        assertFalse(lines.contains("--enable-speech-dispatcher"),
+                "no robotic computer voices and no Chrome warning bar (VOICE-10, dropped): " + args);
         assertTrue(Files.isDirectory(dirs.profile()));
 
         // A second click reuses the server and opens another window.
@@ -211,7 +218,8 @@ class LauncherTest {
         assertEquals(1, code);
         assertTrue((System.nanoTime() - t0) / 1_000_000 < 5000, "it does not wait the whole 20 seconds");
         String notice = Files.readString(tmp.resolve("notice"));
-        assertEquals("Rehearse\nRehearse could not start its local server. Details are in " + dirs.serverLog() + "\n", notice);
+        assertEquals("Rehearse\nRehearse could not start its local server. Details are in " + dirs.serverLog() + "\n",
+                notice);
         assertFalse(Files.exists(tmp.resolve("chrome-args")), "no window without a server");
     }
 }

@@ -27,8 +27,10 @@ class EnglishControllerTest extends ApiTestBase {
             s.append(i == 0 ? "" : ",").append("{said:'I am building it ").append(key).append(i)
                     .append("', better:'I built it', why:'It is finished.'}");
         }
-        return "{where:'explain_again', ref:'sc1', key:'" + key + "', answers:1," + (question == null ? "" : " question:" + question + ",")
-                + " patterns:[{id:'" + pattern + "', label:'Past tense', rule:'Finished work is told in the past.', samples:[" + s + "]}]}";
+        return "{where:'explain_again', ref:'sc1', key:'" + key + "', answers:1,"
+                + (question == null ? "" : " question:" + question + ",")
+                + " patterns:[{id:'" + pattern
+                + "', label:'Past tense', rule:'Finished work is told in the past.', samples:[" + s + "]}]}";
     }
 
     static String scorecard(String id, long at, String patterns) {
@@ -77,7 +79,8 @@ class EnglishControllerTest extends ApiTestBase {
         String before = file("english/past_tense_projects.json");
         // Many clean answers change no pattern; they only add sessions with a 0 on its chart.
         for (int i = 0; i < 6; i++) {
-            assertTrue(post("/api/english/checks", j("{where:'explain_again', ref:'sc" + (i + 2) + "', key:'q0-t0', answers:1, patterns:[]}"))
+            assertTrue(post("/api/english/checks",
+                    j("{where:'explain_again', ref:'sc" + (i + 2) + "', key:'q0-t0', answers:1, patterns:[]}"))
                     .json().path("applied").asBoolean());
         }
         assertEquals(before, file("english/past_tense_projects.json"));
@@ -99,10 +102,12 @@ class EnglishControllerTest extends ApiTestBase {
                 + "{id:'past_tense_projects', label:'Past tense', rule:'R', hits:3, samples:["
                 + "  {said:'I am building a chat app', better:'I built a chat app', why:'Finished.', question:0},"
                 + "  {said:'I am using Redis', better:'I used Redis', why:null, question:0}]},"
-                + "{id:'article_missing', label:'Articles', rule:'R2', samples:[{said:'I used database', better:'I used a database', question:1}]}]}")));
+                + "{id:'article_missing', label:'Articles', rule:'R2', samples:[{said:'I used database', better:'I "
+                + "used a database', question:1}]}]}")));
         assertEquals(201, saved.status(), saved.text());
         put("/api/explain/2026-12-21", j(ExplainControllerTest.PROMPTS));
-        post("/api/explain/2026-12-21/tries", j("{prompt:2, n:0, answer:'x', check:" + ExplainControllerTest.check(3, "past_tense_projects") + "}"));
+        post("/api/explain/2026-12-21/tries",
+                j("{prompt:2, n:0, answer:'x', check:" + ExplainControllerTest.check(3, "past_tense_projects") + "}"));
         post("/api/english/checks", j(again("q1-t0", "article_missing", 1, 1)));
 
         JsonNode all = list("");
@@ -131,7 +136,8 @@ class EnglishControllerTest extends ApiTestBase {
 
         JsonNode article = get("/api/english/patterns/article_missing").json();
         assertEquals("[1,0,1]", article.path("chart").toString());
-        assertEquals("What is an index?", article.path("samples").get(0).path("q").asText(), "Explain it again names the question");
+        assertEquals("What is an index?", article.path("samples").get(0).path("q").asText(),
+                "Explain it again names the question");
         assertEquals(1, article.path("samples").get(1).path("question").asInt());
 
         // The order: the most seen lately first (both are "new").
@@ -148,7 +154,8 @@ class EnglishControllerTest extends ApiTestBase {
         put("/api/english/patterns/article_missing", j("{hidden:true}"));
         JsonNode active = list("").path("patterns");
         assertEquals(2, active.size());
-        assertEquals("word_order", active.get(0).path("id").asText(), "a pattern before a mistake with more hits lately");
+        assertEquals("word_order", active.get(0).path("id").asText(),
+                "a pattern before a mistake with more hits lately");
         JsonNode all = list("?status=all").path("patterns");
         assertEquals("article_missing", all.get(2).path("id").asText());
         JsonNode hidden = list("?status=hidden").path("patterns");
@@ -169,16 +176,27 @@ class EnglishControllerTest extends ApiTestBase {
         for (int i = 0; i < 31; i++) {
             many.append(i == 0 ? "" : ",").append("{id:'p").append(i).append("', label:'x', rule:'y', hits:1}");
         }
-        assertEquals(400, post("/api/english/checks", j("{where:'explain_again', ref:'sc1', key:'k', answers:1, patterns:[" + many + "]}")).status());
-        assertEquals(400, post("/api/english/checks", j(again("k", "word_order", 51, null))).status(), "at most 50 samples");
-        assertEquals(400, post("/api/english/checks", j("{where:'explain_again', ref:'sc1', key:'k', answers:1, patterns:["
-                + "{id:'word_order', label:'x', rule:'y', samples:[{said:'" + "a".repeat(2_001) + "', better:'b'}]}]}")).status());
-        assertEquals(400, post("/api/english/checks", j("{where:'explain_again', ref:'sc1', key:'k', answers:1, patterns:["
+        assertEquals(400,
+                post("/api/english/checks",
+                j("{where:'explain_again', ref:'sc1', key:'k', answers:1, patterns:[" + many + "]}")).status());
+        assertEquals(400, post("/api/english/checks", j(again("k", "word_order", 51, null))).status(),
+                "at most 50 samples");
+        assertEquals(400,
+                post("/api/english/checks", j("{where:'explain_again', ref:'sc1', key:'k', answers:1, patterns:["
+                + "{id:'word_order', label:'x', rule:'y', samples:[{said:'" + "a".repeat(2_001) + "', better:'b'}]}]}"))
+                .status());
+        assertEquals(400,
+                post("/api/english/checks", j("{where:'explain_again', ref:'sc1', key:'k', answers:1, patterns:["
                 + "{id:'word_order', label:'x', rule:'y', samples:[{said:'a', better:'b', why:3}]}]}")).status());
-        assertEquals(400, post("/api/english/checks", j("{where:'explain_again', ref:'sc1', key:'k', answers:1, patterns:["
+        assertEquals(400,
+                post("/api/english/checks", j("{where:'explain_again', ref:'sc1', key:'k', answers:1, patterns:["
                 + "{id:'word_order', label:'x', rule:'y', hits:-1}]}")).status());
-        assertEquals(400, post("/api/english/checks", j("{where:'explain_again', ref:'sc1', key:'k', answers:1, question:1000, patterns:[]}")).status());
-        assertEquals(400, post("/api/english/checks", j("{where:'practice', ref:'2026-12-21', key:'k', answers:1, patterns:[]}")).status());
+        assertEquals(400,
+                post("/api/english/checks",
+                j("{where:'explain_again', ref:'sc1', key:'k', answers:1, question:1000, patterns:[]}")).status());
+        assertEquals(400,
+                post("/api/english/checks", j("{where:'practice', ref:'2026-12-21', key:'k', answers:1, patterns:[]}"))
+                .status());
         assertFalse(exists("english-checks.json"), "nothing was counted");
 
         // At most 500 samples per pattern: the oldest leave first, and seen still counts them.
@@ -189,7 +207,8 @@ class EnglishControllerTest extends ApiTestBase {
         assertEquals(500, p.path("sampleCount").asInt());
         assertEquals(11, p.path("seen").size());
         assertEquals(1, p.path("sessions").size(), "all Explain it again tries of one scorecard are one session");
-        assertTrue(p.path("samples").get(0).path("said").asText().startsWith("I am building it k10"), "the latest first");
+        assertTrue(p.path("samples").get(0).path("said").asText().startsWith("I am building it k10"),
+                "the latest first");
         assertEquals("[550]", p.path("chart").toString());
     }
 
@@ -203,7 +222,8 @@ class EnglishControllerTest extends ApiTestBase {
         assertEquals(1, p.path("sampleCount").asInt());
         assertTrue(p.path("samples").get(0).path("why").isNull());
         assertEquals("[2]", p.path("chart").toString());
-        assertFalse(post("/api/english/checks", j("{where:'explain_again', ref:'sc1', key:'q4-t0', answers:1, patterns:[]}"))
+        assertFalse(post("/api/english/checks",
+                j("{where:'explain_again', ref:'sc1', key:'q4-t0', answers:1, patterns:[]}"))
                 .json().path("applied").asBoolean(), "the same check twice is counted once");
     }
 
@@ -229,18 +249,23 @@ class EnglishControllerTest extends ApiTestBase {
         assertTrue(samples.get(0).path("q").isNull());
         assertEquals("What is an index?", samples.get(1).path("q").asText());
         assertTrue(samples.get(2).path("question").isNull(), "an old example has no question");
-        assertEquals(2, all.path("sessions").get(0).path("answers").asInt(), "a bad answers count becomes the number of questions");
-        assertEquals(400, post("/api/scorecards", j("{scorecard:{id:'sc8'}, englishPatterns:'x'}")).status(), "not an object is still a bad field type");
+        assertEquals(2, all.path("sessions").get(0).path("answers").asInt(),
+                "a bad answers count becomes the number of questions");
+        assertEquals(400, post("/api/scorecards", j("{scorecard:{id:'sc8'}, englishPatterns:'x'}")).status(),
+                "not an object is still a bad field type");
     }
 
     @Test
     void anOldPatternFileReadsTheNewWay() throws Exception {
         Path dir = app.dirs.data().resolve("english");
         Files.createDirectories(dir);
-        Files.writeString(dir.resolve("have_continuous.json"), "{\"v\":1,\"id\":\"have_continuous\",\"label\":\"am having\","
+        Files.writeString(dir.resolve("have_continuous.json"),
+                "{\"v\":1,\"id\":\"have_continuous\",\"label\":\"am having\","
                 + "\"rule\":\"Use I have.\",\"status\":\"learned\",\"cleanRun\":6,"
-                + "\"examples\":[{\"said\":\"I am having 2 years\",\"better\":\"I have 2 years\",\"where\":\"interview\",\"at\":1766000000000}],"
-                + "\"seen\":[{\"at\":1766000000000,\"where\":\"interview\",\"ref\":\"old1\",\"key\":\"\",\"answers\":8,\"hits\":2}],"
+                + "\"examples\":[{\"said\":\"I am having 2 years\",\"better\":\"I have 2 "
+                + "years\",\"where\":\"interview\",\"at\":1766000000000}],"
+                + "\"seen\":[{\"at\":1766000000000,\"where\":\"interview\",\"ref\":\"old1\",\"key\":\"\","
+                + "\"answers\":8,\"hits\":2}],"
                 + "\"lastHitAt\":1766000000000,\"firstAt\":1766000000000}");
         Files.writeString(app.dirs.data().resolve("english-checks.json"), "{\"v\":1,\"keys\":[\"interview/old1/\"]}");
         JsonNode all = list("");
@@ -252,9 +277,11 @@ class EnglishControllerTest extends ApiTestBase {
         assertEquals("[2]", p.path("chart").toString());
         assertEquals("old1", all.path("sessions").get(0).path("ref").asText());
         // The old check is still known, so it is not counted twice.
-        assertFalse(app.store.write(() -> new EnglishPatterns(new EnglishRepository(app.store), app.time).apply(new EnglishPatterns.Check("interview", "old1", "", 8, null, null, null),
+        assertFalse(app.store.write(() -> new EnglishPatterns(new EnglishRepository(app.store), app.time)
+                .apply(new EnglishPatterns.Check("interview", "old1", "", 8, null, null, null),
                 java.util.List.of())));
-        assertTrue(post("/api/english/checks", j(again("q0-t0", "have_continuous", 1, null))).json().path("applied").asBoolean());
+        assertTrue(post("/api/english/checks", j(again("q0-t0", "have_continuous", 1, null))).json().path("applied")
+                .asBoolean());
         String saved = file("english/have_continuous.json");
         assertTrue(saved.startsWith("{\"v\":2,"), saved);
         assertFalse(saved.contains("cleanRun"));

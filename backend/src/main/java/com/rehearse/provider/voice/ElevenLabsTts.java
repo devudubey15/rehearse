@@ -79,7 +79,8 @@ public final class ElevenLabsTts extends BaseTts {
         if (b.has("limit") && b.path("resetAt").asLong(0) > now) {
             // the exact count and limit from ElevenLabs: never past 90% of it
             if (b.path("used").asLong(0) + text.length() > UsagePolicy.stopAt(b.path("limit").asLong(0))) {
-                throw (AiError) new AiError("rate_limited", "90% of ElevenLabs' characters for this month are used, so the next voice speaks until "
+                throw (AiError) new AiError("rate_limited",
+                        "90% of ElevenLabs' characters for this month are used, so the next voice speaks until "
                         + "it resets.", 429, 0, "free_limit").with("retryAt", b.path("resetAt").asLong());
             }
         }
@@ -93,11 +94,15 @@ public final class ElevenLabsTts extends BaseTts {
         return true;
     }
 
-    /** The exact count, limit and reset day (GET /v1/user/subscription), kept as "balance"; nothing changes when it fails. */
+    /**
+     * The exact count, limit and reset day (GET /v1/user/subscription), kept as "balance"; nothing changes when it
+     * fails.
+     */
     @Override
     public void readBalance(String base, String key) {
         try {
-            JsonNode j = upstream.getJson(base + "/v1/user/subscription", Map.of("xi-api-key", key), name(), Duration.ofSeconds(20));
+            JsonNode j = upstream.getJson(base + "/v1/user/subscription", Map.of("xi-api-key", key), name(),
+                    Duration.ofSeconds(20));
             if (!j.path("character_limit").isNumber()) {
                 return;
             }
@@ -121,14 +126,16 @@ public final class ElevenLabsTts extends BaseTts {
         String token = "";
         for (int page = 0; page < 3; page++) {
             JsonNode j = upstream.getJson(base + "/v2/voices?page_size=100"
-                    + (token.isEmpty() ? "" : "&next_page_token=" + URLEncoder.encode(token, StandardCharsets.UTF_8)), Map.of("xi-api-key", key), name());
+                    + (token.isEmpty() ? "" : "&next_page_token=" + URLEncoder.encode(token, StandardCharsets.UTF_8)),
+                    Map.of("xi-api-key", key), name());
             for (JsonNode v : j.path("voices")) {
                 String id = v.path("voice_id").asText("");
                 if (id.isEmpty()) {
                     continue;
                 }
                 String accent = v.path("labels").path("accent").asText("").toLowerCase(Locale.ROOT);
-                String lang = accent.contains("indian") ? "en-IN" : accent.contains("british") ? "en-GB" : accent.contains("australian") ? "en-AU"
+                String lang = accent.contains("indian") ? "en-IN" : accent.contains("british") ? "en-GB"
+                        : accent.contains("australian") ? "en-AU"
                         : accent.contains("american") ? "en-US" : "";
                 out.add(voice(id, v.path("name").asText(id), lang, v.path("labels").path("gender").asText("")));
             }
@@ -150,7 +157,8 @@ public final class ElevenLabsTts extends BaseTts {
         req.put("model_id", MODEL);
         req.put("language_code", c.lang().startsWith("hi") ? "hi" : "en");
         req.putObject("voice_settings").put("speed", Math.max(0.7, Math.min(1.2, c.rate())));
-        String url = c.base() + "/v1/text-to-speech/" + URLEncoder.encode(c.voice(), StandardCharsets.UTF_8) + "?output_format=mp3_44100_128";
+        String url = c.base() + "/v1/text-to-speech/" + URLEncoder.encode(c.voice(), StandardCharsets.UTF_8)
+                + "?output_format=mp3_44100_128";
         return audio(url, req, Map.of("xi-api-key", c.key()), "audio/mpeg");
     }
 }

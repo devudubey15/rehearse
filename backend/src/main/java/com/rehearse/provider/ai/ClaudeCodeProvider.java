@@ -37,7 +37,7 @@ import java.util.regex.Pattern;
 
 /**
  * The "claude-code" provider (AI-02, PRIV-04): the user's Claude subscription through the Claude Code
- * command-line app, the same way as server.py's chat_claude_code.
+ * command-line app.
  *
  * The prompt goes to the program's stdin as one stream-json message; its stdout is one JSON event per
  * line, and the text comes from the "stream_event" text deltas. Like exec.Command in Go with
@@ -46,20 +46,29 @@ import java.util.regex.Pattern;
 public final class ClaudeCodeProvider implements ChatProvider {
 
     /** The system prompt: the user message holds the whole task. */
-    static final String SYSTEM = "You are the AI engine of a mock interview practice app. The user message holds the whole task: "
+    static final String SYSTEM = "You are the AI engine of a mock interview practice app. The user message holds the "
+            + "whole task: "
             + "follow it exactly and reply only in the format it asks for, with no preamble.";
 
-    /** Removed from the program's environment so it stays on the subscription (an API key would switch it to pay-per-use). */
+    /**
+     * Removed from the program's environment so it stays on the subscription (an API key would switch it to
+     * pay-per-use).
+     */
     static final Set<String> DROP_ENV = Set.of("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDECODE",
             "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SSE_PORT");
 
     private static final Pattern SIGNED_OUT = Pattern.compile(
-            "/login|not logged in|log in|logged out|authenticat|oauth|invalid api key|credential", Pattern.CASE_INSENSITIVE);
+            "/login|not logged in|log in|logged out|authenticat|oauth|invalid api key|credential",
+            Pattern.CASE_INSENSITIVE);
     private static final Pattern LIMIT = Pattern.compile(
-            "usage limit|hit your (?:session |weekly )?limit|limit reached|out of (?:extra )?usage|session limit|weekly limit|rate.?limit",
+            "usage limit|hit your (?:session |weekly )?limit|limit reached|out of (?:extra )?usage|session limit|"
+            + "weekly limit|rate.?limit",
             Pattern.CASE_INSENSITIVE);
 
     /** One shared timer thread that stops calls running longer than the limit. */
+    /** A short answer that is really a limit or sign-in message. */
+    private static final Pattern SHORT_FAILURE = Pattern.compile(
+            "usage limit|hit your (?:session |weekly )?limit|/login|not logged in", Pattern.CASE_INSENSITIVE);
     private static final ScheduledExecutorService TIMER = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "claude-code-timer");
         t.setDaemon(true);
@@ -108,7 +117,8 @@ public final class ClaudeCodeProvider implements ChatProvider {
 
     /** The command line. Never "--bare": it turns off the subscription login. */
     static List<String> command(Path exe, String model, String effort) {
-        return List.of(exe.toString(), "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+        return List.of(exe.toString(), "-p", "--input-format", "stream-json", "--output-format", "stream-json",
+                "--verbose",
                 "--include-partial-messages", "--model", model, "--effort", effort, "--system-prompt", SYSTEM,
                 "--tools", "", "--strict-mcp-config", "--no-session-persistence", "--setting-sources", "project",
                 "--disable-slash-commands");
@@ -143,24 +153,18 @@ public final class ClaudeCodeProvider implements ChatProvider {
     public void chat(ChatRequest req, Call call, ChatOut out) {
         Path exe = env.claudeBin();
         if (exe == null) {
-            throw new AiError("setup", "Claude Code was not found on this computer. Install it and sign in once by running claude in a terminal.", 400);
+            throw new AiError("setup",
+                    "Claude Code was not found on this computer. Install it and sign in once by running claude in a "
+                    + "terminal.", 400);
         }
         byte[] stdin;
         Process proc;
         try {
             stdin = message(req);
-            Files.createDirectories(workDir);
-            ProcessBuilder pb = new ProcessBuilder(command(exe, req.model(), req.effort())).directory(workDir.toFile());
-            Map<String, String> e = pb.environment();
-            e.clear();
-            env.vars().forEach((k, v) -> {
-                if (!DROP_ENV.contains(k)) {
-                    e.put(k, v);
-                }
-            });
-            proc = pb.start();
+            proc = start(exe, req);
         } catch (IOException ex) {
-            throw new AiError("setup", "Claude Code could not be started (" + ex.getClass().getSimpleName() + ").", 400);
+            throw new AiError("setup", "Claude Code could not be started (" + ex.getClass().getSimpleName() + ").",
+                    400);
         }
         call.markSent();
         call.onCancel(() -> stop(proc));
@@ -169,76 +173,13 @@ public final class ClaudeCodeProvider implements ChatProvider {
             timedOut.set(true);
             stop(proc);
         }, timeoutMillis, TimeUnit.MILLISECONDS);
-
+        daemon("claude-code-stdin", () -> feed(proc, stdin)).start();
         Deque<String> errTail = new ArrayDeque<>();
-        Thread feed = daemon("claude-code-stdin", () -> {
-            try (OutputStream in = proc.getOutputStream()) {
-                in.write(stdin);
-            } catch (IOException ignored) {
-                // the program ended early; its stdout or exit code says why
-            }
-        });
-        Thread drain = daemon("claude-code-stderr", () -> {
-            try (BufferedReader r = new BufferedReader(new InputStreamReader(proc.getErrorStream(), StandardCharsets.UTF_8))) {
-                for (String line; (line = r.readLine()) != null;) {
-                    synchronized (errTail) {
-                        errTail.addLast(line);
-                        if (errTail.size() > 20) {
-                            errTail.removeFirst();
-                        }
-                    }
-                }
-            } catch (IOException ignored) {
-                // closed when the program ends
-            }
-        });
-        feed.start();
-        drain.start();
+        daemon("claude-code-stderr", () -> keepTail(proc, errTail)).start();
 
-        boolean got = false;
-        List<String> finalText = new ArrayList<>();
-        JsonNode result = null;
-        long limitResetAt = 0;
-        try (InputStream stdout = proc.getInputStream();
-                BufferedReader r = new BufferedReader(new InputStreamReader(stdout, StandardCharsets.UTF_8))) {
-            for (String raw; (raw = r.readLine()) != null;) {
-                JsonNode ev = parse(raw);
-                String type = ev.path("type").asText("");
-                switch (type) {
-                    case "stream_event" -> {
-                        JsonNode e = ev.path("event");
-                        JsonNode d = e.path("delta");
-                        if (e.path("type").asText().equals("content_block_delta") && d.path("type").asText().equals("text_delta")) {
-                            String t = d.path("text").asText("");
-                            if (!t.isEmpty()) {
-                                out.write(t);
-                                got = true;
-                            }
-                        }
-                    }
-                    case "assistant" -> {
-                        if (!got) {
-                            finalText.clear();
-                            for (JsonNode b : ev.path("message").path("content")) {
-                                if (b.path("type").asText().equals("text")) {
-                                    finalText.add(b.path("text").asText(""));
-                                }
-                            }
-                        }
-                    }
-                    case "rate_limit_event" -> {
-                        // When a limit window opens again (epoch seconds), sent before the reply.
-                        long at = ev.path("rate_limit_info").path("resetsAt").asLong(0);
-                        if (at > 0 && (limitResetAt == 0 || ev.path("rate_limit_info").path("status").asText().equals("rejected"))) {
-                            limitResetAt = at * 1000;
-                        }
-                    }
-                    case "result" -> result = ev;
-                    default -> {
-                        // system messages and others: not needed
-                    }
-                }
-            }
+        Reply reply = new Reply(out);
+        try {
+            reply.readAll(proc.getInputStream());
             if (!proc.waitFor(15, TimeUnit.SECONDS)) {
                 stop(proc);
             }
@@ -259,38 +200,157 @@ public final class ClaudeCodeProvider implements ChatProvider {
         if (timedOut.get()) {
             throw new AiError("upstream_error", "Claude Code took too long to answer.", 502, 0, "timeout");
         }
+        finish(reply, call, out, proc, errTail);
+    }
+
+    /** Starts the program in its own folder, with the environment minus the keys that would bypass the login. */
+    private Process start(Path exe, ChatRequest req) throws IOException {
+        Files.createDirectories(workDir);
+        ProcessBuilder pb = new ProcessBuilder(command(exe, req.model(), req.effort())).directory(workDir.toFile());
+        Map<String, String> e = pb.environment();
+        e.clear();
+        env.vars().forEach((k, v) -> {
+            if (!DROP_ENV.contains(k)) {
+                e.put(k, v);
+            }
+        });
+        return pb.start();
+    }
+
+    /** Writes the prompt to the program's stdin and closes it. */
+    private static void feed(Process proc, byte[] stdin) {
+        try (OutputStream in = proc.getOutputStream()) {
+            in.write(stdin);
+        } catch (IOException ignored) {
+            // the program ended early; its stdout or exit code says why
+        }
+    }
+
+    /** Keeps the last 20 lines of the program's stderr, for the error message when it gives no answer. */
+    private static void keepTail(Process proc, Deque<String> errTail) {
+        try (BufferedReader r = new BufferedReader(
+                new InputStreamReader(proc.getErrorStream(), StandardCharsets.UTF_8))) {
+            for (String line; (line = r.readLine()) != null;) {
+                synchronized (errTail) {
+                    errTail.addLast(line);
+                    if (errTail.size() > 20) {
+                        errTail.removeFirst();
+                    }
+                }
+            }
+        } catch (IOException ignored) {
+            // closed when the program ends
+        }
+    }
+
+    /** After the program ended: its usage, its error, or the answer it gave only at the end. */
+    private void finish(Reply reply, Call call, ChatOut out, Process proc, Deque<String> errTail) {
+        JsonNode result = reply.result;
         if (result != null) {
             call.tokens(tokens(result.path("usage")));
         }
         if (result != null && result.path("is_error").asBoolean(false)) {
             String text = result.path("result").asText("");
-            throw error(text.isEmpty() ? result.path("subtype").asText("") : text, limitResetAt);
+            throw error(text.isEmpty() ? result.path("subtype").asText("") : text, reply.limitResetAt);
         }
-        if (!got) {
-            String text = String.join("", finalText).strip();
-            if (text.isEmpty() && result != null) {
-                text = result.path("result").asText("").strip();
+        if (reply.streamed) {
+            return;
+        }
+        String text = String.join("", reply.finalText).strip();
+        if (text.isEmpty() && result != null) {
+            text = result.path("result").asText("").strip();
+        }
+        if (text.isEmpty()) {
+            String err;
+            synchronized (errTail) {
+                err = String.join("\n", errTail);
             }
-            if (text.isEmpty()) {
-                String err;
-                synchronized (errTail) {
-                    err = String.join("\n", errTail);
+            throw error(err.isBlank() ? "it exited with code " + exitCode(proc) + "." : err, reply.limitResetAt);
+        }
+        if (text.length() < 300 && SHORT_FAILURE.matcher(text).find()) {
+            throw error(text, reply.limitResetAt);
+        }
+        out.write(text);
+    }
+
+    /** What the program's stdout said: one JSON event per line. */
+    private static final class Reply {
+        private final ChatOut out;
+        /** Whether any text was streamed to the page. */
+        boolean streamed;
+        /** The whole answer, for a program that did not stream it. */
+        final List<String> finalText = new ArrayList<>();
+        /** The last "result" event: usage, and whether it failed. */
+        JsonNode result;
+        /** When the limit window opens again (epoch ms), or 0. */
+        long limitResetAt;
+
+        Reply(ChatOut out) {
+            this.out = out;
+        }
+
+        void readAll(InputStream stdout) throws IOException {
+            try (stdout; BufferedReader r = new BufferedReader(new InputStreamReader(stdout, StandardCharsets.UTF_8))) {
+                for (String raw; (raw = r.readLine()) != null;) {
+                    read(parse(raw));
                 }
-                throw error(err.isBlank() ? "it exited with code " + exitCode(proc) + "." : err, limitResetAt);
             }
-            if (text.length() < 300 && Pattern.compile("usage limit|hit your (?:session |weekly )?limit|/login|not logged in",
-                    Pattern.CASE_INSENSITIVE).matcher(text).find()) {
-                throw error(text, limitResetAt);
+        }
+
+        private void read(JsonNode ev) {
+            switch (ev.path("type").asText("")) {
+                case "stream_event" -> streamText(ev.path("event"));
+                case "assistant" -> {
+                    if (!streamed) {
+                        wholeText(ev.path("message").path("content"));
+                    }
+                }
+                case "rate_limit_event" -> limitWindow(ev.path("rate_limit_info"));
+                case "result" -> result = ev;
+                default -> {
+                    // system messages and others: not needed
+                }
             }
-            out.write(text);
+        }
+
+        private void streamText(JsonNode e) {
+            JsonNode d = e.path("delta");
+            if (e.path("type").asText().equals("content_block_delta") && d.path("type").asText().equals("text_delta")) {
+                String t = d.path("text").asText("");
+                if (!t.isEmpty()) {
+                    out.write(t);
+                    streamed = true;
+                }
+            }
+        }
+
+        private void wholeText(JsonNode content) {
+            finalText.clear();
+            for (JsonNode b : content) {
+                if (b.path("type").asText().equals("text")) {
+                    finalText.add(b.path("text").asText(""));
+                }
+            }
+        }
+
+        /** When a limit window opens again (epoch seconds), sent before the reply. */
+        private void limitWindow(JsonNode info) {
+            long at = info.path("resetsAt").asLong(0);
+            if (at > 0 && (limitResetAt == 0 || info.path("status").asText().equals("rejected"))) {
+                limitResetAt = at * 1000;
+            }
         }
     }
 
-    /** server.py's cc_error: sign-in words → signed_out, limit words → rate_limited (usage_limit), else upstream_error. */
+    /**
+     * What Claude Code's error text means: sign-in words → signed_out, limit words → rate_limited
+     * (usage_limit), anything else → upstream_error.
+     */
     AiError error(String text, long resetAtHint) {
         String t = text.strip();
         if (SIGNED_OUT.matcher(t).find()) {
-            return new AiError("signed_out", "Claude Code is signed out. Open a terminal, run claude, sign in, then try again.");
+            return new AiError("signed_out",
+                    "Claude Code is signed out. Open a terminal, run claude, sign in, then try again.");
         }
         if (LIMIT.matcher(t).find()) {
             AiError e = new AiError("rate_limited", "Claude usage limit: " + clip(t, 200), 429, 0, "usage_limit");
@@ -300,7 +360,8 @@ public final class ClaudeCodeProvider implements ChatProvider {
             }
             return e;
         }
-        return new AiError("upstream_error", "Claude Code: " + (t.isEmpty() ? "it stopped without an answer." : clip(t, 300)));
+        return new AiError("upstream_error",
+                "Claude Code: " + (t.isEmpty() ? "it stopped without an answer." : clip(t, 300)));
     }
 
     /** Input (with cache reads and writes) plus output tokens, or -1 when the program did not say. */
@@ -309,7 +370,8 @@ public final class ClaudeCodeProvider implements ChatProvider {
             return -1;
         }
         long n = 0;
-        for (String f : List.of("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")) {
+        for (String f : List.of("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens",
+                "output_tokens")) {
             n += Math.max(0, usage.path(f).asLong(0));
         }
         return n;

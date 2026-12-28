@@ -114,7 +114,8 @@ public final class EnglishPatterns {
                     if (!(s instanceof ObjectNode so)) {
                         throw Fields.bad(field);
                     }
-                    samples.add(new Sample(Fields.str(so, "said", MAX_TEXT, true), Fields.str(so, "better", MAX_TEXT, true),
+                    samples.add(new Sample(Fields.str(so, "said", MAX_TEXT, true),
+                            Fields.str(so, "better", MAX_TEXT, true),
                             Fields.str(so, "why", MAX_TEXT, false), null));
                 }
             }
@@ -144,11 +145,13 @@ public final class EnglishPatterns {
             String id = p.path("id").asText("");
             String label = shortText(p.get("label"));
             String rule = shortText(p.get("rule"));
-            if (!(p instanceof ObjectNode) || !ID.matcher(id).matches() || label == null || rule == null || !seen.add(id)) {
+            if (!(p instanceof ObjectNode) || !ID.matcher(id).matches() || label == null || rule == null
+                    || !seen.add(id)) {
                 continue;
             }
             JsonNode h = p.get("hits");
-            Integer hits = h != null && h.isIntegralNumber() && h.asLong() >= 0 && h.asLong() <= 1_000 ? h.asInt() : null;
+            Integer hits = h != null && h.isIntegralNumber() && h.asLong() >= 0
+                    && h.asLong() <= 1_000 ? h.asInt() : null;
             List<Sample> samples = new ArrayList<>();
             for (String field : new String[] {"samples", "examples"}) {
                 for (JsonNode s : p.path(field)) {
@@ -158,7 +161,8 @@ public final class EnglishPatterns {
                         continue;
                     }
                     JsonNode q = s.get("question");
-                    Integer question = q != null && q.isIntegralNumber() && q.asLong() >= 0 && q.asLong() < questions ? q.asInt() : null;
+                    Integer question = q != null && q.isIntegralNumber() && q.asLong() >= 0
+                            && q.asLong() < questions ? q.asInt() : null;
                     samples.add(new Sample(said, better, shortText(s.get("why")), question));
                 }
             }
@@ -203,7 +207,8 @@ public final class EnglishPatterns {
     // ---------- the pattern rules ----------
 
     /**
-     * Counts one check. Call inside a write (of any repository: they share the data folder's lock). Returns false when this check (where, ref, key) was
+     * Counts one check. Call inside a write (of any repository: they share the data folder's lock). Returns false when
+     * this check (where, ref, key) was
      * counted before, so a request sent again after an error changes nothing.
      */
     public boolean apply(Check c, List<Hit> hits) throws IOException {
@@ -349,7 +354,8 @@ public final class EnglishPatterns {
             if (old == null) {
                 by.put(where + "/" + ref, new Session(where, ref, at, answers));
             } else {
-                Integer sum = old.answers() == null ? answers : answers == null ? old.answers() : old.answers() + answers;
+                Integer sum = old.answers() == null ? answers : answers == null ? old.answers()
+                        : old.answers() + answers;
                 by.put(old.key(), new Session(where, ref, old.at() != null ? old.at() : at, sum));
             }
         }
@@ -385,7 +391,8 @@ public final class EnglishPatterns {
         }
         Map<String, Integer> hits = new HashMap<>();
         for (JsonNode s : p.path("seen")) {
-            hits.merge(s.path("where").asText("") + "/" + s.path("ref").asText(""), s.path("hits").asInt(), Integer::sum);
+            hits.merge(s.path("where").asText("") + "/" + s.path("ref").asText(""), s.path("hits").asInt(),
+                    Integer::sum);
         }
         p.put("sampleCount", count);
         p.put("level", level(count));

@@ -34,7 +34,8 @@ class LearnedLimitTest {
         assertFalse(Limits.dailyLimit("Too many requests", NOW + 40_000, NOW), "it opens within a minute");
         assertFalse(Limits.dailyLimit("Rate limit exceeded: 30 requests per minute (quota)", 0, NOW));
         assertFalse(Limits.dailyLimit("Too many requests", 0, NOW), "nothing says it is a daily limit");
-        assertFalse(Limits.dailyLimit("Quota exceeded for metric: free_tier_requests, limit: 0, model: x", 0, NOW), "not free, not a limit");
+        assertFalse(Limits.dailyLimit("Quota exceeded for metric: free_tier_requests, limit: 0, model: x", 0, NOW),
+                "not free, not a limit");
     }
 
     @Test
@@ -66,7 +67,8 @@ class LearnedLimitTest {
         Instant t = Instant.parse("2026-12-20T06:00:00Z");
         Usage u = new Usage(new UsageRepository(store), Clock.fixed(t, zone));
         u.learnDay("cloudflare", "cloudflare");
-        assertEquals("null", u.entry("cloudflare", "cloudflare").path("limit").toString(), "nothing used today: no sample");
+        assertEquals("null", u.entry("cloudflare", "cloudflare").path("limit").toString(),
+                "nothing used today: no sample");
         hit(store, zone, t, 50);
         for (int i = 0; i < 5; i++) {
             u.count("cloudflare", "cloudflare", true, 10, 0, -1, null);

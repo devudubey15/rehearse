@@ -15,6 +15,8 @@ import java.io.IOException;
 import java.util.Map;
 import java.util.Set;
 
+import static com.rehearse.common.http.Router.Access.OPEN;
+
 /**
  * The system endpoints (docs/api/12-system.md, docs/api/06-settings-and-ai.md "Interview settings" and
  * "App state"): checks each request, then calls {@link SystemService} or {@link SystemCheck}.
@@ -30,23 +32,47 @@ public final class SystemController {
     }
 
     public void register(Router r) {
-        r.get("/api/ping", req -> Response.ok(Map.of("ok", true, "writer", system.isWriter(req.window()))));
-        r.get("/api/status", req -> Response.ok(system.status()));
-        r.add("POST", "/api/window", Router.Access.OPEN, this::window);
+        r.get("/api/ping", this::ping);
+        r.get("/api/status", this::status);
+        r.post("/api/window", OPEN, this::window);
         r.post("/api/undo/{undoId}", this::undo);
-        r.get("/api/system", req -> Response.ok(check.run()));
-        // Opening a folder changes no data, so any window may ask for it.
-        r.add("POST", "/api/data-folder/open", Router.Access.OPEN, this::openFolder);
-        r.get("/api/settings", req -> {
-            ObjectNode s = system.settings();
-            return s == null ? Response.empty() : Response.ok(s);
-        });
-        r.put("/api/settings", req -> {
-            system.saveSettings(req.json(64 * 1024));
-            return Response.empty();
-        });
-        r.get("/api/app-state", req -> Response.ok(system.appState()));
+        r.get("/api/system", this::systemCheck);
+        r.post("/api/data-folder/open", OPEN, this::openFolder);
+        r.get("/api/settings", this::settings);
+        r.put("/api/settings", this::saveSettings);
+        r.get("/api/app-state", this::appState);
         r.patch("/api/app-state", this::changeAppState);
+    }
+
+    /** The server is there, and whether this window writes (REL-08). */
+    private Response ping(Request req) throws IOException {
+        return Response.ok(Map.of("ok", true, "writer", system.isWriter(req.window())));
+    }
+
+    /** The data folder, its version and the app's version. */
+    private Response status(Request req) throws IOException {
+        return Response.ok(system.status());
+    }
+
+    /** Which tools are there and what each is needed for (APP-14). */
+    private Response systemCheck(Request req) throws IOException {
+        return Response.ok(check.run());
+    }
+
+    /** The page's settings, or 204 before the first save. */
+    private Response settings(Request req) throws IOException {
+        return Response.okOrEmpty(system.settings());
+    }
+
+    /** Saves the page's settings. */
+    private Response saveSettings(Request req) throws IOException {
+        system.saveSettings(req.json(Request.SETTINGS_BODY));
+        return Response.empty();
+    }
+
+    /** Small things the page remembers, such as the last screen. */
+    private Response appState(Request req) throws IOException {
+        return Response.ok(system.appState());
     }
 
     /** {"which": "data"} is the default, also for an empty body. */
@@ -83,7 +109,7 @@ public final class SystemController {
     }
 
     private Response changeAppState(Request req) throws IOException {
-        ObjectNode body = req.json(64 * 1024);
+        ObjectNode body = req.json(Request.SETTINGS_BODY);
         if (body.has("firstRunDone")) {
             Fields.bool(body, "firstRunDone", null);
         }

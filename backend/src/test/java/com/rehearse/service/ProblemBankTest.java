@@ -37,11 +37,13 @@ class ProblemBankTest {
     @TempDir
     Path tmp;
 
-    static final List<String> CODING_FIELDS = List.of("v", "id", "kind", "title", "difficulty", "topics", "exp", "statement",
+    static final List<String> CODING_FIELDS = List.of("v", "id", "kind", "title", "difficulty", "topics", "exp",
+            "statement",
             "inputFormat", "outputFormat", "constraints", "examples", "starter", "tests", "checker", "complexity",
             "solveMinutes", "reference", "mistakes", "edgeCases", "followUp");
 
-    static final List<String> SQL_FIELDS = List.of("v", "id", "kind", "title", "difficulty", "topics", "exp", "statement",
+    static final List<String> SQL_FIELDS = List.of("v", "id", "kind", "title", "difficulty", "topics", "exp",
+            "statement",
             "outputFormat", "schema", "tables", "datasets", "examples", "ordered", "check", "solveMinutes", "reference",
             "mistakes", "edgeCases", "followUp");
 
@@ -77,7 +79,8 @@ class ProblemBankTest {
         assertTrue(List.of("easy", "medium", "hard").contains(p.path("difficulty").asText()));
         String schema = p.path("schema").asText().toLowerCase();
         for (JsonNode t : p.path("tables")) {
-            assertTrue(schema.contains(t.path("name").asText().toLowerCase()), "table " + t.path("name") + " is in the schema");
+            assertTrue(schema.contains(t.path("name").asText().toLowerCase()),
+                    "table " + t.path("name") + " is in the schema");
             assertTrue(t.path("columns").size() > 0 && t.path("rows").size() > 0, "columns and sample rows to show");
             for (JsonNode row : t.path("rows")) {
                 assertEquals(t.path("columns").size(), row.size(), "each sample row has every column");
@@ -159,14 +162,16 @@ class ProblemBankTest {
             boolean shown = false;
             for (JsonNode t : p.path("tests")) {
                 shown |= !t.path("hidden").asBoolean() && t.path("input").asText().equals(e.path("input").asText())
-                        && Checker.same(p.path("checker").asText(), t.path("expected").asText(), e.path("output").asText());
+                        && Checker.same(p.path("checker").asText(), t.path("expected").asText(),
+                        e.path("output").asText());
             }
             assertTrue(shown, "each example is also a sample test");
         }
 
         Sandbox sandbox = new Sandbox(Env.system(), tmp.resolve("run"), null);
         assumeTrue(sandbox.status(false).ready(), "no sandbox here");
-        JavaRunService runs = new JavaRunService(sandbox, new JavaRunService.Limits(Duration.ofSeconds(20), 256, Duration.ofSeconds(10)));
+        JavaRunService runs = new JavaRunService(sandbox,
+                new JavaRunService.Limits(Duration.ofSeconds(20), 256, Duration.ofSeconds(10)));
 
         ObjectNode starter = request(p, "run", p.path("starter").asText());
         assertTrue(runs.run(starter).path("compile").path("ok").asBoolean(), "the starter code compiles");
@@ -174,7 +179,8 @@ class ProblemBankTest {
         for (String which : new String[] {"brute", "optimal"}) {
             ObjectNode r = runs.run(request(p, "reference", p.path("reference").path(which).asText()));
             assertTrue(r.path("compile").path("ok").asBoolean(), which + " compiles: " + r.path("compile"));
-            assertEquals(r.path("total").asInt(), r.path("passed").asInt(), which + " passes every test: " + r.path("tests"));
+            assertEquals(r.path("total").asInt(), r.path("passed").asInt(),
+                    which + " passes every test: " + r.path("tests"));
         }
 
         if (p.has("scale")) {
@@ -182,7 +188,8 @@ class ProblemBankTest {
             r.set("scale", p.path("scale").deepCopy());
             JsonNode c = runs.run(r).path("complexity");
             assertFalse(c.has("error"), c.toString());
-            assertEquals(p.path("scale").path("sizes").size(), c.path("points").size(), "the optimal solution is never too slow: " + c);
+            assertEquals(p.path("scale").path("sizes").size(), c.path("points").size(),
+                    "the optimal solution is never too slow: " + c);
         }
     }
 

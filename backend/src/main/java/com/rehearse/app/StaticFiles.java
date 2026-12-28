@@ -19,12 +19,14 @@ import java.util.regex.Pattern;
 final class StaticFiles {
 
     static final String CSP_RELEASE_1 = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
-            + "font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; worker-src 'self' blob:; "
+            + "font-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self'; "
+            + "worker-src 'self' blob:; "
             + "object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
     private static final Pattern FONT = Pattern.compile("/fonts/[A-Za-z0-9._-]+\\.woff2");
     /** The page's own scripts and style sheets: /src/<folders>/<name>.js or .css, nothing else from that folder. */
-    private static final Pattern SOURCE = Pattern.compile("/src/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.(js|css)");
+    private static final Pattern SOURCE = Pattern.compile(
+            "/src/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-][A-Za-z0-9._-]*\\.(js|css)");
 
     /** GET /health, in a fixed field order (the launcher compares it, APP-02). */
     private static final Map<String, Object> HEALTH = new LinkedHashMap<>();

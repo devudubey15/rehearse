@@ -18,10 +18,12 @@ import java.util.regex.Pattern;
 public final class GoogleTts extends BaseTts {
 
     /** Google's voice types by name part, as in en-IN-Wavenet-A; anything else (Gemini-TTS…) is "other". */
-    private static final Pattern TYPE = Pattern.compile("^[a-z]{2}-[A-Z]{2}-(Standard|Wavenet|Neural2|Chirp3-HD|Chirp-HD|Studio|Polyglot)-");
+    private static final Pattern TYPE = Pattern.compile(
+            "^[a-z]{2}-[A-Z]{2}-(Standard|Wavenet|Neural2|Chirp3-HD|Chirp-HD|Studio|Polyglot)-");
 
     public GoogleTts(Upstream upstream) {
-        super(upstream, "google", "Google Cloud Text-to-Speech", "en-IN-Neural2-A", "https://console.cloud.google.com/apis/credentials");
+        super(upstream, "google", "Google Cloud Text-to-Speech", "en-IN-Neural2-A",
+                "https://console.cloud.google.com/apis/credentials");
     }
 
     @Override
@@ -58,12 +60,14 @@ public final class GoogleTts extends BaseTts {
     public List<Map<String, String>> voices(String base, String key) {
         List<Map<String, String>> out = new ArrayList<>();
         for (String lang : List.of("en-IN", "hi-IN")) {
-            JsonNode j = upstream.getJson(base + "/v1/voices?languageCode=" + lang, Map.of("X-Goog-Api-Key", key), name());
+            JsonNode j = upstream.getJson(base + "/v1/voices?languageCode=" + lang, Map.of("X-Goog-Api-Key", key),
+                    name());
             for (JsonNode v : j.path("voices")) {
                 String id = v.path("name").asText("");
                 // only the types with a free amount; never Gemini-TTS (VOICE-07)
                 if (!id.isEmpty() && free(type(id)) > 0) {
-                    out.add(voice(id, id.replaceFirst("^[a-z]{2}-[A-Z]{2}-", ""), lang, v.path("ssmlGender").asText("")));
+                    out.add(voice(id, id.replaceFirst("^[a-z]{2}-[A-Z]{2}-", ""), lang,
+                            v.path("ssmlGender").asText("")));
                 }
             }
         }

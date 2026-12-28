@@ -57,7 +57,8 @@ public final class SystemCheck {
         return out;
     }
 
-    private static ObjectNode item(String id, String name, boolean ok, boolean required, String detail, String neededFor,
+    private static ObjectNode item(String id, String name, boolean ok, boolean required, String detail,
+            String neededFor,
             String install) {
         ObjectNode o = Json.MAPPER.createObjectNode();
         o.put("id", id);
@@ -88,7 +89,8 @@ public final class SystemCheck {
         String version = System.getProperty("java.version");
         boolean ok = s.java() && s.javac();
         String detail = !s.java() ? "Java was not found" : s.javac() ? version : version + ", but javac is missing";
-        return item("java", "Java and javac", ok, true, detail, "The app itself, and compiling code in the Coding round",
+        return item("java", "Java and javac", ok, true, detail,
+                "The app itself, and compiling code in the Coding round",
                 sandbox.install("jdk"));
     }
 
@@ -102,13 +104,15 @@ public final class SystemCheck {
         } else {
             detail = s.reason() + (s.detail() == null ? "" : ": " + s.detail());
         }
-        return item("bwrap", "bubblewrap", s.sandbox(), false, detail, "Needed for Run and Submit (Coding, hands-on tasks, SQL)",
+        return item("bwrap", "bubblewrap", s.sandbox(), false, detail,
+                "Needed for Run and Submit (Coding, hands-on tasks, SQL)",
                 installed ? s.install() : sandbox.install("bubblewrap"));
     }
 
     private ObjectNode claude() {
         boolean found = env.claudeBin() != null;
-        return item("claude", "Claude Code CLI", found, false, found ? "found" : "not found", "The Claude subscription provider",
+        return item("claude", "Claude Code CLI", found, false, found ? "found" : "not found",
+                "The Claude subscription provider",
                 "Install Claude Code, then run claude once in a terminal to sign in");
     }
 

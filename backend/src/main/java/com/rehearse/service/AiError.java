@@ -4,7 +4,7 @@ import com.rehearse.common.error.ApiException;
 
 /**
  * An AI error the page understands (docs/api/07-chat.md, "Errors"): rate_limited, bad_key, no_key,
- * setup, prompt_too_large, refused, empty_completion, upstream_error, cancelled… Like server.py's ChatError.
+ * setup, prompt_too_large, refused, empty_completion, upstream_error, cancelled…
  */
 public class AiError extends ApiException {
 

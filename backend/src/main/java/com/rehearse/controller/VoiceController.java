@@ -12,12 +12,17 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.Map;
 
+import static com.rehearse.common.http.Router.Access.OPEN;
+
 /**
  * The optional voice service (docs/api/08-voice.md): GET/POST /api/tts/config, GET /api/tts/voices and
  * POST /api/tts. Like the AI settings these touch config.json, not the data folder, so any window may call them.
  * Nothing about the text or the audio is logged (PRIV-07); the server logs only the path and the error code.
  */
 public final class VoiceController {
+
+    /** The largest line to speak, with its voice. */
+    private static final long LINE_BODY = 8 * 1024;
 
     private final VoiceService voices;
 
@@ -26,14 +31,27 @@ public final class VoiceController {
     }
 
     public void register(Router r) {
-        r.get("/api/tts/config", req -> Response.ok(voices.view()));
-        r.add("POST", "/api/tts/config", Router.Access.OPEN, req -> {
-            voices.save(req.json(16 * 1024));
-            return Response.ok(Map.of("ok", true));
-        });
+        r.get("/api/tts/config", this::settings);
+        r.post("/api/tts/config", OPEN, this::saveSettings);
         r.get("/api/tts/voices", this::voices);
-        r.add("POST", "/api/tts/check/{service}", Router.Access.OPEN, req -> Response.ok(voices.check(req.param("service"))));
-        r.add("POST", "/api/tts", Router.Access.OPEN, this::speak);
+        r.post("/api/tts/check/{service}", OPEN, this::checkKey);
+        r.post("/api/tts", OPEN, this::speak);
+    }
+
+    /** Every voice with its status and what is left of its free amount. */
+    private Response settings(Request req) throws IOException {
+        return Response.ok(voices.view());
+    }
+
+    /** Saves the voice list's order and a service's key. */
+    private Response saveSettings(Request req) throws IOException {
+        voices.save(req.json(Request.SMALL_BODY));
+        return Response.done();
+    }
+
+    /** Tests a voice service's key. */
+    private Response checkKey(Request req) throws IOException {
+        return Response.ok(voices.check(req.param("service")));
     }
 
     /** HTTP 200 either way, like /api/models: {"voices": [...]} or {"error": "..."}. */
@@ -46,7 +64,7 @@ public final class VoiceController {
     }
 
     private Response speak(Request req) throws IOException {
-        Audio audio = voices.speak(req.json(8 * 1024));
+        Audio audio = voices.speak(req.json(LINE_BODY));
         HttpExchange ex = req.exchange();
         ex.getResponseHeaders().set("Content-Type", audio.contentType());
         ex.getResponseHeaders().set("Cache-Control", "no-store");

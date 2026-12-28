@@ -33,7 +33,7 @@ public record Env(Map<String, String> vars, Path home) {
         return null;
     }
 
-    /** The Claude Code CLI: on PATH, or where its installer puts it (as server.py looks). Never run here. */
+    /** The Claude Code CLI: on PATH, or where its installer puts it. Never run here. */
     public Path claudeBin() {
         Path found = which("claude");
         if (found != null) {

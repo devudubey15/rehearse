@@ -111,13 +111,15 @@ public final class Main {
         return 0;
     }
 
-    private static void start(AppContext app, int port, Path frontendDir, Path problemsDir, Duration idle) throws Exception {
+    private static void start(AppContext app, int port, Path frontendDir, Path problemsDir,
+            Duration idle) throws Exception {
         if (problemsDir == null) {
             // Next to the page in the project (~/rehearse/problems), else where install.sh puts it.
             Path inProject = frontendDir.toAbsolutePath().getParent().resolve("problems");
             problemsDir = Files.isDirectory(inProject) ? inProject : app.dirs.root().resolve("app").resolve("problems");
         }
-        Api api = new Api(app, new Ai(Env.system(), app.dirs.configFile()), PdfJobService.Settings.defaults(), problemsDir,
+        Api api = new Api(app, new Ai(Env.system(), app.dirs.configFile()), PdfJobService.Settings.defaults(),
+                problemsDir,
                 JavaRunService.Limits.defaults());
         AppServer server = AppServer.start(frontendDir, port, api);
 
@@ -129,7 +131,8 @@ public final class Main {
             Launcher.removeRunFile(app.dirs.serverJson(), pid);
         }, "stop"));
 
-        // Stops after `idle` without requests (APP-03). Checked every 10 seconds (more often for a short idle, in tests).
+        // Stops after `idle` without requests (APP-03). Checked every 10 seconds (more often for a short idle, in
+        // tests).
         long every = Math.max(1, Math.min(10, idle.toSeconds() / 3));
         ScheduledExecutorService watch = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "idle");

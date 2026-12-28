@@ -175,7 +175,8 @@ public final class NoteService {
             }
             Map<String, ObjectNode> found = new LinkedHashMap<>();
             for (Map.Entry<String, JsonNode> e : changes.properties()) {
-                ObjectNode s = Ids.valid(e.getKey()) && e.getKey().startsWith(id + "-") ? notes.section(e.getKey()) : null;
+                ObjectNode s = Ids.valid(e.getKey())
+                        && e.getKey().startsWith(id + "-") ? notes.section(e.getKey()) : null;
                 if (s == null || !e.getValue().isBoolean()) {
                     throw ApiException.badRequest("That section is not in this note.");
                 }

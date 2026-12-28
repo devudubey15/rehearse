@@ -21,10 +21,15 @@ import java.util.Map;
  */
 public final class DeepgramStt implements SttProvider {
 
-    /** Draft numbers (2026-12-26, deepgram.com/pricing): the one-time credit, Nova-3 streaming plus keyterm prompting. */
+    /**
+     * Draft numbers (2026-12-26, deepgram.com/pricing): the one-time credit, Nova-3 streaming plus keyterm prompting.
+     */
     static final double CREDIT_USD = 200;
     static final double USD_PER_MINUTE = 0.0048 + 0.0013;
-    /** Deepgram's Aura-2 voice, pay as you go (deepgram.com/pricing, 2026-12-26): the same account as the mic (VOICE-13). */
+    /**
+     * Deepgram's Aura-2 voice, pay as you go (deepgram.com/pricing, 2026-12-26): the same account as the mic
+     * (VOICE-13).
+     */
     public static final double VOICE_USD_PER_1000 = 0.030;
 
     private final Upstream upstream;
@@ -98,7 +103,8 @@ public final class DeepgramStt implements SttProvider {
             return null;
         }
         try {
-            JsonNode b = upstream.getJson(base + "/v1/projects/" + pid + "/balances", auth(key), name(), Duration.ofSeconds(20));
+            JsonNode b = upstream.getJson(base + "/v1/projects/" + pid + "/balances", auth(key), name(),
+                    Duration.ofSeconds(20));
             double usd = 0;
             boolean any = false;
             for (JsonNode x : b.path("balances")) {
@@ -147,7 +153,8 @@ public final class DeepgramStt implements SttProvider {
     public Heard read(JsonNode m) {
         String type = m.path("type").asText("");
         if (type.equals("Error")) {
-            return new Heard(null, "Deepgram stopped: " + Upstream.clip(m.path("description").asText("an error"), 200), 0);
+            return new Heard(null, "Deepgram stopped: " + Upstream.clip(m.path("description").asText("an error"), 200),
+                    0);
         }
         if (!type.equals("Results")) {
             return Heard.NOTHING; // Metadata, SpeechStarted, UtteranceEnd: nothing for the page

@@ -20,7 +20,9 @@ import static com.rehearse.model.StoryForms.MAX_TEXT;
 import static com.rehearse.model.StoryForms.partNames;
 import static com.rehearse.model.StoryForms.storyFields;
 
-/** The My answers endpoints (docs/api/04-daily-practice.md): checks each request, then calls {@link MyAnswersService}. */
+/**
+ * The My answers endpoints (docs/api/04-daily-practice.md): checks each request, then calls {@link MyAnswersService}.
+ */
 public final class MyAnswersController {
 
     static final Set<String> ANSWER_KINDS = Set.of("intro", "project", "why_change", "strengths", "weaknesses",
@@ -33,12 +35,27 @@ public final class MyAnswersController {
     }
 
     public void register(Router r) {
-        r.get("/api/my-answers", req -> Response.ok(Map.of("answers", answers.list(req.query("kind")))));
+        r.get("/api/my-answers", this::list);
         r.post("/api/my-answers", this::add);
-        r.get("/api/my-answers/{id}", req -> Response.ok(answers.one(req.id("id"))));
+        r.get("/api/my-answers/{id}", this::one);
         r.put("/api/my-answers/{id}", this::change);
-        r.delete("/api/my-answers/{id}", req -> Response.ok(Map.of("undo", answers.delete(req.id("id")))));
+        r.delete("/api/my-answers/{id}", this::delete);
         r.post("/api/my-answers/{id}/practice", this::practice);
+    }
+
+    /** My answers, or only one kind (answer or story). */
+    private Response list(Request req) throws IOException {
+        return Response.ok(Map.of("answers", answers.list(req.query("kind"))));
+    }
+
+    /** One answer with its practice. */
+    private Response one(Request req) throws IOException {
+        return Response.ok(answers.one(req.id("id")));
+    }
+
+    /** Deletes an answer, with Undo. */
+    private Response delete(Request req) throws IOException {
+        return Response.undo(answers.delete(req.id("id")));
     }
 
     private Response add(Request req) throws IOException {
@@ -55,7 +72,8 @@ public final class MyAnswersController {
         ObjectNode given = storyFields(body, story);
         if (story) {
             a.put("storyKind", given.path("storyKind").asText("other"));
-            a.set("competencies", given.has("competencies") ? given.get("competencies") : Json.MAPPER.createArrayNode());
+            a.set("competencies",
+                    given.has("competencies") ? given.get("competencies") : Json.MAPPER.createArrayNode());
             a.set("parts", given.has("parts") ? given.get("parts") : StoryForms.parts(Json.MAPPER.createObjectNode()));
             a.set("followUps", given.has("followUps") ? given.get("followUps") : Json.MAPPER.createArrayNode());
         } else {
@@ -70,7 +88,8 @@ public final class MyAnswersController {
     private Response change(Request req) throws IOException {
         String id = req.id("id");
         ObjectNode body = req.json(Request.ONE_MB);
-        Fields.only(body, "question", "draft", "answer", "keyPoints", "storyKind", "competencies", "parts", "followUps");
+        Fields.only(body, "question", "draft", "answer", "keyPoints", "storyKind", "competencies", "parts",
+                "followUps");
         ObjectNode changes = Json.MAPPER.createObjectNode();
         if (body.has("question")) {
             changes.put("question", Fields.str(body, "question", MAX_TEXT, true));

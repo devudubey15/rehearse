@@ -45,7 +45,8 @@ class CloudflareModelsTest {
 
     static String model(String name, String context) {
         String props = context == null ? "[]" : "[{\"property_id\":\"context_window\",\"value\":\"" + context + "\"}]";
-        return "{\"id\":\"9f1c\",\"name\":\"" + name + "\",\"task\":{\"name\":\"Text Generation\"},\"properties\":" + props + "}";
+        return "{\"id\":\"9f1c\",\"name\":\"" + name + "\",\"task\":{\"name\":\"Text Generation\"},\"properties\":"
+                + props + "}";
     }
 
     @Test
@@ -53,7 +54,8 @@ class CloudflareModelsTest {
         fake.ok(SEARCH + "1", "{\"success\":true,\"result\":[" + model("@cf/meta/llama-3.1-8b-instruct", "128000") + ","
                 + model("@hf/mistral/mistral-7b-instruct", null) + "," + model("", null) + "]}");
         JsonNode out = models.list(Providers.find("cloudflare"), fake.base() + ACCOUNT + "/ai/v1", "tok");
-        assertEquals("[\"@cf/meta/llama-3.1-8b-instruct\",\"@hf/mistral/mistral-7b-instruct\"]", out.path("models").toString());
+        assertEquals("[\"@cf/meta/llama-3.1-8b-instruct\",\"@hf/mistral/mistral-7b-instruct\"]",
+                out.path("models").toString());
         assertEquals(128000, out.path("info").path("@cf/meta/llama-3.1-8b-instruct").path("context").asLong());
         assertEquals("GET", fake.last().method());
         assertEquals("Bearer tok", fake.last().header("authorization"));

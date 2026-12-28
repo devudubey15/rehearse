@@ -82,7 +82,8 @@ public final class PdfJobService {
             JsonNode info = infoOf(file);
             String error = info == null ? "unreadable" : info.path("error").asText("");
             if (error.equals("locked")) {
-                throw new ApiException(422, "pdf_locked", "This PDF needs a password to open. Save a copy without the password, then add it.");
+                throw new ApiException(422, "pdf_locked",
+                        "This PDF needs a password to open. Save a copy without the password, then add it.");
             }
             int pages = info == null ? 0 : info.path("pages").asInt(0);
             if (!error.isEmpty() || pages < 1) {
@@ -90,7 +91,8 @@ public final class PdfJobService {
             }
             if (pages > settings.maxPages()) {
                 throw new ApiException(413, "too_many_pages", String.format(Locale.ENGLISH,
-                        "This PDF has %,d pages. Rehearse reads up to %,d pages. Split it, or add only the chapters you need.",
+                        "This PDF has %,d pages. Rehearse reads up to %,d pages. Split it, or add only the chapters "
+                        + "you need.",
                         pages, settings.maxPages()));
             }
             List<String> labels = new ArrayList<>();
@@ -148,7 +150,8 @@ public final class PdfJobService {
                 return;
             }
             part.status = "reading";
-            List<JsonNode> lines = run(job, settings.partLimit(), "text", job.file.toString(), String.valueOf(part.from), String.valueOf(part.to));
+            List<JsonNode> lines = run(job, settings.partLimit(), "text", job.file.toString(),
+                    String.valueOf(part.from), String.valueOf(part.to));
             boolean ok = lines != null && lines.size() == part.to - part.from + 1 && !lines.get(0).has("error");
             synchronized (job) {
                 if (job.stopped()) {
@@ -159,7 +162,8 @@ public final class PdfJobService {
                         int n = l.path("n").asInt(0);
                         if (n >= part.from && n <= part.to) {
                             boolean bad = l.path("failed").asBoolean(false);
-                            job.read[n - 1] = new PdfClean.Page(n, bad ? null : l.path("text").asText(""), l.path("image").asBoolean(false), bad);
+                            job.read[n - 1] = new PdfClean.Page(n, bad ? null : l.path("text").asText(""),
+                                    l.path("image").asBoolean(false), bad);
                         }
                     }
                 }
@@ -326,7 +330,8 @@ public final class PdfJobService {
         if (lines != null) {
             for (JsonNode l : lines) {
                 if (l.has("page") && l.path("jpeg").isTextual()) {
-                    list.addObject().put("page", l.path("page").asInt()).put("dataUrl", "data:image/jpeg;base64," + l.path("jpeg").asText());
+                    list.addObject().put("page", l.path("page").asInt())
+                            .put("dataUrl", "data:image/jpeg;base64," + l.path("jpeg").asText());
                 }
             }
         }

@@ -32,7 +32,8 @@ public final class UsagePolicy {
 
     /** The month before {@code month} (YYYY-MM). */
     static String monthBefore(String month) {
-        return month(YearMonth.parse(month).atDay(1).minusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli());
+        return month(YearMonth.parse(month).atDay(1).minusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant()
+                .toEpochMilli());
     }
 
     /** The day in Pacific time, when Google's daily limits start again. */
@@ -79,7 +80,8 @@ public final class UsagePolicy {
         if (free != null && used(conf, p.id(), month(now), type) + text.length() > stopAt(free)) {
             throw (AiError) new AiError("rate_limited", free == 0
                     ? "This voice has no free amount, so the browser voice speaks. Pick another voice."
-                    : "This month's free characters of " + p.name() + " are nearly used, so the browser voice speaks until next month.",
+                    : "This month's free characters of " + p.name()
+                    + " are nearly used, so the browser voice speaks until next month.",
                     429, 0, "free_limit").with("retryAt", nextMonth(now));
         }
     }

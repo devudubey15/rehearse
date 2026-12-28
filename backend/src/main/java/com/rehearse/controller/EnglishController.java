@@ -18,7 +18,11 @@ import java.util.Set;
 import static com.rehearse.service.EnglishPatterns.patternId;
 import static com.rehearse.service.EnglishPatterns.readHits;
 
-/** The English pattern endpoints (docs/api/04-daily-practice.md): checks each request, then calls {@link EnglishService}. */
+/**
+ * The English pattern endpoints (docs/api/04-daily-practice.md): checks each
+ * request, then calls
+ * {@link EnglishService}.
+ */
 public final class EnglishController {
 
     private final EnglishService english;
@@ -29,9 +33,14 @@ public final class EnglishController {
 
     public void register(Router r) {
         r.get("/api/english/patterns", this::patterns);
-        r.get("/api/english/patterns/{id}", req -> Response.ok(english.one(idParam(req))));
+        r.get("/api/english/patterns/{id}", this::one);
         r.put("/api/english/patterns/{id}", this::hide);
         r.post("/api/english/checks", this::check);
+    }
+
+    /** One pattern with all its samples. */
+    private Response one(Request req) throws IOException {
+        return Response.ok(english.one(idParam(req)));
     }
 
     private Response patterns(Request req) {
