@@ -27,7 +27,7 @@ export function sqBarHtml(L, now) {
   const s = L.iv.settings, st = L.runStatus, open = !!document.querySelector('.iv.show-tr');
   const round = C.isNotes(s) ? 'From my notes' : (C.roundOf(s) === 'mixed' ? 'Mixed round' : 'Technical round');
   const off = st && st.sql === false;
-  return html`<div class="cd-barl"><strong>${round}</strong><span class="soft"> · SQL query · Topic ${now.index + 1} of ${L.iv.plan.topics.length}: ${now.topic.title} · with ${(L.iv.plan.interviewer && L.iv.plan.interviewer.name) || 'the interviewer'}</span></div>
+  return html`<div class="cd-barl"><strong>${round}</strong><span class="soft"> · SQL query · ${C.placeText(L.iv.plan, L.iv.state, now.index)} · with ${(L.iv.plan.interviewer && L.iv.plan.interviewer.name) || 'the interviewer'}</span></div>
     <div class="cd-barr"><span class="${cls('pill soft-pill', {off})}" data-r="cd-sandbox">${!st ? 'Checking the sandbox…' : off ? 'Sandbox off' : 'Sandbox on'}</span>
     <button type="button" class="btn ghost sm" data-act="tr-toggle" aria-pressed="${open}">${open ? 'Hide transcript' : 'Show transcript'}</button></div>`;
 }

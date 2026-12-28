@@ -115,7 +115,8 @@ At most one, which is running now or stopped in the middle.
 | --- | --- |
 | id, startedAt | Identifier and when it started |
 | settings | A copy of the settings at the start |
-| plan | The interviewer (name, title), topics: each topic's questions, key points and sections. In Coding and System design, problems instead of topics. Which topics have a hands-on task (`HANDS-01`). |
+| plan | The interviewer (name, title), topics: each topic's questions, key points and sections. In Coding and System design, problems instead of topics. In From my notes, the parts of the text and the points of each part that has started (`NOTE-23`, `NOTE-24`). Which topics have a hands-on task (`HANDS-01`). |
+| points done | From my notes: which points are covered or missed, and which one is being asked now (`INT-38`), so the same interview goes on after a crash (`INT-19`) |
 | coding | In the coding round: a copy of the problem (from the bank or the AI's), sample and hidden tests, reference solution, current code, and Run results (`CODE-01` to `CODE-05`) |
 | handsOn | In a hands-on task: a copy of the task, tests, reference solution, how much time was given and when it started, current code, and Run results (`HANDS-01` to `HANDS-05`) |
 | sql | In an SQL query question: a copy of the problem (tables, sample and hidden data, reference query), current query, and Run results (`SQL-01` to `SQL-06`) |
@@ -247,7 +248,7 @@ The calendar is not saved separately. It is built from the dates of scorecards, 
 | Adding, changing or removing the resume | Sometimes | `NOTE-08` |
 | Replacing a note with new text, keeping coverage | When notes are fixed | `NOTE-20` |
 | Reading all sections of the chosen notes | At the interview start | `INT-01` |
-| Reading a few specific sections by id | On every turn | `INT-04` |
+| Reading a few specific sections by id | On every turn | `INT-04`, `NOTE-23` |
 | Reading and writing settings | As soon as a setting changes | `SETUP-12` |
 | Writing the ongoing interview | **After every turn** (the most written data) | `INT-19` |
 | Writing the study timer | At every block change, pause, skip or break, never every second | `STUDY-16` |

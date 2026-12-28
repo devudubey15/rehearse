@@ -55,11 +55,11 @@ const FAKE = `(() => {
   }
   api.chat = async req => {
     const p = req.prompt || '';
-    const kind = /account of one part/.test(p) ? 'piece' : /Now put it together/.test(p) ? 'final' : /private question plan/.test(p) ? 'plan' : /The next topic starts now/.test(p) ? 'topic' : /Make ONE small hands-on task/.test(p) ? 'task' : 'turn';
+    const kind = /account of one part/.test(p) ? 'piece' : /Now put it together/.test(p) ? 'final' : /preparing the private (question )?plan/.test(p) ? 'plan' : /The next part of the interview starts now/.test(p) ? 'points' : /Make ONE small hands-on task/.test(p) ? 'task' : 'turn';
     A.log.push({kind, prompt: p, at: Date.now()});
     let text;
     if (kind === 'plan') text = JSON.stringify(A.plan);
-    else if (kind === 'topic') text = JSON.stringify({questions: ['How would you group a list with streams?'], keyPoints: ['groupingBy', 'collectors']});
+    else if (kind === 'points') text = JSON.stringify({points: ['groupingBy collects into a map']});
     else if (kind === 'task') text = JSON.stringify(A.task);
     else if (kind === 'piece') text = JSON.stringify(piece(p));
     else if (kind === 'final') text = JSON.stringify({overall: 6.2, verdict: 'Lean hire', summary: 'Good.', strengths: ['Clean code'], improve: ['Say the tricky cases'], top3: [], nextSteps: ['More streams'], communicationNotes: 'Fine.', english: {score: 6, phrases: [], flow: {}}, yourQuestions: ''});
@@ -160,7 +160,7 @@ try {
   await task(TASK);
   await startNotes();
   const planPrompt = await ev(`window.__ai.log.filter(x => x.kind === 'plan').pop().prompt`);
-  ok(/handsOn: true for at most 1 important topic/.test(planPrompt), 'the plan prompt allows one hands-on topic in 45 minutes (HANDS-01)');
+  ok(/handsOn: true for at most 1 important topic/.test(planPrompt), 'the plan prompt allows one hands-on topic (HANDS-01)');
   ok(await ev(`!document.querySelector('.iv-cd')`), 'the normal layout shows first');
   await queue([{move: 'next_topic', say: 'Good. Now streams. How would you group a list of employees by department?'}]);
   await answer('A HashMap keeps key value pairs in buckets.');
@@ -180,7 +180,7 @@ try {
   ok(/Dev=\[Asha\]/.test(await ev(`document.querySelector('.cd-prob').innerText`)), 'the example shows');
   ok(/About 10 minutes/.test(await ev(`document.querySelector('.cd-prob').innerText`)), 'and how long it takes');
   ok(!/groupingBy into a TreeMap/.test(await ev(`document.body.innerText`)), 'the reference solution is not on screen');
-  ok(/From my notes.*Topic 2 of 2: Streams and lambdas.*Hands-on task/.test(await ev(`document.querySelector('[data-r=cd-bar]').innerText`)), 'the bar names the topic');
+  ok(/From my notes.*Covered \d+ of \d+ points · .*Hands-on task/.test(await ev(`document.querySelector('[data-r=cd-bar]').innerText`)), 'the bar says how many points are covered, and the part');
   const tclock = await ev(`document.querySelector('[data-r=task-clock]').textContent`);
   ok(/^Task \d{1,2}:\d\d \/ 10:00$/.test(tclock), 'the task has its own timer', tclock);
   ok(await ev(`document.querySelector('#cd-ta').value.includes('TODO')`), 'the editor starts with the starter code');
@@ -195,6 +195,17 @@ try {
   ok(/1 of 2 sample tests passed/.test(await ev(`document.querySelector('.cd-res').innerText`)), 'with the count');
   const it1 = await ev(`Rehearse.Live.codingItem()`);
   ok(it1.runs === 1 && it1.startedMs !== null && it1.timeUp === false, 'the run is kept with the task item');
+  // A reload in the middle of the task: the task, the code, the run and the clock are back (INT-19, HANDS-02)
+  await ev(`Rehearse.Live.flushCode().then(() => Rehearse.Live.saved()).then(() => true)`);
+  const boot = await send('Page.addScriptToEvaluateOnNewDocument', {source: `(() => { let R; Object.defineProperty(window, 'Rehearse', {configurable: true, get: () => R, set: v => { R = v; ${FAKE}; }}); })()`});
+  const tb = await ev(`({q: Rehearse.Live.L.shown, st: Rehearse.Live.L.iv.state.problemTopics, started: Rehearse.Live.codingItem().startedMs, n: Rehearse.Live.L.turns.length})`);
+  const reload = async () => { await send('Page.reload'); await sleep(300); return waitFor(`window.Rehearse && Rehearse.Live && Rehearse.Live.L && Rehearse.Live.L.phase === 'answer' && !!document.querySelector('.iv-cd.iv-hands .cd-title') && !!document.querySelector('#cd-ta')`, 15000); };
+  ok(await reload(), 'after a reload in the middle of the task the task and the editor are back');
+  const ta = await ev(`({q: Rehearse.Live.L.shown, st: Rehearse.Live.L.iv.state.problemTopics, started: Rehearse.Live.codingItem().startedMs, n: Rehearse.Live.L.turns.length, code: document.querySelector('#cd-ta').value, runs: Rehearse.Live.codingItem().runs, point: Rehearse.Live.L.iv.state.point, title: document.querySelector('.cd-title').textContent, tests: Rehearse.Live.L.iv.handsOn.tasks[1].tests.length, clock: document.querySelector('[data-r=task-clock]').textContent})`);
+  ok(ta.q === tb.q && ta.n === tb.n && ta.started === tb.started && ta.st.join() === '1' && ta.point === null, 'the same question, and the task clock goes on', {tb, ta});
+  ok(ta.code.includes('// BUG') && ta.runs === 1 && ta.tests === 4 && ta.title === 'Group employees by department' && /^Task \d{1,2}:\d\d \/ 10:00$/.test(ta.clock), 'with the typed code, the run and the tests', ta);
+  ok(await ev(`window.__ai.log.length`) === 0, 'and the task is not made again');
+  await task(TASK);
   // Submit a good solution: the interviewer asks about it (HANDS-05)
   await ev(setCode('public class Main { /* groupingBy */ }'));
   await queue([{move: 'followup', say: 'Why did you use groupingBy here?'}]);
@@ -206,6 +217,17 @@ try {
   const it2 = await ev(`Rehearse.Live.codingItem()`);
   ok(it2.submit && it2.endedMs !== null, 'the item has the submit and the time taken');
   await shot('02-submitted-light');
+  // A reload while the interviewer thinks about the Submit: it is still asked as a Submit
+  const lastQ = await ev(`Rehearse.Live.L.shown`);
+  await ev(`(() => { const L = Rehearse.Live.L; const t = L.turns.pop(); window.__lost = t; return true; })()`);
+  const all = await get('/api/interview');
+  ok(all.turns[all.turns.length - 2].isCode === true, 'the Submit line is saved as a turn');
+  await ev(`Rehearse.api.put('/api/interview/turns/' + ${all.turns.length - 1}, {interview: Rehearse.Live.L.iv.id, who: 'me', at: Date.now(), via: 'typed', isCode: true, phase: 'topics', topic: 1, seconds: 1, words: 9, text: ${JSON.stringify(all.turns[all.turns.length - 2].text)}}).then(() => true)`);
+  ok(await reload(), 'the interview is back after a reload while the reply was on its way');
+  const rp = await ev(`window.__ai.log.filter(x => x.kind === 'turn').map(x => x.prompt)`);
+  ok(rp.length === 1 && /just pressed Submit/.test(rp[0]), 'and the interviewer still asks about the submitted code', {n: rp.length, lastQ});
+  await task(TASK);
+  await send('Page.removeScriptToEvaluateOnNewDocument', {identifier: boot.identifier});
   // Time is up: the interviewer stops politely (HANDS-03)
   await ev(`(() => { const it = Rehearse.Live.codingItem(); it.timeUp = false; it.endedMs = null; it.startedMs = Rehearse.Live.activeMs() - 11 * 60000; return true; })()`);
   await queue([{move: 'followup', say: 'Let us stop here. What happens if the list is empty?'}]);

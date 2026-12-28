@@ -39,6 +39,8 @@ The interview settings (`SETUP-*`), one copy. The page owns the fields ([../api/
  "speed": "fast", "voiceOn": true, "voice": "", "rate": 1.0, "micOnDevice": false, "ask": "notes", "weak": null}
 ```
 
+`mins` is used only by the Industry interview since 2026-12-28, and `untilDone` is no longer used here (`SETUP-05`, `SETUP-14`); both stay in the file.
+
 ## app-state.json
 
 The app's small memories, one copy (`J1`, `PRIV-05`, `APP-15`, `DAILY-04`).
@@ -147,6 +149,38 @@ At most one, in `interview/` (`INT-19`). Everything except the fields named belo
 }
 ```
 
+### A From my notes interview: parts and points
+
+Since 2026-12-28 (`NOTE-23`, `NOTE-24`, `INT-38`). `plan.by` is `"points"`, and every entry of `plan.topics` is one **part** of the notes, in the notes' order, so `state.topic`, a turn's `topic` and the scorecard piece `topic-<i>` mean the part. The other fields stay as above.
+
+```json
+{
+  "settings": {"type": "notes", "untilDone": true, "...": "the rest of the copy"},
+  "plan": {
+    "by": "points",
+    "interviewer": {"name": "Neha Sharma", "title": "Senior Software Engineer"},
+    "topics": [
+      {"title": "Collections › HashMap (1/2)", "subject": "Java", "topic": "HashMap", "kind": "talk", "handsOn": false,
+       "sections": ["c7"], "range": [0, 2610], "words": 430, "questions": [], "keyPoints": [],
+       "points": [{"id": "p1", "text": "Keys go to buckets by their hash"}, {"id": "p2", "text": "The table doubles when the load factor 0.75 is passed"}]},
+      {"title": "Collections › HashMap (2/2)", "subject": "Java", "topic": "HashMap", "kind": "talk", "handsOn": true,
+       "sections": ["c7"], "range": [2610, 4980], "words": 395, "questions": [], "keyPoints": [], "points": null}
+    ]
+  },
+  "state": {"phase": "topics", "topic": 0, "follow": 1, "point": "p2", "breakFromMs": 2700000,
+            "points": {"0": {"p1": {"state": "covered", "turn": 5}}}, "...": "the rest as above"}
+}
+```
+
+- `title` is the section's title, with "(1/2)" when it was cut. `topic` is the topic the parts of one subject matter share: the scorecard and Progress use it (`SCORE-28`). When a topic has a hands-on task or an SQL question, only its last part has `handsOn: true` or `kind: "sql"`.
+- `range` is the part's start and end in the section's text, in characters (the end is not included). It is saved, not worked out again, so a later version that cuts differently still continues this interview. A weak topic that no note covers has `sections: []` and `range: null` (`SETUP-16`).
+- `points` is `null` until the part starts. Then it never changes. Ids are `p1`, `p2`… inside the part. `words` gives the count of points expected before that (`INT-39`).
+- `state.point` is the point being asked, and `state.follow` counts the follow-ups on it. While a hands-on task or a query is worked on, `point` is `null` and `follow` counts the questions on the task. `state.points` has, per part index, only the finished points: `state` is `covered` (explained well) or `missed` (skipped, not known, or the follow-ups used up), and `turn` is the user turn that finished it. A point not listed is open. A missed point becomes `covered` when a later answer in the same part explains it well. "Covered N of M" counts both kinds.
+- `state.breakFromMs` is the used time (`activeMs`) of the last break or break offer, 0 at the start; the next offer comes 45 minutes later (`INT-31`).
+- **Older interviews:** all these fields are optional on read, so the data version stays 2 and nothing is migrated (`REL-07`). An ongoing From my notes interview without `plan.by` was started under the earlier rules and finishes under them (topics, planned questions, its own `mins` or `untilDone`). Old scorecards are not changed.
+
+### The rest of the ongoing interview
+
 In a Coding round (`CODE-01`) `plan.problems` holds a copy of each problem from the bank without its `tests` and `scale` (the page reads them again by id from `GET /api/problems/{id}`), each with a `key` (`p1`, `p2`…) that the plan's coding topics name in `problem`. `coding.problem` is the id on screen; `items` has one entry per problem started: the time used when it started and ended (`startedMs`, `endedMs`, the interview's time in ms), the number of Runs and Submits, `last` and `submit` as the short form of a run (compile errors, sample and hidden counts `[passed, total]`, the sample tests with input, expected and output, only the first failed hidden test with its input, and the complexity estimate), and `code` once the problem is left. The editor file holds the code of the problem on screen.
 
 `handsOn` (`HANDS-01` to `HANDS-05`) is `null` until a hands-on task is made: `{"tasks": {"<plan topic index>": {"id": "h2", "kind": "hands_on", "topicIndex": 1, "title", "statement", "language": "java" | "text", "minutes", "examples": [{"input", "output"}], "starter", "checker", "tests": [{"id", "input", "expected", "hidden"}], "runnable": true, "reference": {"code", "explanation"}}}, "items": {"h2": {"startedMs", "endedMs", "runs", "submits", "last", "submit", "code", "timeUp"}}}`. The task is made when its topic first allows the `problem` move; the reference solution has been run on the tests and the tests it failed are gone (`HANDS-04`); a task that cannot be run (`language: "text"`, or fewer than two tests left) has `tests: []` and `runnable: false`. In a System design round (`SD-01` to `SD-05`) a plan topic with `kind: "design"` holds `design: {"kind": "lld" | "hld", "statement", "facts": [...], "change", "concurrency", "deepDive": [...]}`, and `state` holds `designStep` (1–5, low-level design) and `designChange` (the change was brought); the notes box text is `editor.designNotes`.
@@ -165,9 +199,11 @@ The server reads only `id` and `status` (`planning`, `live`, `paused`, `reportin
 
 `pauseBefore`, `pauseInside` and `longPauses` are on spoken answers only (`SCORE-05`, added on 2026-12-23; meanings in [../api/02-interview.md](../api/02-interview.md#put-apiinterviewturnsn)). A turn saved before has none, and counts as an answer without pause figures. The mic's unsure pieces (`VOICE-06`) are not stored.
 
+In From my notes an interviewer turn also has `point`, and `judgement` has `covers`: a list of point ids (`INT-38`, [../api/02-interview.md](../api/02-interview.md#put-apiinterviewturnsn)). Both are missing in older turns.
+
 `interview/editor.json`: `{"v": 2, "interview": "…", "code": "…", "query": null, "designNotes": null, "at": …}` (`CODE-04`, `SQL-03`, `SD-03`).
 
-`interview/parts/<key>.json`: `{"v": 2, "interview": "…", "key": "topic-0", "piece": {…}, "at": …}` (`AI-30`). Keys: `opening` ("Tell me about yourself"), `topic-<i>` (plan topic `i`), `final` (overall, verdict, summary, English).
+`interview/parts/<key>.json`: `{"v": 2, "interview": "…", "key": "topic-0", "piece": {…}, "at": …}` (`AI-30`). Keys: `opening` ("Tell me about yourself"), `topic-<i>` (plan topic `i`; in From my notes, part `i`), `final` (overall, verdict, summary, English).
 
 ## Scorecard
 

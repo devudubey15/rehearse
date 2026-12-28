@@ -7,6 +7,7 @@ export * from './core/text.js';
 export * from './features/notes/notes.logic.js';
 export * from './features/interview/plan.logic.js';
 export * from './features/interview/turn.logic.js';
+export * from './features/interview/points.logic.js';
 export * from './features/ai/chain.logic.js';
 export * from './features/interview/live.logic.js';
 export * from './features/voice/voice.logic.js';

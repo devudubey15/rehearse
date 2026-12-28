@@ -1,6 +1,6 @@
 # Scorecards and history
 
-Requirements: `SCORE-01` to `SCORE-26`, `HIST-01` to `HIST-05`, `DAILY-06` to `DAILY-10`, `NOTE-18`, `SCORE-14`, `REL-06`, `PERF-03` ([../product/06-scorecard-and-history.md](../product/06-scorecard-and-history.md)).
+Requirements: `SCORE-01` to `SCORE-28`, `HIST-01` to `HIST-05`, `DAILY-06` to `DAILY-10`, `NOTE-18`, `SCORE-14`, `REL-06`, `PERF-03` ([../product/06-scorecard-and-history.md](../product/06-scorecard-and-history.md)).
 
 The page writes the scorecard (in topic pieces, `AI-30`, saved on the ongoing interview meanwhile, see [02-interview.md](02-interview.md)). When it is complete, the page saves it once with `POST /api/scorecards`. A scorecard is complete on its own: it keeps a copy of the settings, the problem copies and the transcript, so it still shows correctly after notes are deleted ([../product/10-data.md](../product/10-data.md#scorecard)).
 
@@ -9,7 +9,7 @@ The page writes the scorecard (in topic pieces, `AI-30`, saved on the ongoing in
 | Method and path | What it does | Requirements |
 | --- | --- | --- |
 | `GET /api/scorecards` | The past interviews list, newest first | `HIST-01`, `HIST-05`, `PERF-03`, `DAILY-06` |
-| `POST /api/scorecards` | Save a finished scorecard, and everything it changes | `SCORE-01` to `SCORE-26`, `ENG-02`, `PROG-11`, `NOTE-18`, `SCORE-14`, `DAILY-10`, `DAILY-17`, `INT-19` |
+| `POST /api/scorecards` | Save a finished scorecard, and everything it changes | `SCORE-01` to `SCORE-28`, `ENG-02`, `PROG-11`, `NOTE-18`, `SCORE-14`, `DAILY-10`, `DAILY-17`, `INT-19` |
 | `GET /api/scorecards/{id}` | One whole scorecard | `HIST-02`, `SCORE-08`, `SCORE-15` |
 | `DELETE /api/scorecards/{id}` | Delete it, with Undo | `HIST-03`, `REL-06` |
 | `PUT /api/scorecards/{id}/fix` | Save how far "Fix my mistakes" got | `DAILY-06`, `DAILY-07`, `DAILY-09` |
@@ -111,7 +111,7 @@ What the server does, in this order:
 
 1. Writes the scorecard and its summary. From here on the interview cannot be lost.
 2. Writes the Progress entry for this scorecard: each question's subject, topic and score, and the speaking figures ([05-progress.md](05-progress.md)). Topic names are matched to the topic list, and new topics are created (`PROG-02`).
-3. Adds `coverage` to each section's coverage (`NOTE-18`), and `noteIssues` to the notes' possible mistakes (`SCORE-14`). Sections or notes that no longer exist are skipped.
+3. Adds `coverage` to each section's coverage (`NOTE-18`), and `noteIssues` to the notes' possible mistakes (`SCORE-14`). Sections or notes that no longer exist are skipped. In From my notes the page joins the parts of one topic before it sends the scorecard: `evaluation.topics` has one entry per topic, never per part (`SCORE-28`), and `coverage` names the sections as before.
 4. Adds the `revision` items (`DAILY-10`), with `addedBy: "auto"`: at most **3** questions per scorecard (a story told poorly, `"story": true`, is one of the 3). Extra items are left out, so the list never piles up; on the same day the user can add others with `POST /api/revision` (`SCORE-25`). Each item is due the next day. An item with a `kind` other than `question` is 400.
 5. Counts `englishPatterns` (`DAILY-17`): one check that covers the interview's `answers` explained answers, with each pattern's `hits` and **every** sample of it, each with the index of the question it came from ([the pattern rules](04-daily-practice.md#the-pattern-rules-server), `where: "interview"`, `ref`: the scorecard id, `key`: `""`; the server fills each sample's `q` from `evaluation.questions[question].q`). It is optional; at most 30 patterns and 50 samples each (draft). `examples` (the shape before 2026-12-23, at most 3) is still read as samples without `why` and `question`. A pattern or sample of the wrong form (a bad id, no `label` or `rule`, a pattern named twice, no `said` or `better`) is skipped, a `question` that is not an index of `evaluation.questions` becomes `null`, and an `answers` that is not 1 to 1,000 becomes the number of questions: a detail of the feedback never refuses the scorecard (only an `englishPatterns` that is not an object is 400).
 6. Marks today as an interview day for the calendar (`DAILY-14`).

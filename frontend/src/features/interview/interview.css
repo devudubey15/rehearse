@@ -16,6 +16,7 @@
 .iv-q{padding:24px 48px 28px;display:flex;flex-direction:column;gap:14px}
 .iv-stage{display:flex;align-items:center;gap:10px;font-size:var(--fs-14);font-weight:600;flex-wrap:wrap;min-height:20px}
 .iv-topic{color:var(--text-2);font-weight:500}
+.iv-stage>span:first-child+.iv-topic{margin-left:-6px}   /* no dots between them (INT-39) */
 .dots{display:inline-flex;gap:5px}
 .dots>i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--text-3)}
 .dots>i.done{background:var(--ink);border-color:var(--ink)}

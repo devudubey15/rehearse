@@ -25,7 +25,7 @@ Requirements: `NOTE-01` to `NOTE-22` ([../product/03-notes.md](../product/03-not
 | `PATCH /api/resume` | Turn "use the resume" on or off | `NOTE-08` |
 | `DELETE /api/resume` | Remove the resume, with Undo | `NOTE-08`, `REL-06` |
 | `GET /api/resume/sections` | The resume's sections | `NOTE-08`, `DAILY-11` |
-| `GET /api/coverage?note={id}` | What each section has had so far | `NOTE-18`, `SETUP-14` |
+| `GET /api/coverage?note={id}` | What each section has had so far | `NOTE-18` |
 | `PATCH /api/notes/{id}/issues/{issueId}` | Mark a possible mistake "Fixed" or "My notes are right" | `SCORE-14` |
 
 Coverage and possible mistakes are **written** when a scorecard is saved ([03-scorecards.md](03-scorecards.md#post-apiscorecards)), so a finished interview updates them in the same request.
@@ -157,7 +157,7 @@ Errors: 404, 409 `not_writer`, 507.
 
 The topic tree for one note (`NOTE-15`).
 
-Query: `text=1` adds each section's `text`. Without it the reply has titles only, which is what topic choosing sends to the AI (`NOTE-17`).
+Query: `text=1` adds each section's `text`. Without it the reply has titles only, which is what the plan sends to the AI (`NOTE-17`). The page reads the text of the ticked sections itself to cut it into parts (`NOTE-23`), but sends the AI only one part at a time (`NOTE-24`); there is no endpoint for parts or points.
 
 ```json
 {
@@ -235,7 +235,7 @@ Same reply as `GET /api/notes/{id}/sections` for the resume, `text=1` included t
 }
 ```
 
-Only sections that have had a question are listed. The page uses it to pick new and weak sections first (`NOTE-18`), and to make sure "Until all topics are done" covers every chosen section (`SETUP-14`). Errors: 404.
+Only sections that have had a question are listed. The page shows it in the Chapters window (`NOTE-18`). Since 2026-12-28 it does not change what an interview asks: From my notes goes through every ticked section in order (`SETUP-14`). Errors: 404.
 
 Coverage is written by `POST /api/scorecards` (field `coverage`), never on its own.
 

@@ -36,13 +36,19 @@ test('weak lists: weakest first, then recent ones not already listed', () => {
 
 test('estimate and Start rules', () => {
   const n = C.normalizeSettings({type: 'notes', ask: 'notes', untilDone: true});
-  assert.equal(C.lengthEstimate(n, {topics: 9, weak: 0}), 'About 36 minutes (9 topics)');
-  assert.equal(C.lengthEstimate({...n, untilDone: false, ask: 'weak', mins: 30}, {topics: 0, weak: 2}), 'All 30 minutes on 2 weak topics');
-  assert.equal(C.lengthEstimate({...n, ask: 'weak'}, {topics: 0, weak: 0}), '');
+  // From my notes always runs until every point is covered (SETUP-14): ~2 minutes a point, whatever length is saved
+  assert.equal(C.lengthEstimate({...n, ask: 'notes'}, {points: 45, weak: 2}), 'About 90 minutes (45 points)');
+  assert.equal(C.lengthEstimate({...n, ask: 'notes', untilDone: false, mins: 5}, {points: 45}), 'About 90 minutes (45 points)');
+  assert.equal(C.lengthEstimate({...n, ask: 'notes'}, {points: 1}), 'About 5 minutes (1 point)');
+  assert.equal(C.lengthEstimate({...n, ask: 'notes'}, {points: 210}), 'About 7 hours (210 points)');
+  assert.equal(C.lengthEstimate({...n, ask: 'weak'}, {points: 45, weak: 2}), 'About 20 minutes (10 points)');
+  assert.equal(C.lengthEstimate({...n, ask: 'both'}, {points: 65, weak: 2}), 'About 2.5 hours (75 points)');
+  assert.equal(C.lengthEstimate({...n, ask: 'weak'}, {points: 0, weak: 0}), '');
+  assert.equal(C.lengthEstimate({...n, ask: 'notes'}, {points: 0, weak: 0}), '');
   assert.equal(C.startReason({...n, ask: 'weak'}, {weak: 0}), 'Choose at least one weak topic.');
   assert.equal(C.startReason(n, {sections: 0, weak: 0}), 'Tick at least one note on the left.');
   assert.equal(C.startReason(n, {sections: 6, reading: true}), 'Wait until your notes are read.');
-  assert.match(C.startReason(n, {sections: 900}), /240 minutes/);
+  assert.equal(C.startReason({...n, ask: 'notes'}, {sections: 900}), '', 'no upper limit (SETUP-14)');
   assert.equal(C.startReason({...n, ask: 'weak'}, {weak: 1, sections: 0}), '');
   const i = C.normalizeSettings({type: 'industry', round: 'hr'});
   assert.match(C.startReason(i, {hasResume: false}), /need your resume/);
@@ -53,6 +59,7 @@ test('estimate and Start rules', () => {
 test('start labels', () => {
   const n = C.normalizeSettings({type: 'notes', ask: 'both', untilDone: true});
   assert.equal(C.startLabels(n, {notes: 2, topics: 5, weak: 3}).text, 'Start interview · 3 weak topics + notes');
-  assert.equal(C.startLabels({...n, ask: 'notes'}, {notes: 1, topics: 1}).note, 'From 1 note · 1 topic · until all topics are done');
+  assert.equal(C.startLabels({...n, ask: 'notes'}, {notes: 1}).note, 'From 1 note · until every point is covered');
+  assert.equal(C.startLabels({...n, ask: 'both'}, {notes: 2, weak: 1}).note, '1 weak topic, then 2 notes · until every point is covered');
   assert.equal(C.startLabels(C.normalizeSettings({type: 'industry', role: 'Java Developer', round: 'design', mins: 45}), {hasResume: true, useResume: true}).text, 'Start System design interview');
 });

@@ -65,6 +65,7 @@ ${!model.rows.length ? html`<div class="sub dashed-box">This note has no section
     try {
       await api.patch('/api/notes/' + encodeURIComponent(noteId) + '/sections', {use: changes});
       NotesStore.chosen[noteId] = {n: C.chosenSections(model), at: note.updatedAt, all: model.rows.every(r => r.use)};
+      NotesStore.sizes[noteId] = {at: note.updatedAt, chars: model.rows.filter(r => r.use && r.chars > 0).map(r => r.chars)};
       notesChanged();
       toast('Syllabus saved: ' + C.chosenSections(model) + ' sections chosen in ' + note.name + '.');
       w.close();

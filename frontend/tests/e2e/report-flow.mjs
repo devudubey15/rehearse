@@ -63,7 +63,7 @@ const FAKE = `(() => {
     const api = R.api;
     api.chat = async req => {
       const p = req.prompt || '', f = S('__fake') || {};
-      const kind = /account of one part/.test(p) ? 'piece' : /Now put it together/.test(p) ? 'final' : /private question plan/.test(p) ? 'plan' : /The next topic starts now/.test(p) ? 'topic' : 'turn';
+      const kind = /account of one part/.test(p) ? 'piece' : /Now put it together/.test(p) ? 'final' : /preparing the private (question )?plan/.test(p) ? 'plan' : /The next part of the interview starts now/.test(p) ? 'points' : 'turn';
       const log = S('__log') || [];
       log.push({kind, provider: req.provider, tier: req.tier, title: kind === 'piece' ? ((p.match(/The part: topic "([^"]+)"/) || [])[1] || 'Introduction') : null, notes: p.includes('<notes>'), at: Date.now()});
       W('__log', log);
@@ -72,7 +72,7 @@ const FAKE = `(() => {
       if (f2.fail && f2.fail[kind] > 0) { const e = new Error('The fake AI failed on purpose.'); e.code = 'upstream_error'; e.reason = 'server'; throw e; }
       let text;
       if (kind === 'plan') text = f.planText;
-      else if (kind === 'topic') text = JSON.stringify({questions: ['Suppose a lookup gets slow in production. What would you look at first?'], keyPoints: ['hashing', 'buckets']});
+      else if (kind === 'points') text = JSON.stringify({points: ['hashing', 'buckets']});
       else if (kind === 'piece') text = 'Here it is:\\n' + JSON.stringify(piece(p, f));
       else if (kind === 'final') text = JSON.stringify({overall: 4.6, verdict: 'Lean no hire', summary: 'You know the basics but missed key points.', strengths: ['Clear introduction'], improve: ['Say how equals() is used', 'Practise joins', 'Answer first', 'Fourth'], top3: [], nextSteps: ['Revise HashMap'], communicationNotes: 'Calm.', english: {score: 5.5, phrases: ['The short answer is…'], flow: {fillers: 'Few.'}}, yourQuestions: ''});
       else {
@@ -121,6 +121,17 @@ try {
   const waitFor = async (expr, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await ev(expr)) return true; await sleep(80); } return false; };
   const shot = async name => fs.writeFileSync(path.join(OUT, name + '.png'), Buffer.from((await send('Page.captureScreenshot', {format: 'png'})).data, 'base64'));
   const size = (w, h) => send('Emulation.setDeviceMetricsOverride', {width: w, height: h, deviceScaleFactor: 1, mobile: false});
+  /** The screen at both sizes, light and dark, and nothing wider than the window. */
+  const looks = async name => {
+    for (const [w, h] of [[1280, 800], [1024, 700]]) for (const dark of [false, true]) {
+      await size(w, h);
+      await ev(`(document.documentElement.classList.toggle('th-dark', ${dark}), true)`);
+      await sleep(350);
+      await shot(name + '-' + (dark ? 'dark' : 'light') + '-' + w);
+      ok(await ev(`document.documentElement.scrollWidth <= window.innerWidth`), name + ' fits ' + w + (dark ? ' dark' : ' light'));
+    }
+    await size(1280, 800); await ev(`(document.documentElement.classList.remove('th-dark'), true)`);
+  };
   const click = sel => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) throw new Error('no ' + ${JSON.stringify(sel)}); e.click(); return true; })()`);
   const answer = async text => {
     if (!await waitFor(`Rehearse.Live.L && Rehearse.Live.L.phase === 'answer' && !!document.querySelector('#ans') && !document.querySelector('#ans').disabled`)) throw new Error('no answer box for: ' + text);
@@ -247,25 +258,34 @@ try {
   const notes = (await get('/api/notes')).notes.filter(n => n.use !== false && !n.isResume);
   const firstNote = notes[0];
   const secs = (await get('/api/notes/' + firstNote.id + '/sections')).sections.filter(x => x.use !== false && x.characters > 0);
-  await fake({planText: JSON.stringify({interviewer: {name: 'Kavya Iyer', title: 'Tech Lead'}, topics: [{title: 'Topic A', subject: 'Java', sections: ['c1']}, {title: 'Topic B', subject: 'Java', sections: ['c2']}]}),
-    turns: [{move: 'next_topic', say: 'Hello, I am Kavya. Suppose a lookup gets slow in production. What would you look at first?'}, {move: 'followup', say: 'Why would that cause it?'}],
-    scores: {'Topic A': 2}, notesIssue: {title: 'Topic A', section: secs[0].title}, fail: {}, delay: {final: 1500}});
+  await fake({planText: JSON.stringify({interviewer: {name: 'Kavya Iyer', title: 'Tech Lead'}, topics: [{title: 'Topic A', subject: 'Java', sections: ['c1', 'c2']}, {title: 'Topic B', subject: 'Java', sections: ['c3']}]}),
+    turns: [{move: 'next_topic', say: 'Hello, I am Kavya. Suppose a lookup gets slow in production. What would you look at first?'}, {move: 'next_point', say: 'What are the buckets for?'},
+      {move: 'next_topic', say: 'Good. Now, where would you use this in a real service?'}, {move: 'followup', say: 'Why there?'}],
+    scores: {[secs[0].title]: 2}, notesIssue: {title: secs[0].title, section: secs[0].title}, fail: {}, delay: {final: 1500}});
   await ev(`Rehearse.api.put('/api/settings', {type: 'notes', ask: 'notes', mins: 10, practice: false, style: 'friendly', speed: 'fast', voiceOn: false}).then(() => true)`);
   await clearLog();
   await ev(`Rehearse.navigate('#/interview?start=1'), true`);
   await answer('I would look at the hash function first, because many keys could land in one bucket.');
+  await answer('They hold the entries whose keys have the same index.');
+  await answer('In a cache that is read on every request.');
   await waitFor(`Rehearse.Live.L.phase === 'answer'`);
   const nid = await ev(`Rehearse.Live.L.iv.id`);
   await endNow();
   await waitFor(`!!Rehearse.Live.L && Rehearse.Live.L.rep && Rehearse.Live.L.rep.doing === 'final'`, 8000);
+  ok(/Part 1 of 2 · .*Part 2 of 2 · /.test(await ev(`document.querySelector('.ivr-steps').textContent`)), 'a notes interview is scored part by part (SCORE-28)');
+  await shot('08-notes-building');
   // 6. Leave while it builds: a toast says when it is ready
   await ev(`Rehearse.navigate('#/home'), true`);
   ok(await waitFor(`[...document.querySelectorAll('.toast')].some(t => t.textContent.includes('Your scorecard is ready.') && t.textContent.includes('Open it'))`, 8000), 'a scorecard finished on another screen shows a toast with Open it');
   await shot('08-ready-toast');
   l = await log();
-  ok(l.some(x => x.kind === 'piece' && x.title === 'Topic A' && x.notes), 'the piece gets its topic\'s notes (From my notes)', l.map(x => x.kind + ':' + x.title + ':' + x.notes));
+  ok(l.some(x => x.kind === 'piece' && x.title === secs[0].title && x.notes), 'the piece gets its part\'s notes (From my notes)', l.map(x => x.kind + ':' + x.title + ':' + x.notes));
   const nsc = await get('/api/scorecards/' + nid);
   ok(nsc && nsc.settings.type === 'notes' && nsc.evaluation.questions[0].sections.length === 1, 'the notes scorecard is saved, its questions point at sections');
+  const ne = nsc.evaluation;
+  ok(ne.topics.length === 1 && ne.topics[0].title === 'Topic A' && ne.questions.length === 3 && ne.questions.every(q => q.topic === 'Topic A'), 'two parts of one topic are one topic with one score (SCORE-28)', [ne.topics, ne.questions.map(q => q.topic)]);
+  const np = await get('/api/progress'), nEntry = np.entries.find(x => x.scorecard === nid);
+  ok(new Set(nEntry.questions.map(q => q.topic)).size === 1 && np.topics.filter(t => t.name === 'Topic A').length === 1, 'and one topic in Progress (PROG-02)', nEntry.questions);
   const cov = await get('/api/coverage?note=' + firstNote.id);
   const covStr = JSON.stringify(cov);
   ok(covStr.includes(secs[0].id), 'coverage of the asked section is saved (NOTE-18)', covStr.slice(0, 300));
@@ -273,6 +293,11 @@ try {
   ok((note.issues || []).some(i => i.scorecard === nid && i.section === secs[0].title), 'the possible mistake in the notes is saved (SCORE-14)', note.issues);
   await ev(`(() => { const t = [...document.querySelectorAll('.toast')].find(t => t.textContent.includes('Open it')); t.querySelector('button').click(); return true; })()`);
   ok(await waitFor(`location.hash === '#/reports/' + ${JSON.stringify(nid)}`, 3000), 'Open it opens that scorecard');
+  await waitFor(`!!document.querySelector('.scr-main')`, 5000);
+  await looks('08-notes-scorecard');
+  await click('[data-act=sec][data-k=qs]');
+  await ev(`document.querySelector('#sec-qs').scrollIntoView(), true`);
+  await looks('08-notes-questions');
 
   // 7. Ended before any answer: no scorecard, Discard
   await fake({planText: JSON.stringify({interviewer: {name: 'Neha Sharma', title: 'Engineer'}, topics: [{title: 'Collections', subject: 'Java', questions: ['Q?'], keyPoints: []}]}),

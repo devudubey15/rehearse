@@ -21,7 +21,8 @@ const isSqlTopic = t => !!t && t.kind === 'sql' && !!t.sql;
 const SQL_TITLE = /\b(sql|mysql|postgres(?:ql)?|queries|query writing)\b/i;
 /** The indexes of the plan's SQL topics, in order (the AI's kind, or a title that is clearly about SQL). */
 function sqlTopicIndexes(plan) {
-  return ((plan && plan.topics) || []).map((t, i) => t.kind === 'sql' || (t.kind === 'talk' && SQL_TITLE.test(t.title || '')) ? i : -1).filter(i => i >= 0);
+  const idx = ((plan && plan.topics) || []).map((t, i) => t.kind === 'sql' || (t.kind === 'talk' && SQL_TITLE.test(t.title || '')) ? i : -1).filter(i => i >= 0);
+  return RC.isPoints(plan) ? idx.filter(i => RC.isTopicEnd(plan, i)) : idx;   // INT-38: in the last part of its topic
 }
 
 /**

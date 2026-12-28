@@ -131,12 +131,6 @@ function excerptFor(keys, byKey, cap) {
   return clip(t, cap == null ? 12000 : cap);
 }
 
-/** SETUP-14 estimate before the start, without AI: about 3 sections per topic, ~4 minutes per topic (draft). */
-function untilDoneEstimate(sectionCount) {
-  const topics = Math.max(1, Math.ceil((sectionCount || 0) / 3));
-  return {topics, minutes: topics * 4, tooLong: topics * 4 > 240};
-}
-
 /* ---- Notes → the body of POST /api/notes (docs/api/01-notes.md, 09-pdf.md) ---- */
 
 const NOTE_TYPES = {md: 'md', markdown: 'md', txt: 'txt', pdf: 'pdf'};
@@ -231,5 +225,5 @@ function noteBody({name, type, source, folder, size, pages, readByAI, skipped, s
 
 export {
   splitMarkdown, splitLong, pack, chunkText, chunkPages, looksScanned, buildOcrPrompt, outlineFor, excerptFor,
-  untilDoneEstimate, noteKind, stripExt, textSections, pdfSections, parseOcrPages, looksLikeResume, noteBody,
+  noteKind, stripExt, textSections, pdfSections, parseOcrPages, looksLikeResume, noteBody,
 };

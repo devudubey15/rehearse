@@ -6,7 +6,7 @@ import {$, setHtml, on, html, raw, cls, href} from '../../shared/util.js';
 import {api} from '../../shared/api.js';
 import {toast, openWindow} from '../../shared/ui.js';
 import {screen, navigate} from '../../shared/router.js';
-import {NotesStore, chosenFor, mountNotesPanel, mountResumePanel} from '../notes/notes.js';
+import {NotesStore, sizesOf, loadSizes, mountNotesPanel, mountResumePanel} from '../notes/notes.js';
 
 const MODES = [
   ['notes', 'From my notes', 'Learn your notes. Questions come only from the notes and chapters you choose, or from your weak topics.', 'Uses: your notes · no role, round or resume'],
@@ -30,11 +30,11 @@ const STYLE_NOTES = {
   auto: 'Starts Friendly and gets tougher as your scores rise.',
 };
 const EXPS = [['fresher', 'Fresher (0–1 year)'], ['junior', '1–3 years'], ['mid', '3–5 years'], ['senior', '5+ years']];
-const ASK_NOTES = n => ({
-  notes: 'The ' + n.topicsText + ' in the notes you ticked on the left.',
+const ASK_NOTES = {
+  notes: 'The whole text of the notes you ticked on the left, from the start to the end.',
   weak: 'Only the weak topics below. Your notes are used where they cover a topic; a topic they do not cover is asked the way the industry asks it.',
-  both: 'The weak topics below first, then the ' + n.topicsText + ' in your ticked notes. Usually one of the two is enough.',
-});
+  both: 'The weak topics below first, then the whole text of your ticked notes. Usually one of the two is enough.',
+};
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 const dmy = at => new Date(at).toLocaleDateString('en-GB', {day: 'numeric', month: 'short'});
 const key = (subject, topic) => (subject + '\u0000' + topic).toLowerCase();
@@ -47,7 +47,7 @@ screen({
     const prov = cfg && (cfg.providers || []).find(p => p.id === (cfg.chain || [])[0]) || cfg && (cfg.providers || []).find(p => p.ready);
     ctx.P = {s: C.normalizeSettings(saved), progress, aiName: prov ? prov.name : '', customOpen: false, panels: [], offs: [], timer: 0};
     const m = ctx.P.s.mins;
-    ctx.P.customOpen = !C.LENGTHS.includes(m) && !ctx.P.s.untilDone;
+    ctx.P.customOpen = !C.LENGTHS.includes(m);
     return html`<div class="wrap prep">
   <div class="stack" style="gap:6px"><h1>Prepare</h1><div class="lead" style="margin:0">Two kinds of practice. Pick one: the page shows only what that one needs.</div></div>
   <div class="modes" role="group" aria-label="What do you want to practise?" data-modes></div>
@@ -59,9 +59,8 @@ screen({
     const left = $('[data-left]', el), right = $('[data-right]', el), modes = $('[data-modes]', el);
     const used = () => NotesStore.notes.filter(n => n.use);
     const dctx = () => {
-      const u = used(), sections = u.reduce((a, n) => a + chosenFor(n), 0), weak = (S().weak && S().weak.topics.length) || 0;
-      const topics = C.untilDoneEstimate(sections).topics;
-      return {notes: u.length, sections, topics: sections ? topics : 0, weak, hasResume: !!NotesStore.resume, useResume: !!(NotesStore.resume && NotesStore.resume.use),
+      const u = used(), sizes = u.flatMap(sizesOf), weak = (S().weak && S().weak.topics.length) || 0;
+      return {notes: u.length, sections: sizes.length, points: sizes.reduce((a, c) => a + C.pointsOfChars(c), 0), weak, hasResume: !!NotesStore.resume, useResume: !!(NotesStore.resume && NotesStore.resume.use),
         reading: !NotesStore.loaded || NotesStore.pending.some(p => !p.resume)};
     };
 
@@ -97,9 +96,11 @@ screen({
   <div role="group" aria-label="${label}" class="optrow">${list.map(([v, t]) => html`<button type="button" class="${cls('opt', {on: String(v) === String(cur)})}" aria-pressed="${String(v) === String(cur) ? 'true' : 'false'}" data-opt="${k}:${v}">${t}</button>`)}</div>
   ${extra || ''}</div>`;
     const lenBlock = () => {
-      const s = S(), notes = s.type === 'notes';
-      const cur = s.untilDone && notes ? 'all' : P.customOpen || !C.LENGTHS.includes(s.mins) ? 'custom' : s.mins;
-      const list = C.LENGTHS.map(n => [n, String(n)]).concat([['custom', 'Custom']], notes ? [['all', 'Until all topics are done']] : []);
+      const s = S();
+      if (s.type === 'notes') return html`<div><div class="lbl">How long it takes</div>
+  <div class="hint">No set length. The interview goes on until every point is covered, and you can end it at any time.</div><div data-est></div></div>`;   // SETUP-14
+      const cur = P.customOpen || !C.LENGTHS.includes(s.mins) ? 'custom' : s.mins;
+      const list = C.LENGTHS.map(n => [n, String(n)]).concat([['custom', 'Custom']]);
       return optGroup('len', 'Length (minutes)', list, cur, html`${cur === 'custom' ? html`<label class="custom"><input class="field" type="number" min="1" max="240" value="${s.mins}" data-custom aria-label="Custom length in minutes"><span>minutes · 1 to 240</span></label>` : ''}
   <div data-est></div>`);
     };
@@ -125,12 +126,11 @@ screen({
 </div>`;
     };
     const drawRight = () => {
-      const s = S(), notes = s.type === 'notes', d = dctx();
-      const topicsText = plural(d.topics, 'topic');
+      const s = S(), notes = s.type === 'notes';
       const focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.opt : null;
       const rows = notes ? html`
   <h2>Notes interview settings</h2>
-  ${optGroup('ask', 'Ask about', ASK, s.ask, html`<div class="hint">${ASK_NOTES({topicsText})[s.ask]}</div>`)}
+  ${optGroup('ask', 'Ask about', ASK, s.ask, html`<div class="hint">${ASK_NOTES[s.ask]}</div>`)}
   ${s.ask !== 'notes' ? weakBox() : ''}` : html`
   <h2>Industry interview settings</h2>
   <div class="two"><label><div class="lbl">Role</div><input class="field" data-text="role" value="${s.role}" maxlength="80" placeholder="For example: Java Developer"></label>
@@ -210,9 +210,8 @@ screen({
       on(el, 'click', '[data-opt]', (e, b) => {
         const [k, v] = [b.dataset.opt.slice(0, b.dataset.opt.indexOf(':')), b.dataset.opt.slice(b.dataset.opt.indexOf(':') + 1)];
         if (k === 'len') {
-          if (v === 'all') { P.customOpen = false; set({untilDone: true}); }
-          else if (v === 'custom') { P.customOpen = true; set({untilDone: false}); }
-          else { P.customOpen = false; set({untilDone: false, mins: Number(v)}); }
+          P.customOpen = v === 'custom';
+          set(P.customOpen ? {} : {mins: Number(v)});
         } else set({[k]: v});
       }),
       on(el, 'click', '[data-rm]', (e, b) => {
@@ -232,10 +231,10 @@ screen({
         else set({[k]: i.value});
       }),
     );
-    const sub = () => { if (document.body.contains(right)) drawDerived(); };
+    const sub = () => { if (document.body.contains(right)) { loadSizes(); drawDerived(); } };
     NotesStore.subs.add(sub); P.sub = sub;
     if (window.speechSynthesis) { P.voices = () => { if (!right.contains(document.activeElement)) drawRight(); }; speechSynthesis.addEventListener('voiceschanged', P.voices); }
-    drawModes(); drawLeft(); drawRight();
+    drawModes(); drawLeft(); drawRight(); loadSizes();
   },
   async unmount(el, ctx) {
     const P = ctx.P;

@@ -29,6 +29,8 @@ Every Release 1 requirement in [../product/](../product/README.md) is listed her
 | NOTE-19 | `POST /pdf/{job}/images` (only the chosen pages) |
 | NOTE-20 | `PUT /notes/{id}`, `GET /notes?folder=` |
 | NOTE-22 | `POST /pdf`, `GET /pdf/{job}`, `GET /pdf/{job}/result` (`kind`, `skipped`), `DELETE /pdf/{job}` |
+| NOTE-23 | `GET /sections` (the parts are cut in the page), `PUT /interview` (`plan`) |
+| NOTE-24 | `POST /chat`, `PUT /interview` (`plan`) |
 
 ## Interview setup and voice (`SETUP-*`, `VOICE-*`)
 
@@ -62,6 +64,8 @@ Every Release 1 requirement in [../product/](../product/README.md) is listed her
 | INT-14 | `DELETE /chat/{id}`, `POST /scorecards` |
 | INT-18 | `POST /chat` (streaming), `POST /tts` |
 | INT-37 | `DELETE /interview?practised=1` (marks the day, no scorecard), `GET /calendar` |
+| INT-38 | `POST /chat`, `PUT /interview` (`plan`, `state.points`), `PUT /interview/turns/{n}` (`point`, `judgement.covers`) |
+| INT-39 | `PUT /interview` (worked out in the page from `plan` and `state.points`) |
 | INT-19 | `GET`, `PUT`, `DELETE /interview`, `PUT /interview/turns/{n}`, `PUT /interview/editor`, `PUT /interview/parts/{key}` |
 | INT-20 | `POST /chat` (notes are set apart as data in the page's prompts) |
 | INT-21 | `POST /chat` (error codes), `PUT /interview` |
@@ -116,6 +120,7 @@ Every Release 1 requirement in [../product/](../product/README.md) is listed her
 | SCORE-25 | `GET /scorecards/{id}`, `GET /revision`, `POST /revision` |
 | SCORE-26 | `POST /chat`, `PUT /interview/parts/{key}`, `POST /scorecards` (`questions[].english`, `questions[].explain.note`, `english.corrections[].questions`), `GET /scorecards/{id}`; the summing up by question is in the page |
 | SCORE-27 | `PUT /scorecards/{id}` (the page keeps `wrong` in each question; the server checks only the form) |
+| SCORE-28 | `PUT /interview/parts/{key}` (one piece per part), `POST /scorecards` (`evaluation.topics` joined by topic in the page) |
 | HIST-01, HIST-05 | `GET /scorecards` |
 | HIST-02 | `GET /scorecards/{id}` |
 | HIST-03 | `DELETE /scorecards/{id}`, `POST /undo/{undoId}` |

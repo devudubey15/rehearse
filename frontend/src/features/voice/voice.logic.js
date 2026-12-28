@@ -37,6 +37,15 @@ function breakOfferMin(s) {
   return m >= 90 ? Math.round(m / 2) : null;
 }
 
+/** In From my notes the interviewer offers a break every 45 minutes of interview time (INT-31). */
+const BREAK_EVERY_MS = 45 * 60000;
+/** Is a break offer due now? o: {settings, plan, state, activeMs, offered: already offered in this interview (it counts once, except in a points interview)}. */
+function breakDue(o) {
+  if (RC.isPoints(o.plan)) return o.activeMs - ((o.state && o.state.breakFromMs) || 0) >= BREAK_EVERY_MS;
+  const due = breakOfferMin(o.settings);
+  return !!due && !o.offered && RC.elapsedMin(o.activeMs) >= due;
+}
+
 /** "Break · 4 min" for the transcript. */
 const breakLine = ms => 'Break · ' + Math.max(1, Math.round((Number(ms) || 0) / 60000)) + ' min';
 
@@ -263,7 +272,7 @@ const MIC_NOTICE = 'Voice uses Google\'s speech service. Typing keeps everything
 const OFFLINE_NOTE = 'You are offline, so the mic and online voices cannot work. Type your answers until the internet is back.';
 
 export {
-  QUIET_MS, LONG_MS, SLEEP_MIN_MS, RATE_MIN, RATE_MAX, answerSigns, sleptMs, breakOfferMin, breakLine,
+  QUIET_MS, LONG_MS, SLEEP_MIN_MS, RATE_MIN, RATE_MAX, answerSigns, sleptMs, breakOfferMin, breakDue, breakLine,
   welcomeBackText, clampRate, rateText, isIndian as isIndianVoice, isHindi as isHindiVoice,
   isRobotic as isRoboticVoice, voiceCounts, voiceList, pickVoice, voiceLabel, voiceIsOnline, speechChunks,
   micJoin, micResults, UNSURE_BELOW, LONG_PAUSE_MS, unsureRanges, unsureSegments, pauseMeter, MIC_NOTICE,

@@ -30,14 +30,14 @@ Say you give 10 Markdown files of 4,000 lines each (or a whole folder), and a 50
 
 1. **Import (once, without AI):** extract the text, and build a **topic tree** for each note, that is, a table of contents: folder → file → chapter → section. In Markdown from the headings (`#`, `##`, `###`), in a PDF from the book's bookmarks or table of contents, and if there are none, from the pages.
 2. **Choosing the syllabus:** in the tree you tick a whole file, or only some chapters and sections. 500 pages would not fit into one interview anyway.
-3. **Choosing topics:** the AI gets only the **titles** of the chosen part, not the text. For example, ~1,000 titles ≈ 10,000 tokens. The app can also choose by itself: sections that have had no questions yet, or that scored low.
-4. **Making questions:** each topic's questions are made only from that topic's sections (~3,000–4,000 tokens), and only when the interview reaches that topic, not all at once at the start.
-5. **Each turn:** the same as today, only the current topic's sections.
+3. **Naming the topics:** the AI gets only the **titles** of the chosen notes, not the text, and says which subject and topic each section belongs to. For example, ~1,000 titles ≈ 10,000 tokens. The order stays the notes' own order (changed on 2026-12-28; before, the AI chose which topics to ask).
+4. **Points to cover:** the text is cut into parts of about 300–500 words (`NOTE-23`). When the interview reaches a part, one small AI call lists that part's key points (`NOTE-24`), not all at once at the start.
+5. **Each turn:** only the current part's text.
 
 | Part | Today (with big notes) | In the new design |
 | --- | --- | --- |
 | Choosing topics | ~30,000 tokens, and the rest of the notes is left out | Only titles, ~10,000 tokens or less. Nothing is left out. |
-| Making questions | With the plan, in one big call | One small call per topic, ~3,000–4,000 tokens |
+| What to ask | Questions with the plan, in one big call | The points of one part, one small call per part, ~1,500 tokens |
 | Size of one AI call | Big | Small, fits within free AI limits (`NOTE-17`) |
 
 | ID | Requirement | Priority | Today |
@@ -46,10 +46,12 @@ Say you give 10 Markdown files of 4,000 lines each (or a whole folder), and a 50
 | NOTE-14 | **Big files:** a 4,000-line Markdown file or a 500-page book imports without getting stuck, with progress. (Limit draft: one PDF up to 1,000 pages.) | P0 | — |
 | NOTE-15 | **Topic tree:** each note's structure shows as a tree: folder → file → chapter → section. From Markdown headings, from PDF bookmarks or table of contents, and if there are none, from pages. | P0 | — |
 | NOTE-16 | **Choosing the syllabus:** in the tree, a whole file or only some chapters and sections can be ticked. The interview uses only those. | P1 | — |
-| NOTE-17 | **Cost does not grow with size:** to choose topics, the AI gets only titles (or the app chooses by itself), and each topic's questions are made only from that topic's sections, when the topic starts. Every single AI call fits within free providers' limits (draft: under ~15,000 tokens). | P0 | — |
-| NOTE-18 | **Coverage:** the app remembers which sections have had questions, and what score they got. The next interview picks new and weak sections first, so that over several interviews the whole book is covered. | P1 | — |
+| NOTE-17 | **Cost does not grow with size:** for the plan, the AI gets only titles, and what to ask on a part is made only from that part's text, when the part starts (`NOTE-23`, `NOTE-24`; until 2026-12-28 it was each topic's questions from that topic's sections). Every single AI call fits within free providers' limits (draft: under ~15,000 tokens). | P0 | — |
+| NOTE-18 | **Coverage:** the app remembers which sections have had questions, and what score they got. The Chapters window shows it. Since 2026-12-28 it no longer changes the order: a From my notes interview goes through the ticked notes from the start to the end (`SETUP-14`), and in a big book the user ticks the chapters for the day (`NOTE-16`). | P1 | — |
 | NOTE-19 | **Scanned book:** having the AI read a whole 500-page scanned book is expensive. The app asks first, says how many AI calls it will take, and has only the chosen chapters or pages read. | P1 | — |
 | NOTE-22 | **A big PDF in parts, only the useful content:** a big PDF is read not all at once but in small parts (draft: 50 pages at a time), with progress, so the app does not get stuck. If a page is broken, only that page is left out, not the whole file. Then, without AI, the app removes the useless parts: blank pages, headers and footers repeated on every page, page numbers, and front and back matter such as copyright, acknowledgements, index and bibliography. The table of contents is used to build the topic tree (`NOTE-15`), but does not go into the content. After adding, the app shows what was removed, such as "Skipped: 12 blank pages, index (pages 480–500)". Chapters that are not needed can be unticked in the tree (`NOTE-16`). | P1 | — |
+| NOTE-23 | **Parts of the text (From my notes):** the app cuts the ticked notes into parts, without AI. A part is one section; a long section, or a file without headings, is cut into parts of about 300–500 words, at the end of a paragraph, or of a sentence when a paragraph is too long. A last piece under 150 words joins the part before it, and a code block or a table is not cut in the middle when it fits in one part. All the text of the ticked sections is in some part, once; nothing is left out. The parts keep the notes' order. (Added on 2026-12-28; the sizes are drafts.) | P0 | — |
+| NOTE-24 | **Points to cover (From my notes):** when a part starts, one small AI call lists its key points: 3–8 of them (draft; fewer when the part is very short, never none), in the order of the text, together covering everything in the part worth asking, not only its first lines. Only that part's text goes to the AI (`NOTE-17`). A point is one short fact or idea (at most ~20 words), used to choose the question and to judge the answer; it is never read out (`INT-30`). If the notes have a point wrong, the correct one is used (`SCORE-14`). If the reply cannot be used after the backup AIs were tried, the part gets one point, its title, so no part is passed over. (Added on 2026-12-28.) | P0 | — |
 
 ## How notes reach the AI
 
@@ -60,10 +62,10 @@ In Release 1 (the big-notes design is above):
 | When | What happens | How much the AI gets |
 | --- | --- | --- |
 | **When a note is added** (once) | `.md` and `.txt` are read directly. The Java backend extracts a PDF's text. Then the topic tree is built, and the note is split into sections and saved (`NOTE-15`). | Nothing. Only the pages of a scanned PDF are read by the AI, and only once (`NOTE-04`, `NOTE-19`). |
-| **The interview plan** (once per interview) | The AI chooses topics. | Only the titles of the chosen part, not the text: ~10,000 tokens or less (`NOTE-17`). |
-| **When a topic starts** | That topic's questions are made. | Only that topic's sections: ~3,000–4,000 tokens. |
-| **Each turn** | Only the current topic's sections (at most 4). | Up to ~12,000 characters (~3,000 tokens) |
-| **Scorecard** (in topic-wise pieces, `AI-30`) | Each topic's piece gets only that topic's sections, so the "better answer" is tied to the notes. | Up to ~10,000 tokens per piece |
+| **The interview plan** (once per interview) | The AI names the subject and topic of the chosen sections, and picks the hands-on topics. | Only the titles of the chosen part, not the text: ~10,000 tokens or less (`NOTE-17`). |
+| **When a part starts** | That part's points are listed (`NOTE-24`). | Only that part's text (300–500 words): ~1,500 tokens with the instructions. |
+| **Each turn** | Only the current part's text and points. | Up to ~4,000 characters (~1,000 tokens) |
+| **Scorecard** (in pieces, `AI-30`) | Each part's piece gets only that part's text, so the "better answer" is tied to the notes. | Up to ~10,000 tokens per piece |
 | **Industry interview** | Notes are not used. | Nothing |
 
 Today's app sends up to ~120,000 characters (~30,000 tokens) of notes in the plan, and for bigger notes only an outline. In Release 1 this changes to the design above.

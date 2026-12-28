@@ -26,24 +26,39 @@ function clockText(activeMs, s, paused) {
 /** Minutes used, as the engine counts them (whole minutes). */
 const elapsedMin = activeMs => Math.floor((Number(activeMs) || 0) / 60000);
 
-/** Progress (INT-16): {label, topic, dots: ['done'|'now'|''], index}. */
+/** Progress (INT-16): {label, topic, dots: ['done'|'now'|''], index}. From my notes counts points, without a dot per part (INT-39). */
 function stageOf(plan, state) {
   const topics = plan && Array.isArray(plan.topics) ? plan.topics : [];
   const st = state || {}, n = topics.length;
   const after = st.phase === 'questions' || st.phase === 'done';
   const idx = after ? n : Math.max(-1, Math.min(n - 1, Number(st.topic)));
+  if (RC.isPoints(plan)) {
+    const p = RC.pointsProgress(plan, st);
+    return {label: 'Covered ' + p.done + ' of ' + p.total + ' points', topic: after ? 'Your questions' : idx < 0 ? '' : topics[idx].title, dots: [], index: idx};
+  }
   const dots = topics.map((t, i) => i < idx ? 'done' : i === idx ? 'now' : '');
   if (after) return {label: 'Wrapping up', topic: 'Your questions', dots, index: n};
   if (st.phase === 'opening' || idx < 0) return {label: 'Introduction', topic: n ? n + (n === 1 ? ' topic' : ' topics') + ' planned' : '', dots, index: -1};
   return {label: 'Topic ' + (idx + 1) + ' of ' + n, topic: topics[idx].title, dots, index: idx};
 }
 
+/** Where a task or a query belongs, for the bar above the editor: "Topic 2 of 5: Joins", or the points (INT-39). */
+function placeText(plan, state, index) {
+  const title = plan.topics[index].title;
+  return RC.isPoints(plan) ? stageOf(plan, state).label + ' · ' + title : 'Topic ' + (index + 1) + ' of ' + plan.topics.length + ': ' + title;
+}
+
+const END_NOTE = '. The scorecard uses what you answered so far. Without a scorecard, nothing is counted, but today still counts as practised.';
 /** The text of the End interview window: how far the interview came (board Interview). */
 function endText(plan, state) {
+  if (RC.isPoints(plan)) {
+    const p = RC.pointsProgress(plan, state), open = p.total - p.done;
+    return 'You have covered ' + p.done + ' of ' + p.total + ' points' + (open ? ', and ' + open + ' ' + (open === 1 ? 'is' : 'are') + ' left' : '') + END_NOTE;
+  }
   const n = plan && plan.topics ? plan.topics.length : 0, st = state || {};
   const done = st.phase === 'questions' || st.phase === 'done' ? n : Math.max(0, Math.min(n, Number(st.topic) || 0));
   const left = n - done;
-  return 'You have done ' + done + ' of ' + n + ' topics' + (left ? ', and ' + left + ' ' + (left === 1 ? 'is' : 'are') + ' left' : '') + '. The scorecard uses what you answered so far. Without a scorecard, nothing is counted, but today still counts as practised.';
+  return 'You have done ' + done + ' of ' + n + ' topics' + (left ? ', and ' + left + ' ' + (left === 1 ? 'is' : 'are') + ' left' : '') + END_NOTE;
 }
 
 /** A user turn as PUT /api/interview/turns/{n} saves it (INT-15). via: typed, voice or skip. */
@@ -113,6 +128,6 @@ function scrubContacts(text) {
 const aiUsed = calls => Object.entries(isObj(calls) ? calls : {}).map(([key, v]) => ({provider: str(v && v.provider, 128) || key, model: str(v && v.model, 120) || null, calls: Number(v && v.calls) || 0}));
 
 export {
-  mmss, clockText, elapsedMin, stageOf, endText, userTurn, aiTurn, viaLabel, practiceFeedback, waitWords,
+  mmss, clockText, elapsedMin, stageOf, placeText, endText, userTurn, aiTurn, viaLabel, practiceFeedback, waitWords,
   clockAt, waitLines, scrubContacts, aiUsed,
 };

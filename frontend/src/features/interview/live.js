@@ -100,19 +100,20 @@ export const Live = (() => {
     const notes = (list.notes || []).filter(n => n.use !== false && !n.isResume);
     const keyed = [];
     for (const n of notes) {
-      const r = await api.get('/api/notes/' + encodeURIComponent(n.id) + '/sections').catch(() => ({sections: []}));
-      for (const x of r.sections || []) if (x.use !== false && x.characters > 0) keyed.push({key: 'c' + (keyed.length + 1), id: x.id, title: x.title});
+      const r = await api.get('/api/notes/' + encodeURIComponent(n.id) + '/sections');   // a failure stops the plan: no note may be left out (NOTE-23)
+      for (const x of r.sections || []) if (x.use !== false && x.characters > 0) keyed.push({key: 'c' + (keyed.length + 1), id: x.id, title: x.title, note: n.id});
     }
     return keyed;
   }
 
-  /** Loads the text of the sections behind these keys into L.byKey (GET /api/sections, 50 at a time). */
-  async function loadSections(keys) {
+  /** Loads the text of the sections behind these keys into L.byKey (GET /api/sections, 50 at a time).
+      must: a failed request is an error, not an empty text (a points interview leaves nothing out). */
+  async function loadSections(keys, must) {
     const refs = L.iv.sectionRefs || {};
     const need = (keys || []).filter(k => refs[k] && !(L.byKey[k] && L.byKey[k].text !== undefined));
     for (let i = 0; i < need.length; i += 50) {
       const part = need.slice(i, i + 50);
-      const r = await api.get('/api/sections', {query: {ids: part.map(k => refs[k]).join(',')}}).catch(() => ({sections: []}));
+      const r = await api.get('/api/sections', {query: {ids: part.map(k => refs[k]).join(',')}}).catch(e => { if (must) throw e; return {sections: []}; });
       const byId = {};
       for (const x of r.sections || []) byId[x.id] = x;
       for (const k of part) { const x = byId[refs[k]]; L.byKey[k] = x ? {title: x.title, text: x.text || '', note: x.note} : {title: '', text: ''}; }
@@ -121,6 +122,7 @@ export const Live = (() => {
 
   async function excerptOf(topic) {
     if (!topic || !topic.sections || !topic.sections.length) return '';
+    if (C.isPoints(L.iv.plan)) { await loadSections(topic.sections, true); return C.partExcerpt(topic, L.byKey); }
     await loadSections(topic.sections);
     return C.excerptFor(topic.sections, L.byKey);
   }
@@ -159,28 +161,32 @@ export const Live = (() => {
     try {
       await AI.load(true);
       if (!AI.main()) throw Object.assign(new Error('No AI is set up.'), {code: 'all_failed', needsSetup: true, errors: []});
-      let prompt, opts, probs = null;
+      let prompt, read, probs = null;   // read: the reply as a plan, or null
       if (C.isNotes(s)) {
+        s.untilDone = true;   // From my notes has no length (SETUP-14)
         const keyed = await loadOutline();
         iv.sectionRefs = Object.fromEntries(keyed.map(k => [k.key, k.id]));
         for (const k of keyed) L.byKey[k.key] = {title: k.title};
         const outline = C.outlineFor(keyed);
-        const weak = s.ask === 'notes' ? [] : C.weakNames(s);
-        prompt = C.buildPlanPrompt({s, outline, weak});
-        opts = {keys: new Set(keyed.map(k => k.key)), groups: outline.groups, notes: true, untilDone: C.untimed(s), order: keyed.map(k => k.key)};
+        await loadSections(keyed.map(k => k.key), true);   // cut into parts here; the AI gets only the titles (NOTE-17, NOTE-23)
+        const sections = keyed.map(k => Object.assign({}, k, {text: L.byKey[k.key].text}));
+        prompt = C.buildPointsPlanPrompt({s, outline});
+        read = j => C.normalizePointsPlan(j, {s, sections, groups: outline.groups});
       } else {
         const r = await loadResume();
         iv.resumeNote = r.id;
         L.resumeText = r.text;
         if (C.isCodingRound(s)) probs = await chooseProblems(s);
         prompt = C.buildPlanPrompt({s, resume: r.text, problems: probs ? probs.map(p => ({key: p.key, title: p.title})) : undefined});
-        opts = {notes: false, problems: probs ? new Set(probs.map(p => p.key)) : undefined, design: C.isDesignRound(s), lld: C.isLld(s)};
+        const opts = {notes: false, problems: probs ? new Set(probs.map(p => p.key)) : undefined, design: C.isDesignRound(s), lld: C.isLld(s)};
+        read = j => C.normalizePlan(j, opts);
       }
       let planned = null;
       const r = await AI.run({job: 'plan', speed: 'fast', prompt, calls: L.calls, signal: L.ctrl.signal,
-        accept: t => !!(planned = C.normalizePlan(C.parseJSONLoose(t), opts))});
+        accept: t => !!(planned = read(C.parseJSONLoose(t)))});
       if (over()) return;
-      iv.plan = planned || C.normalizePlan(C.parseJSONLoose(r.text), opts);
+      iv.plan = planned || read(C.parseJSONLoose(r.text));
+      if (C.isPoints(iv.plan)) iv.state = Object.assign({}, iv.state, C.pointsState());
       if (probs) { iv.plan = C.attachProblems(iv.plan, probs); iv.coding = {problem: null, startedAt: null, lastRun: null, items: {}}; }
       else if (C.sqlWanted(s)) await sqlChoose();   // SQL-01
       iv.status = 'live';
@@ -220,6 +226,7 @@ export const Live = (() => {
     L.designOn = C.isDesignRound(keep.settings);
     if (L.designOn) { L.designNotes = (editor && editor.designNotes) || ''; L.designTopic = (keep.state || {}).topic; }
     if (keep.status === 'reporting') { setPhase('reporting'); return report(); }
+    if (C.isPoints(keep.plan)) pointsBack();
     const last = turns[turns.length - 1], lastQ = turns.filter(t => t.who === 'ai' && !t.fixed).pop();
     const due = C.breakOfferMin(keep.settings);
     L.offered = !!due && C.elapsedMin(L.activeMs) >= due;
@@ -229,6 +236,21 @@ export const Live = (() => {
     L.simpler = !!(lastQ && lastQ.move === 'rephrase');
     if (keep.state.onBreak) { L.brk = {at: Date.now()}; setPhase('break'); return; }   // INT-31: back on the break screen
     setPhase('answer');
+  }
+
+  /** A points interview after a reload (INT-19): a state one turn behind its turns catches up (a crash between the two
+      saves), and an answer that was a Submit is known as one again, for the interviewer's question about it. */
+  function pointsBack() {
+    const iv = L.iv, turns = eng(), last = turns[turns.length - 1];
+    const r = C.catchUpPoints({plan: iv.plan, state: iv.state, turns, diary: iv.diary});
+    if (r) {
+      iv.state = r.state; iv.diary = r.diary;
+      if (iv.handsOn) codeSwitch();
+      if (iv.sql) sqlSync();
+      saveState();
+    }
+    const sql = sqlNow(), hands = sql ? null : handsNow(), it = sql ? sqlItemOf(sql.problem) : hands ? itemOf(hands.problem) : null;
+    if (it && it.submit && last && last.who === 'me') L.submitted = last.text === (sql ? C.sqlSubmitLine(it.submit) : C.submitLine(it.submit));
   }
 
   /* ---- one interviewer turn ---- */
@@ -256,6 +278,25 @@ export const Live = (() => {
     }
   }
 
+  /** A points interview (NOTE-24, INT-38): lists the points of a part when it starts, from its own text. Returns true when some were listed. */
+  async function listPoints(d) {
+    const iv = L.iv, want = C.partsToFill(iv.plan, iv.state, d.allowed);
+    for (const i of want) {
+      const excerpt = await excerptOf(iv.plan.topics[i]);
+      let points = null;
+      try {
+        await AI.run({job: 'topic', speed: 'fast', prompt: C.buildPointsPrompt({plan: iv.plan, index: i, excerpt}), calls: L.calls, signal: L.ctrl && L.ctrl.signal,
+          accept: t => !!(points = C.normalizePoints(C.parseJSONLoose(t)))});
+      } catch (e) {
+        if (!C.pointsUnusable(e)) throw e;   // at the limit or offline: the turn waits and tries again (AI-31)
+        console.warn('points not listed', i);
+      }
+      iv.plan = C.fillPoints(iv.plan, i, points);
+      saveState();
+    }
+    return want.length > 0;
+  }
+
   /** The turns the engine sees: the fixed lines are left out. */
   const eng = () => L.turns.filter(t => !t.fixed);
 
@@ -274,7 +315,7 @@ export const Live = (() => {
     const dir = () => C.directive({settings: s, plan: iv.plan, state: iv.state, turns: eng(), coding: codingCtx(), sql: sqlCtx(), hands: handsCtx(), design: designCtx()}, el, request);
     let d = dir();
     try {
-      await fillTopics(d);
+      if (C.isPoints(iv.plan)) { if (await listPoints(d)) d = dir(); } else await fillTopics(d);
       if (await handsMake(d)) d = dir();
       const topic = iv.state.phase === 'topics' ? iv.plan.topics[iv.state.topic] : null;
       const excerpt = C.isNotes(s) ? await excerptOf(topic) : '';
@@ -865,9 +906,9 @@ export const Live = (() => {
     if (!topic || !topic.handsOn || handsTasks()[idx]) return false;
     const max = C.handsMaxMinutes(s);
     try {
-      const excerpt = await excerptOf(topic);
+      const excerpt = C.isPoints(iv.plan) ? (await Promise.all(C.topicParts(iv.plan, idx).map(excerptOf))).join('\n\n') : await excerptOf(topic);
       let task = null;
-      await AI.run({job: 'plan', speed: 'fast', prompt: C.buildHandsPrompt({s, topic, excerpt, maxMin: max}), calls: L.calls, signal: L.ctrl && L.ctrl.signal,
+      await AI.run({job: 'plan', speed: 'fast', prompt: C.buildHandsPrompt({s, topic: topic.topic ? Object.assign({}, topic, {title: topic.topic}) : topic, excerpt, maxMin: max}), calls: L.calls, signal: L.ctrl && L.ctrl.signal,
         accept: t => !!(task = C.normalizeTask(C.parseJSONLoose(t), idx, max))});
       task = await handsCheck(task);
       const h = iv.handsOn || (iv.handsOn = {tasks: {}, items: {}});
@@ -939,7 +980,7 @@ export const Live = (() => {
     const iv = L.iv, items = handsItems();
     return Object.values(handsTasks()).filter(t => items[t.id] && items[t.id].startedMs != null).map(t => {
       const piece = pieces.find(x => x && x.topic === t.topicIndex), topic = iv.plan.topics[t.topicIndex];
-      return C.handsEntry({task: t, topic: topic && topic.title, item: items[t.id], note: piece ? piece.handsNote : null, code: items[t.id].code});
+      return C.handsEntry({task: t, topic: topic && (topic.topic || topic.title), item: items[t.id], note: piece ? piece.handsNote : null, code: items[t.id].code});
     });
   }
 
@@ -1028,6 +1069,7 @@ export const Live = (() => {
 
   /** After a break or sleep: the fixed welcome and the last question again, no AI (INT-31, INT-35). */
   function welcomeBack(mark) {
+    if (C.isPoints(L.iv.plan)) L.iv.state = Object.assign({}, L.iv.state, {breakFromMs: Math.round(activeMs())});   // the next offer counts from here
     addFixed('break', mark);
     const t = addFixed('welcome', C.welcomeBackText(L.shown));
     L.brk = null;
@@ -1069,9 +1111,9 @@ export const Live = (() => {
       if (slept > 0) woke(slept, dD - dP < C.SLEEP_MIN_MS);
     }
     L.tickD = nd; L.tickP = np;
-    const due = C.breakOfferMin(L.iv.settings);
-    if (due && !L.offered && L.phase === 'answer' && C.elapsedMin(activeMs()) >= due) {
+    if (L.phase === 'answer' && C.breakDue({settings: L.iv.settings, plan: L.iv.plan, state: L.iv.state, activeMs: activeMs(), offered: L.offered})) {
       L.offered = true;
+      if (C.isPoints(L.iv.plan)) { L.iv.state = Object.assign({}, L.iv.state, {breakFromMs: Math.round(activeMs())}); saveState(); }
       L.breakOffer = true;
       const t = addFixed('offer', 'We have been going for a while. Would you like a short break? Press Take a break whenever you want, and we will continue after.');
       emit('phase');

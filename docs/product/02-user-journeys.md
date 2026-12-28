@@ -23,22 +23,22 @@ Notes are needed only for a notes interview. An Industry interview works without
 ## J3. Setting up an interview
 
 1. The user picks one of the two cards at the top of Prepare: **From my notes** or **Industry interview**. Each card shows only its own settings. (`SETUP-13`)
-2. In From my notes: what to ask about (topics from the ticked notes, weak topics, or both), interviewer style and length; the length can also be "Until all topics are done", and the app first shows an estimate of how long it will take. Hands-on tasks and Practice mode can be turned on. (`SETUP-04`, `SETUP-05`, `SETUP-14` to `SETUP-16`, `SETUP-09`)
+2. In From my notes: what to ask about (topics from the ticked notes, weak topics, or both), and interviewer style. There is no length: the interview runs until the whole text is covered, and the app first shows an estimate of how long that will take. Hands-on tasks and Practice mode can be turned on. (`SETUP-04`, `SETUP-14` to `SETUP-16`, `SETUP-09`)
 3. In an Industry interview: the resume, role, experience, round, interviewer style, length and company, and if they want, starting with "Tell me about yourself" and Practice mode. (`SETUP-01` to `SETUP-06`, `SETUP-08`, `SETUP-09`)
 4. The user picks the interviewer's voice, and listens to the voice with "Hear the voice". (`SETUP-10`, `SETUP-11`)
 5. All of this is remembered for next time. (`SETUP-12`)
 
 ## J4. Taking the interview
 
-1. The user presses "Start interview". The AI makes a private plan: who the interviewer is, which topics, and which questions on each topic. (`INT-01`)
+1. The user presses "Start interview". The AI makes a private plan: who the interviewer is, which topics, and which questions on each topic. In From my notes it has the parts of the text instead, and each part's points when it starts. (`INT-01`, `NOTE-23`, `NOTE-24`)
 2. The interviewer introduces themselves and asks the first question: as text on screen, and out loud if voice is on. (`INT-02`, `INT-18`)
 3. The user answers by speaking (mic, `Ctrl+M`) or typing. To write code, the user turns on "Code". (`INT-10`, `INT-11`)
 4. Based on the answer, the interviewer picks a follow-up, a challenge or the next topic. It gives no hints, as in a real interview. Sometimes it links to something said earlier, and a Tough interviewer may also throw a curveball. (`INT-03` to `INT-06`, `INT-25`, `INT-28`)
 5. If the question is unclear, the user asks a clarifying question. If the user stays silent for long or the answer runs long, the interviewer does not stop them: only a light sign appears on screen, and once during silence, "Take your time". (`INT-24`, `INT-26`, `INT-27`)
 6. The user can hear the question again (Repeat), have it asked in easier English (Say it simpler), skip it (Skip), stop the AI's reply while it is being written (Stop), or end the interview at any time (End interview). In a long interview the user can take a break with "Take a break". (`INT-12` to `INT-14`, `INT-31`, `INT-33`)
-7. Progress shows at the top ("Topic 2 of 3"), and the full transcript at the side. (`INT-15`, `INT-16`)
+7. Progress shows at the top ("Topic 2 of 3", or in From my notes "Covered 18 of 52 points"), and the full transcript at the side. (`INT-15`, `INT-16`, `INT-39`)
 8. With Practice mode on, short feedback comes after each answer. (`INT-17`)
-9. When time is up, the interviewer asks: "Do you have any questions for me?" It answers the user's questions and ends the interview. (`INT-07`, `INT-09`)
+9. When time is up, or in From my notes when every point is covered, the interviewer asks: "Do you have any questions for me?" It answers the user's questions and ends the interview. (`INT-07`, `INT-09`, `INT-38`)
 
 ## J5. Viewing the scorecard
 

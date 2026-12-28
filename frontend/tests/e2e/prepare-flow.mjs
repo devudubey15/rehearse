@@ -88,8 +88,29 @@ try {
   ok(await ev(`!!document.querySelector('[data-opt="ask:weak"]')`), 'Ask about is here');
   ok(!(await ev(`!!document.querySelector('[data-text=role]')`)), 'no role in From my notes');
   await waitFor(`!!document.querySelector('.note[data-id]')`, 'notes listed');
-  await click('[data-opt="len:all"]'); await sleep(150);
-  ok(/About \d+ minutes \(\d+ topics?\)/.test(await text('[data-est]')), 'estimate for Until all topics: ' + await text('[data-est]'));
+  ok(!(await ev(`!!document.querySelector('[data-opt^="len:"],[data-custom]')`)), 'no length list in From my notes (SETUP-05)');
+  await waitFor(`Object.values(Rehearse.Notes.store.sizes).length && Object.values(Rehearse.Notes.store.sizes).every(z => z.chars)`, 'the section sizes');
+  await sleep(300);
+  const est = await text('[data-est]');
+  ok(/^About [\d.]+ (minutes|hours) \(\d+ points\)$/.test(est), 'the estimate without a length: ' + est);
+  // fewer chapters (NOTE-16), known after a reload too: the estimate counts only the ticked sections
+  const nid = await ev(`Rehearse.api.get('/api/notes').then(r => r.notes.find(n => n.use && n.sections > 1).id)`);
+  const secIds = await ev(`Rehearse.api.get('/api/notes/${nid}/sections').then(r => r.sections.filter(x => x.characters > 0).map(x => x.id))`);
+  await ev(`Rehearse.api.patch('/api/notes/${nid}/sections', {use: {${JSON.stringify(secIds[0])}: false}}).then(() => true)`);
+  await send('Page.reload'); await sleep(500);
+  await waitFor(`!!document.querySelector('.note[data-id]') && !!document.querySelector('[data-est] .est')`, 'Prepare after a reload');
+  await sleep(500);
+  const est2 = await text('[data-est]'), pts = t => Number((t.match(/\((\d+) points/) || [])[1]);
+  ok(pts(est2) < pts(est), 'a chapter that is not ticked is not counted, also after a reload: ' + est2);
+  await ev(`Rehearse.api.patch('/api/notes/${nid}/sections', {use: {${JSON.stringify(secIds[0])}: true}}).then(() => true)`);
+  for (const [w, h] of [[1280, 800], [1024, 700]]) for (const dark of [false, true]) {
+    await send('Emulation.setDeviceMetricsOverride', {width: w, height: h, deviceScaleFactor: 1, mobile: false});
+    await ev(`(document.documentElement.classList.toggle('th-dark', ${dark}), document.querySelector('[data-start]').scrollIntoView({block: 'end'}), true)`);
+    await sleep(350);
+    fs.writeFileSync(path.join(OUT, 'notes-' + (dark ? 'dark' : 'light') + '-' + w + '.png'), Buffer.from((await send('Page.captureScreenshot', {format: 'png'})).data, 'base64'));
+    ok(await ev(`document.documentElement.scrollWidth <= window.innerWidth`), 'notes settings fit ' + w);
+  }
+  await send('Emulation.clearDeviceMetricsOverride'); await ev(`(document.documentElement.classList.remove('th-dark'), true)`);
   await click('[data-opt="ask:weak"]'); await sleep(100);
   ok(/Choose at least one weak topic/.test(await text('[data-start]')), 'weak with none blocks Start');
   await shot('notes-weak-empty');
@@ -112,7 +133,7 @@ try {
   ok((await ev(`document.querySelectorAll('.fchip').length`)) === 0, 'chip removed');
   await click('[data-opt="ask:notes"]'); await sleep(700);
   s = await settings();
-  ok(s.type === 'notes' && s.ask === 'notes' && s.untilDone === true && s.weak === null, 'saved notes settings');
+  ok(s.type === 'notes' && s.ask === 'notes' && s.mins === 75 && s.weak === null, 'saved notes settings');
 
   // ---- reload keeps the choices; Start goes to the interview
   await send('Page.navigate', {url: 'about:blank'});

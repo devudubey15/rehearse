@@ -10,13 +10,13 @@ export const ivName = L => (L.iv.plan && L.iv.plan.interviewer && L.iv.plan.inte
 export function ivStageHtml(L) {
   if (!L.iv.plan) return html`<span>Getting ready</span>`;
   const st = C.stageOf(L.iv.plan, L.iv.state);
-  return html`<span>${st.label}</span><span class="dots" aria-hidden="true">${st.dots.map(d => html`<i class="${d}"></i>`)}</span>${st.topic ? html`<span class="iv-topic">· ${st.topic}</span>` : ''}`;
+  return html`<span>${st.label}</span>${st.dots.length ? html`<span class="dots" aria-hidden="true">${st.dots.map(d => html`<i class="${d}"></i>`)}</span>` : ''}${st.topic ? html`<span class="iv-topic">· ${st.topic}</span>` : ''}`;
 }
 
 /** The question area: the line being said, or the planning, waiting and failure states. */
 export function ivQuestionHtml(L) {
   if (L.phase === 'planning') {
-    return html`<div class="iv-wait"><span class="ring" aria-hidden="true"></span><span>${C.isNotes(L.iv.settings) ? 'Choosing topics from your notes…' : 'Planning the questions for this round…'} The timer starts with the first question.</span></div>`;
+    return html`<div class="iv-wait"><span class="ring" aria-hidden="true"></span><span>${C.isNotes(L.iv.settings) ? 'Getting your notes ready…' : 'Planning the questions for this round…'} The timer starts with the first question.</span></div>`;
   }
   if (L.phase === 'failed' && L.fail) {
     const f = L.fail, w = C.waitLines(f.kind, f.err, f.name, Date.now());

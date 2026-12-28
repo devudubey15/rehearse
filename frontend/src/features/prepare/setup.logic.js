@@ -67,21 +67,24 @@ function weakFromText(weak, when) {
 
 const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
 
+const POINT_MIN = 2;   // minutes a point takes (draft, SETUP-14)
+/** "About 90 minutes", or in half hours from 2 hours on. */
+function aboutTime(mins) {
+  return 'About ' + (mins < 120 ? Math.max(5, Math.round(mins / 5) * 5) + ' minutes' : Math.round(mins / 30) / 2 + ' hours');
+}
+
 /**
- * The text under Length (SETUP-14), or ''. ctx: {topics: topics in the ticked notes (sections ÷ 3), weak: number of weak topics}.
+ * The estimate before the start, or ''. From my notes: "About 90 minutes (45 points)" (SETUP-14). ctx: {points: points
+ * expected in the ticked notes, weak: number of weak topics}. The Industry interview says it only for a coding round.
  */
 function lengthEstimate(s, ctx) {
-  const mins = s.untilDone ? null : Math.round(num(s.mins, 10, 240) || 20);
-  const ask = s.ask, nT = ctx.topics || 0, nW = ctx.weak || 0;
   if (s.type !== 'notes') {
+    const mins = Math.round(num(s.mins, 10, 240) || 20);
     if (s.round === 'coding') return 'One problem, sized to the length: ' + (mins <= 30 ? 'easy' : mins <= 60 ? 'medium' : 'medium or hard');
     return '';
   }
-  if (ask === 'notes') return s.untilDone ? 'About ' + Math.max(10, nT * 4) + ' minutes (' + plural(nT, 'topic') + ')' : '';
-  if (!nW) return '';
-  if (ask === 'weak') return s.untilDone ? 'About ' + (nW * 6 + 5) + ' minutes (' + plural(nW, 'weak topic') + ')' : 'All ' + mins + ' minutes on ' + plural(nW, 'weak topic');
-  return s.untilDone ? 'About ' + (nW * 6 + 5 + nT * 4) + ' minutes (' + plural(nW, 'weak topic') + ' first, then ' + plural(nT, 'topic') + ' from notes)'
-    : 'Weak topics first, then your notes, in ' + mins + ' minutes';
+  const points = (s.ask !== 'weak' ? ctx.points || 0 : 0) + (s.ask !== 'notes' ? (ctx.weak || 0) * RC.expectedPoints(0) : 0);
+  return points ? aboutTime(points * POINT_MIN) + ' (' + plural(points, 'point') + ')' : '';
 }
 
 /**
@@ -94,7 +97,6 @@ function startReason(s, ctx) {
     if (needWeak && !ctx.weak) return 'Choose at least one weak topic.';
     if (needNotes && !ctx.sections) return 'Tick at least one note on the left.';
     if (needNotes && ctx.reading) return 'Wait until your notes are read.';
-    if (needNotes && s.untilDone && ctx.sections > 240 * 3 / 4) return 'That is more than 240 minutes. Tick fewer notes.';
     return '';
   }
   if (!str(s.role, 80)) return 'Write the role you are preparing for.';
@@ -104,18 +106,17 @@ function startReason(s, ctx) {
 
 /** The Start button's text and the line beside it. */
 function startLabels(s, ctx) {
-  const lenText = s.untilDone && s.type === 'notes' ? 'until all topics are done' : s.mins + ' min';
   if (s.type !== 'notes') {
     const ROUND = {screening: 'Screening', technical: 'Technical', coding: 'Coding', design: 'System design', hr: 'HR', managerial: 'Managerial', mixed: 'Mixed'};
     const EXP = {fresher: 'Fresher', junior: '1–3 years', mid: '3–5 years', senior: '5+ years'};
     return {text: 'Start ' + ROUND[s.round] + ' interview',
-      note: [s.role, EXP[s.exp], lenText, ctx.hasResume && ctx.useResume ? 'with your resume' : 'no resume'].join(' · ')};
+      note: [s.role, EXP[s.exp], s.mins + ' min', ctx.hasResume && ctx.useResume ? 'with your resume' : 'no resume'].join(' · ')};
   }
-  const fromNotes = plural(ctx.notes, 'note') + ' · ' + plural(ctx.topics, 'topic');
-  if (s.ask === 'notes') return {text: 'Start notes interview', note: 'From ' + fromNotes + ' · ' + lenText};
-  if (!ctx.weak) return {text: 'Start interview', note: lenText};
-  if (s.ask === 'weak') return {text: 'Start interview · ' + plural(ctx.weak, 'weak topic'), note: plural(ctx.weak, 'weak topic') + ' · ' + lenText};
-  return {text: 'Start interview · ' + plural(ctx.weak, 'weak topic') + ' + notes', note: plural(ctx.weak, 'weak topic') + ', then ' + plural(ctx.topics, 'topic') + ' from notes · ' + lenText};
+  const until = ' · until every point is covered', notes = plural(ctx.notes, 'note'), weak = plural(ctx.weak, 'weak topic');
+  if (s.ask === 'notes') return {text: 'Start notes interview', note: 'From ' + notes + until};
+  if (!ctx.weak) return {text: 'Start interview', note: ''};
+  if (s.ask === 'weak') return {text: 'Start interview · ' + weak, note: weak + until};
+  return {text: 'Start interview · ' + weak + ' + notes', note: weak + ', then ' + notes + until};
 }
 
 export {

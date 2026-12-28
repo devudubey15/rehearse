@@ -59,7 +59,7 @@ screen({
       const st = doc.plan ? C.stageOf(doc.plan, doc.state) : null;
       return html`<div class="wrap"><div class="stack" style="max-width:640px">
         <h1>You have an unfinished interview</h1>
-        <p class="lead">Only one interview runs at a time. You started it at ${C.clockAt(doc.startedAt)}${doc.startedAt < Date.now() - 86400000 ? ' on ' + longDate(new Date(doc.startedAt)) : ''}. ${doc.status === 'reporting' ? 'It has ended, and its scorecard is not built yet.' : st ? 'It stopped at ' + st.label + (st.topic ? ' · ' + st.topic : '') + ', with ' + C.mmss((doc.state && doc.state.activeMs) || 0) + ' used.' : 'It was still being planned.'}</p>
+        <p class="lead">Only one interview runs at a time. You started it at ${C.clockAt(doc.startedAt)}${doc.startedAt < Date.now() - 86400000 ? ' on ' + longDate(new Date(doc.startedAt)) : ''}. ${doc.status === 'reporting' ? 'It has ended, and its scorecard is not built yet.' : st ? (C.isPoints(doc.plan) ? 'It stopped after you c' + st.label.slice(1) : 'It stopped at ' + st.label) + (st.topic ? ' · ' + st.topic : '') + ', with ' + C.mmss((doc.state && doc.state.activeMs) || 0) + ' used.' : 'It was still being planned.'}</p>
         <div class="row-c"><button type="button" class="btn" data-act="continue">Continue it</button>
           <button type="button" class="btn ghost" data-act="discard-start">Discard it and start the new one</button></div></div></div>`;
     }

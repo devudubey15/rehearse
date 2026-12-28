@@ -1,6 +1,6 @@
 # The ongoing interview
 
-Requirements: `INT-19`, `REL-02`, `SCORE-05`, `AI-28`, `AI-30`, `CODE-04`, `HANDS-02`, `SQL-03`, `SD-03`, `INT-31`, `INT-34`, `INT-35`, `REL-06`, `REL-09` ([../product/05-live-interview.md](../product/05-live-interview.md)).
+Requirements: `INT-19`, `INT-38`, `INT-39`, `NOTE-23`, `NOTE-24`, `REL-02`, `SCORE-05`, `AI-28`, `AI-30`, `CODE-04`, `HANDS-02`, `SQL-03`, `SD-03`, `INT-31`, `INT-34`, `INT-35`, `REL-06`, `REL-09` ([../product/05-live-interview.md](../product/05-live-interview.md)).
 
 The interview engine lives in the page. The backend only keeps the interview safe, so it can continue after the window closes, the app crashes or the computer restarts (`INT-19`). There is at most **one** ongoing interview ([../product/05-live-interview.md](../product/05-live-interview.md#rules)).
 
@@ -8,7 +8,7 @@ The interview is saved in small pieces, so the most frequent writes stay small (
 
 | Piece | Written | Endpoint |
 | --- | --- | --- |
-| **State**: settings copy, plan, phase, current topic, follow-up count, time used, the diary, the coding, hands-on or SQL problem copy and the last Run result | after every turn | `PUT /api/interview` |
+| **State**: settings copy, plan, phase, current topic (in From my notes the parts, their points and which are covered), follow-up count, time used, the diary, the coding, hands-on or SQL problem copy and the last Run result | after every turn | `PUT /api/interview` |
 | **One turn**: one line of the conversation with its judgement | after every turn, and again when its judgement arrives | `PUT /api/interview/turns/{n}` |
 | **Editor text**: the code, the query or the design notes | every few seconds while typing | `PUT /api/interview/editor` |
 | **Scorecard pieces**: each finished topic piece while the scorecard is built | as each piece finishes | `PUT /api/interview/parts/{key}` |
@@ -60,6 +60,8 @@ Reply 200, or 204 when there is no ongoing interview:
 - `turns` are sorted by `n`. `editor` is `null` when nothing was typed; `parts` is `{}` when no piece is finished.
 - Everything except `id`, `status`, `turns`, `editor`, `parts` and `updatedAt` is the page's own data: the server keeps it as it was sent. Its shape is in [../database/01-items.md](../database/01-items.md#ongoing-interview).
 
+**From my notes (`INT-38`, 2026-12-28):** the parts and their points are in `plan`, and what happened to each point is in `state.points`, both saved with `PUT /api/interview` after every turn, so a reload or a crash goes on at the same point (`INT-19`). The shapes are in [../database/01-items.md](../database/01-items.md#a-from-my-notes-interview-parts-and-points). They are the page's own data: the server keeps them as sent, so no endpoint and no check changed. A turn and the state are two requests, so a crash between them can leave the state one turn behind. On continuing, the page repairs it from the last saved turns (`point`, `move`, `judgement.covers`) and saves it again.
+
 If the server finds an ongoing interview whose id already has a scorecard (a crash between saving the scorecard and removing the interview), that interview is finished: the server removes it and this endpoint replies 204.
 
 ## `PUT /api/interview`
@@ -83,6 +85,13 @@ Saves turn number `n` (0, 1, 2…). Saving the same `n` again replaces it, which
 ```
 
 - `interview` must be the ongoing interview's id, otherwise 409 `conflict`. This stops a late retry from an old interview landing in a new one.
+- In From my notes (`INT-38`), an interviewer turn also has `point`, the id of the point it asks about (none while a task is worked on and after the last point), and a user turn's `judgement` has `covers`, the ids of the points of this part that the answer explained well (often `[]`):
+
+  ```json
+  {"who": "ai", "text": "What happens inside a HashMap when it gets too full?", "move": "next_point", "phase": "topics", "topic": 3, "point": "p2"}
+  {"who": "me", "judgement": {"score": 4, "verdict": "correct", "missed": "", "move": "next_point", "covers": ["p2", "p4"]}}
+  ```
+
 - `who` is `ai` or `me`. `via` (user turns only) is `voice`, `typed` or `skip` (`INT-15`). The other fields are the page's own.
 - **Pauses** (`SCORE-05`, `PROG-07`, added on 2026-12-23), on spoken answers only (`via: "voice"`; absent or `null` otherwise): `pauseBefore`, the seconds from when the question was fully asked (the interviewer stopped speaking, or the question showed when the voice is off) until the mic first heard words; `pauseInside`, the seconds of the long pauses inside the answer together (each a gap of 2 s or more between heard words, draft); `longPauses`, how many there were. A break, the laptop sleeping and the interviewer speaking (Repeat, Say it simpler) are not counted (`INT-31`, `INT-35`). They are only measured: the app never sends an answer by itself after a pause.
 
@@ -129,5 +138,5 @@ Errors: 409 `not_writer`, 507.
 
 ## What stays in the page
 
-- Choosing moves, keeping time, the timer and its pauses (`INT-07`, `INT-34`), breaks (`INT-31`), noticing that the laptop slept (`INT-35`), Repeat and Say it simpler (`INT-12`, `INT-33`), and building the diary line from each AI reply (`AI-28`).
+- Cutting the notes into parts, listing points, deciding which are covered (`NOTE-23`, `NOTE-24`, `INT-38`), choosing moves, keeping time, the timer and its pauses (`INT-07`, `INT-34`), breaks (`INT-31`), noticing that the laptop slept (`INT-35`), Repeat and Say it simpler (`INT-12`, `INT-33`), and building the diary line from each AI reply (`AI-28`).
 - The backend only stores what the page sends. It never reads the plan or the turns, except `id`, `status` and `n`.

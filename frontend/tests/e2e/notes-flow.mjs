@@ -62,9 +62,16 @@ try {
   const waitFor = async (expr, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await ev(expr)) return true; await sleep(100); } return false; };
   const shot = async name => fs.writeFileSync(path.join(OUT, name + '.png'), Buffer.from((await send('Page.captureScreenshot', {format: 'png'})).data, 'base64'));
   const upload = async (sel, files) => {
-    const {root} = await send('DOM.getDocument', {depth: 0});
-    const {nodeId} = await send('DOM.querySelector', {nodeId: root.nodeId, selector: sel});
-    await send('DOM.setFileInputFiles', {nodeId, files: files.map(f => path.resolve(FIX, f))});
+    for (let i = 0; ; i++) {
+      try {
+        const {root} = await send('DOM.getDocument', {depth: 0});
+        const {nodeId} = await send('DOM.querySelector', {nodeId: root.nodeId, selector: sel});
+        return await send('DOM.setFileInputFiles', {nodeId, files: files.map(f => path.resolve(FIX, f))});
+      } catch (e) {   // the screen was drawn again between the two calls: the node id is old
+        if (i >= 4) throw e;
+        await sleep(200);
+      }
+    }
   };
   const click = sel => ev(`document.querySelector(${JSON.stringify(sel)}).click(), true`);
   const names = () => ev(`[...document.querySelectorAll('[data-notes-panel] .note[data-id] .nmeta strong')].map(e => e.textContent.replace(/\\s*·.*$/, '').trim())`);

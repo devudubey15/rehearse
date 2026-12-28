@@ -25,6 +25,7 @@ fresh;  run coding frontend/tests/e2e/coding-flow.mjs $O/coding
 fresh;  run sql frontend/tests/e2e/sql-flow.mjs $O/sql
 seeded; run chapters frontend/tests/e2e/chapters-flow.mjs $O/chapters /home/devu/rehearse-front-night/scratch/f20
 fresh;  run notes frontend/tests/e2e/notes-flow.mjs /home/devu/rehearse-front-night/scratch/f5 $O/notes
+fresh;  run notes-long frontend/tests/e2e/notes-long-flow.mjs $O/notes-long
 $SV stop >/dev/null 2>&1
 run ai-settings frontend/tests/e2e/ai-settings-flow.mjs $O/ai
 run voice-service frontend/tests/e2e/voice-service-flow.mjs $O/vs

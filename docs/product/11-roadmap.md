@@ -4,7 +4,7 @@
 
 Everything today's app does (all P0 and P1) is rebuilt on the new API design, the new data design and the Java backend. Along with some new things:
 
-- the interview type, and in From my notes an interview that runs until all topics are done (`SETUP-13`, `SETUP-14`);
+- the interview type, and in From my notes an interview that runs until every point of the notes is covered (`SETUP-13`, `SETUP-14`, `NOTE-23`, `NOTE-24`, `INT-38`, `INT-39`, `SCORE-28`);
 - backup AI, testing every AI, each provider's remaining limit, the free setup suggestion, and the daily interview within free limits (`AI-12` to `AI-26`, `AI-32` to `AI-34`);
 - long interviews (up to 3 hours, or custom), breaks, and nothing stopping when the AI changes: the interview diary, prompts sized for each AI, the scorecard in pieces, and waiting by itself (`SETUP-05`, `INT-31`, `AI-28` to `AI-31`);
 - behaviour like a real interview: questions in the interviewer's own way, no hints, clarifying questions, remembering what was said, only a sign on long answers and silence, the curveball, real HR topics (`INT-06`, `INT-24` to `INT-30`), and STAR and pressure checks (`SCORE-09`, `SCORE-10`);
@@ -52,7 +52,7 @@ Decided on 2026-12-20. Nothing is removed from Release 1; only the order of buil
 1. **New API and Java backend, with today's features:** notes, interview, scorecard, AI settings and launcher. `server.py` is removed. From here on, daily practice is possible.
 2. **Free AI and reliability:** backup AI, free setup, remaining limit, losing the internet, laptop sleep, Undo and the save rules (`AI-12` to `AI-35`, `INT-35`, `REL-06` to `REL-10`).
 3. **Daily practice and English:** the Home screen (revision and Explain better), Fix my mistakes, the revision list, explain practice and English patterns, English mistakes, Say it simpler, and the new scorecard order (`DAILY-01` to `DAILY-18`, `ENG-01` to `ENG-06`, `INT-33`, `SCORE-15` to `SCORE-18`, and how well you explained, `SCORE-20` to `SCORE-22`). The new screens come with the light and dark theme and the motion (`APP-15`, `APP-16`), so their colours are tokens from the first screen on.
-4. **Like a real interview:** interview type, "Until all topics are done", Screening, HR and Managerial, real-interview behaviour, the depth of HR and Managerial (STAR, red flags, competencies, My stories, probing a story), and the Indian voice (`SETUP-13`, `SETUP-14`, `INT-24` to `INT-32`, `INT-36`, `SCORE-09`, `SCORE-23`, `SCORE-24`, `DAILY-16`, `PROG-11`, `VOICE-01` to `VOICE-05`).
+4. **Like a real interview:** interview type, the notes interview until every point is covered, Screening, HR and Managerial, real-interview behaviour, the depth of HR and Managerial (STAR, red flags, competencies, My stories, probing a story), and the Indian voice (`SETUP-13`, `SETUP-14`, `INT-24` to `INT-32`, `INT-36`, `SCORE-09`, `SCORE-23`, `SCORE-24`, `DAILY-16`, `PROG-11`, `VOICE-01` to `VOICE-05`).
 5. **Special rounds:** Coding, SQL, hands-on tasks and System design, with the sandbox and problem bank (`CODE-01` to `CODE-13`, `SQL-01` to `SQL-07`, `HANDS-01` to `HANDS-05`, `SD-01` to `SD-05`).
 6. **Big notes and Progress:** folder import, topic tree, coverage, big PDFs, and progress on the Home screen (`NOTE-13` to `NOTE-22`, `PROG-01` to `PROG-10`).
 7. **Release:** `install.sh`, System check, the rest of the privacy work, license notices, and all tests (`APP-13`, `APP-14`, `PRIV-05` to `PRIV-09`).

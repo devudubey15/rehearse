@@ -38,10 +38,10 @@ function pastFromProgress(progress, skipId, max) {
     });
 }
 
-/** The pieces still to build for these turns, with a title each: [{key, topic, title}] ('final' last). */
+/** The pieces still to build for these turns, with a title each: [{key, topic, title, word: 'part' in From my notes}] ('final' last). */
 function reportPieces(plan, turns) {
   const real = (turns || []).filter(t => !t.fixed);
-  return scorecardPieces(plan, real).map(p => Object.assign({}, p, {
+  return scorecardPieces(plan, real).map(p => Object.assign({}, p, RC.isPoints(plan) ? {word: 'part'} : {}, {
     title: p.key === 'final' ? 'Score, verdict and Top 3' : p.topic < 0 ? 'Introduction' : (plan.topics[p.topic] && plan.topics[p.topic].title) || 'Topic ' + (p.topic + 1),
   }));
 }
@@ -49,20 +49,25 @@ function reportPieces(plan, turns) {
 /**
  * The steps shown while the scorecard is built (board States, "Building the scorecard"):
  * [{state: 'done'|'doing'|'todo'|'failed', text, score?}]. The figures are always done (no AI).
- * Topics not started yet are folded into one line ("Topics 3 to 5"). parts: the finished pieces by key.
+ * Topics not started yet are folded into one line ("Topics 3 to 5"). From my notes has parts, often many, so the finished
+ * ones but the last 3 are folded too ("Parts 1 to 9 of 14").
+ * parts: the finished pieces by key.
  */
 function reportSteps(pieces, parts, doing, failed) {
   parts = parts || {};
   const topics = pieces.filter(p => p.key !== 'final'), n = topics.length;
+  const one = topics.some(p => p.word === 'part') ? 'Part' : 'Topic';
+  const ready = one === 'Part' ? topics.findIndex(p => !parts[p.key]) : 0, fold = (ready < 0 ? n : ready) - 3;   // finished in a row, from the first
   const out = [{state: 'done', text: 'Your figures: talk time, pauses, filler words', note: 'no AI'}];
   let todoFrom = -1, todoTo = -1;
   const flush = () => {
     if (todoFrom < 0) return;
-    out.push({state: 'todo', text: todoFrom === todoTo ? 'Topic ' + (todoFrom + 1) + ' of ' + n + ' · ' + topics[todoFrom].title : 'Topics ' + (todoFrom + 1) + ' to ' + (todoTo + 1)});
+    out.push({state: 'todo', text: todoFrom === todoTo ? one + ' ' + (todoFrom + 1) + ' of ' + n + ' · ' + topics[todoFrom].title : one + 's ' + (todoFrom + 1) + ' to ' + (todoTo + 1)});
     todoFrom = todoTo = -1;
   };
   topics.forEach((p, i) => {
-    const label = 'Topic ' + (i + 1) + ' of ' + n + ' · ' + p.title;
+    if (fold > 1 && i < fold) { if (!i) out.push({state: 'done', text: 'Parts 1 to ' + fold + ' of ' + n}); return; }
+    const label = one + ' ' + (i + 1) + ' of ' + n + ' · ' + p.title;
     const part = parts[p.key];
     if (part) { flush(); out.push({state: 'done', text: label, score: part.score}); return; }
     if (p.key === doing) { flush(); out.push({state: failed ? 'failed' : 'doing', text: (failed ? 'Not scored yet: ' : 'Scoring ') + label.charAt(0).toLowerCase() + label.slice(1)}); return; }

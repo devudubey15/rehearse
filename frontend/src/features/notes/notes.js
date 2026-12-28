@@ -16,6 +16,7 @@ export const NotesStore = {
   notes: [], resume: null, coverage: {}, loaded: false, failed: '',
   pending: [],             // things being read right now: {key, name, text, pct, resume}
   chosen: {},              // noteId → {n, at, all}: sections with text ticked in the syllabus, known after the Chapters window (NOTE-16)
+  sizes: {},               // noteId → {at, chars: [per ticked section with text]}, for the estimate on Prepare (SETUP-14)
   subs: new Set(),
 };
 export const notesChanged = () => NotesStore.subs.forEach(fn => { try { fn(); } catch (e) { console.error(e); } });
@@ -39,6 +40,23 @@ export async function loadNotes() {
 
 /** Sections of this note that the interview can ask from: the ticked ones when the Chapters window has told us, else all. */
 export const chosenFor = n => { const c = NotesStore.chosen[n.id]; return c && c.at === n.updatedAt && !c.all ? c.n : n.sections || 0; };
+
+/** The characters of each ticked section of a note; until loadSizes has read them, the sections count as equally long. */
+export function sizesOf(n) {
+  const z = NotesStore.sizes[n.id], count = chosenFor(n);
+  return z && z.at === n.updatedAt && z.chars ? z.chars : Array(count).fill((n.characters || 0) / Math.max(1, n.sections || 0));
+}
+/** Reads the section lists (titles and sizes, no text) of the ticked notes that are not known yet, one time for each version of a note. */
+export async function loadSizes() {
+  const need = NotesStore.notes.filter(n => n.use && (NotesStore.sizes[n.id] || {}).at !== n.updatedAt);
+  if (!need.length) return;
+  need.forEach(n => { NotesStore.sizes[n.id] = {at: n.updatedAt, chars: null}; });
+  await Promise.all(need.map(async n => {
+    const mine = NotesStore.sizes[n.id], r = await api.get('/api/notes/' + encodeURIComponent(n.id) + '/sections').catch(() => null);
+    if (r && NotesStore.sizes[n.id] === mine) mine.chars = r.sections.filter(x => x.use !== false && x.characters > 0).map(x => x.characters);
+  }));
+  notesChanged();
+}
 
 /* ---- Reading files ---- */
 

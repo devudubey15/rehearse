@@ -4,7 +4,8 @@
 //   node frontend/tests/e2e/interview-flow.mjs <out-dir> [--url http://127.0.0.1:42017/]
 // Checks: planning, streaming, the timer not counting AI waits (INT-34), typed answers and Enter, practice feedback,
 // Skip, Stop, a backup AI taking over (AI-13, AI-19), a reload in the middle (INT-19), waiting when every AI is
-// limited (AI-31), End, the unfinished-interview choice, From my notes topic questions (NOTE-17), the empty screen.
+// limited (AI-31), End, the unfinished-interview choice, From my notes parts and points (NOTE-23, NOTE-24, INT-38),
+// a reload and a crash in the middle of a part, a notes interview of the earlier kind, the empty screen.
 import {spawn, execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -43,12 +44,13 @@ const FAKE = `(() => {
   const allowed = p => { const i = p.lastIndexOf('Your possible moves this turn:'); return [...p.slice(i).matchAll(/^- ([a-z_]+):/gm)].map(m => m[1]); };
   api.chat = async req => {
     const p = req.prompt || '';
-    const kind = /account of one part|Now put it together/.test(p) ? 'report' : /private question plan/.test(p) ? 'plan' : /The next topic starts now/.test(p) ? 'topic' : 'turn';
+    const kind = /account of one part|Now put it together/.test(p) ? 'report' : /preparing the private (question )?plan/.test(p) ? 'plan' : /The next part of the interview starts now/.test(p) ? 'points' : /Write 3–5 questions for this topic/.test(p) ? 'topic' : 'turn';
     A.log.push({kind, provider: req.provider, tier: req.tier, prompt: p, at: Date.now()});
     if (kind === 'report') { const e = new Error('No scorecard in this test (report-flow.mjs covers it).'); e.code = 'upstream_error'; throw e; }
     let step, text;
     if (kind === 'plan') { step = A.plan; text = A.planText; }
-    else if (kind === 'topic') { step = {}; text = JSON.stringify({questions: ['Suppose a lookup gets slow in production. What would you look at first?', 'Why does this design make that trade-off?'], keyPoints: ['hashing', 'buckets']}); }
+    else if (kind === 'topic') { step = {}; text = JSON.stringify({questions: ['What comes first in it?'], keyPoints: ['the order']}); }
+    else if (kind === 'points') { step = {}; const k = A.log.filter(x => x.kind === 'points').length; text = JSON.stringify({points: ['Fact ' + k + 'a', 'Fact ' + k + 'b']}); }
     else {
       step = A.turns[0] || {move: 'followup', say: 'Tell me more about that.'};
       const fail = step.fail && step.fail[req.provider];
@@ -103,6 +105,17 @@ try {
   const waitFor = async (expr, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await ev(expr)) return true; await sleep(80); } return false; };
   const shot = async name => fs.writeFileSync(path.join(OUT, name + '.png'), Buffer.from((await send('Page.captureScreenshot', {format: 'png'})).data, 'base64'));
   const size = (w, h) => send('Emulation.setDeviceMetricsOverride', {width: w, height: h, deviceScaleFactor: 1, mobile: false});
+  /** The screen at both sizes, light and dark, and nothing wider than the window. */
+  const looks = async name => {
+    for (const [w, h] of [[1280, 800], [1024, 700]]) for (const dark of [false, true]) {
+      await size(w, h);
+      await ev(`(document.documentElement.classList.toggle('th-dark', ${dark}), true)`);
+      await sleep(350);
+      await shot(name + '-' + (dark ? 'dark' : 'light') + '-' + w);
+      ok(await ev(`document.documentElement.scrollWidth <= window.innerWidth`), name + ' fits ' + w + (dark ? ' dark' : ' light'));
+    }
+    await size(1280, 800); await ev(`(document.documentElement.classList.remove('th-dark'), true)`);
+  };
   const click = sel => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); if (!e) throw new Error('no ' + ${JSON.stringify(sel)}); e.click(); return true; })()`);
   const phase = () => ev(`Rehearse.Live.L && Rehearse.Live.L.phase`);
   const answer = async text => {
@@ -283,15 +296,104 @@ try {
   ok(await waitFor(`Rehearse.Live.L && Rehearse.Live.L.phase === 'answer' && Rehearse.Live.L.iv.settings.type === 'notes' && !!document.querySelector('#ans')`, 10000), 'the new From my notes interview starts by itself');
   const log = await ev(`window.__ai.log.map(x => ({kind: x.kind, p: x.prompt}))`);
   ok(log[0].kind === 'plan' && log[0].p.includes('<titles>') && !log[0].p.includes('Reference notes'), 'the plan gets section titles only (NOTE-17)');
-  ok(log[1] && log[1].kind === 'topic' && log[1].p.includes('<notes>') && log[1].p.includes('"Topic A"'), 'topic 1\'s questions are made from its own sections before it starts (INT-30)', log.map(x => x.kind));
-  ok(log[2] && log[2].kind === 'turn' && log[2].p.includes('Questions you planned') === false && log[2].p.includes('Opening question options: Suppose a lookup'), 'the first turn sees topic 1\'s questions');
-  await queue([{move: 'followup', say: 'Why would that cause the slowdown?'}]);
+  ok(log[1] && log[1].kind === 'points' && log[1].p.includes('<notes>'), 'the points of the first part are listed from its own text before it starts (NOTE-24)', log.map(x => x.kind));
+  ok(log.length === 3 && log[2].kind === 'turn' && log[2].p.includes('- p2: Fact 1b'), 'only that part\'s points were made, and the first turn has them', log.map(x => x.kind));
+  const np = await ev(`(() => { const iv = Rehearse.Live.L.iv; return {by: iv.plan.by, until: iv.settings.untilDone, n: iv.plan.topics.length, listed: iv.plan.topics.filter(t => t.points).length, st: iv.state}; })()`);
+  const nsecs = (await Promise.all(secs.filter(n => !n.isResume).map(n => get('/api/notes/' + n.id + '/sections')))).flatMap(r => r.sections.filter(x => x.use !== false && x.characters > 0));
+  ok(np.by === 'points' && np.until === true && np.n >= nsecs.length && np.listed === 1 && np.st.point === 'p1', 'every section of the notes is a part, in an interview without a length (NOTE-23, SETUP-14)', {np, sections: nsecs.length});
+  await queue([{move: 'followup', say: 'Why would that cause the slowdown?'}, {move: 'next_point', say: 'And what changes when it grows?', meta: {score: 4, verdict: 'correct', covers: ['p1']}},
+    {move: 'next_topic', say: 'Good. Now the next thing.', meta: {score: 1, verdict: 'wrong', covers: []}}]);
   await answer('I would look at the hash function, because many keys could land in one bucket.');
   await waitFor(`Rehearse.Live.L.phase === 'answer' && Rehearse.Live.L.turns.length === 3`, 6000);
   const log2 = await ev(`window.__ai.log.slice(3).map(x => ({kind: x.kind, p: x.prompt}))`);
-  ok(log2.some(x => x.kind === 'turn' && x.p.includes('Reference notes for the current topic')), 'turns in a topic get that topic\'s notes (INT-04)');
-  ok(await ev(`document.querySelector('[data-r=clock]').textContent.endsWith('/ 10:00') && document.querySelectorAll('.ln-fb').length === 0`), 'no Practice feedback when Practice mode is off');
-  await shot('13-notes');
+  ok(log2.some(x => x.kind === 'turn' && x.p.includes('Reference notes for the current topic')), 'turns in a part get that part\'s text (INT-04)');
+  await answer('Long chains make every lookup walk the list, so get is no longer constant.');
+  await waitFor(`Rehearse.Live.L.phase === 'answer' && Rehearse.Live.L.turns.length === 5`, 6000);
+  let ns = await ev(`Rehearse.Live.L.iv.state`);
+  ok(ns.point === 'p2' && ns.points[0].p1.state === 'covered' && ns.topic === 0, 'a point explained well is covered, and the next one comes (INT-38)', ns);
+  await answer('It gets smaller, I think.');
+  await waitFor(`Rehearse.Live.L.phase === 'answer' && Rehearse.Live.L.turns.length === 7`, 6000);
+  ns = await ev(`Rehearse.Live.L.iv.state`);
+  ok(ns.topic === 1 && ns.point === 'p1' && ns.points[0].p2.state === 'missed', 'when every point of the part is finished the next part starts; a point not known is missed', ns);
+  ok(await ev(`window.__ai.log.filter(x => x.kind === 'points').length`) === 2, 'the next part\'s points were listed only then');
+  await ev(`Rehearse.Live.saved().then(() => true)`);
+  const nd = await get('/api/interview');
+  ok(nd.plan.by === 'points' && nd.plan.topics[1].points.length === 2 && nd.plan.topics[2].points === null && nd.state.points['0'].p2.state === 'missed' && nd.turns[4].point === 'p2' && nd.turns[3].judgement.covers.join() === 'p1', 'the parts, points and covered points are saved on the server');
+  ok(await ev(`!document.querySelector('[data-r=clock]').textContent.includes('/') && document.querySelectorAll('.ln-fb').length === 0`), 'the clock has no total (SETUP-14), and no Practice feedback when Practice mode is off');
+  // INT-39: points in place of "Topic 2 of 5", and no dot per part
+  const cover = await ev(`(() => { const L = Rehearse.Live.L, p = RehearseCore.pointsProgress(L.iv.plan, L.iv.state); return {p, text: document.querySelector('[data-r=stage]').textContent, dots: document.querySelectorAll('.dots').length, title: L.iv.plan.topics[1].title}; })()`);
+  ok(cover.p.done === 2 && cover.text === 'Covered 2 of ' + cover.p.total + ' points· ' + cover.title && !cover.dots, 'the screen says how many points are covered, and the part (INT-39)', cover);
+  await looks('13-notes');
+  await click('[data-act=end]');
+  await sleep(400);
+  ok((await ev(`document.querySelector('.win').textContent`)).includes('You have covered 2 of ' + cover.p.total + ' points, and ' + (cover.p.total - 2) + ' are left.'), 'End interview counts points');
+  await looks('13-notes-end');
+  await ev(`([...document.querySelectorAll('.win button')].find(b => b.textContent === 'Keep going').click(), true)`);
+  await sleep(300);
+  await ev(`Rehearse.Live.saved().then(() => { Rehearse.navigate('#/interview?start=1'); return true; })`);
+  ok(await waitFor(`!!document.querySelector('[data-act=continue]')`, 5000) && (await ev(`document.querySelector('.lead').textContent`)).includes('It stopped after you covered 2 of ' + cover.p.total + ' points · '), 'the unfinished interview says how many points were covered');
+  await shot('13-notes-unfinished');
+  await click('[data-act=continue]');
+  ok(await waitFor(`Rehearse.Live.L && Rehearse.Live.L.phase === 'answer' && !!document.querySelector('#ans')`, 6000), 'Continue it goes back to the question');
+
+  // 12b. A reload or a crash in the middle of a part goes on at the same point (INT-19, INT-38)
+  // The fake AI is there before the page starts, so a reply that is asked again never reaches a real one.
+  const boot = await send('Page.addScriptToEvaluateOnNewDocument', {source: `(() => { let R; Object.defineProperty(window, 'Rehearse', {configurable: true, get: () => R, set: v => { R = v; ${FAKE}; }}); })()`});
+  const stopped = () => ev(`(() => { const iv = Rehearse.Live.L.iv, st = iv.state; return {topic: st.topic, point: st.point, follow: st.follow, points: st.points, brk: st.breakFromMs, diary: iv.diary.length, plan: JSON.stringify(iv.plan), n: Rehearse.Live.L.turns.length, q: Rehearse.Live.L.shown}; })()`);
+  const reload = async () => { await send('Page.reload'); await sleep(300); return waitFor(`window.Rehearse && Rehearse.Live && Rehearse.Live.L && Rehearse.Live.L.phase === 'answer' && !!document.querySelector('#ans')`, 15000); };
+  const step = async (item, text, turns) => { await queue([item]); await answer(text); return waitFor(`Rehearse.Live.L.phase === 'answer' && Rehearse.Live.L.turns.length === ${turns}`, 8000); };
+  await step({move: 'followup', say: 'Can you say more about that?', meta: {score: 2, verdict: 'partial', covers: [], note: 'Short answer'}}, 'It is about the order of the calls.', 9);
+  await ev(`(Rehearse.Live.L.iv.state.breakFromMs = 1234, Rehearse.Live.saveState(), Rehearse.Live.saved().then(() => true))`);
+  let was = await stopped();
+  ok(await reload(), 'after a reload in the middle of a part the interview is back');
+  let now = await stopped();
+  ok(now.topic === 1 && now.point === 'p1' && now.follow === 1 && now.brk === 1234, 'at the same part, point and follow-up, and the next break offer counts from the same time (INT-31)', now);
+  ok(JSON.stringify(now) === JSON.stringify(was), 'the parts, points, covered points, diary and question are the same as before');
+  ok(await ev(`window.__ai.log.length`) === 0, 'and no AI call was needed');
+  // The crash: the next question is saved, the state after it is not.
+  await ev(`(() => { const api = Rehearse.api, put = api.put; api.put = (u, b, o) => u === '/api/interview' ? Promise.resolve(null) : put.call(api, u, b, o); return true; })()`);
+  await step({move: 'next_point', say: 'Good. And what about the second thing?', meta: {score: 4, verdict: 'correct', covers: ['p1'], note: 'Knows the order'}}, 'The first call must finish before the second one starts.', 11);
+  await ev(`Rehearse.Live.saved().then(() => true)`);
+  was = await stopped();
+  const behind = await get('/api/interview');
+  ok(behind.state.point === 'p1' && !(behind.state.points['1'] || {}).p1 && behind.turns.length === 11, 'a crash left the saved state one turn behind the turns', behind.state);
+  await reload();
+  now = await stopped();
+  ok(now.point === 'p2' && now.follow === 0 && now.points[1].p1.state === 'covered' && now.points[1].p1.turn === 9 && now.diary === was.diary, 'the covered point and the diary note are not lost, and the interview is at the next point', now);
+  await ev(`Rehearse.Live.saved().then(() => true)`);
+  ok((await get('/api/interview')).state.points['1'].p1.state === 'covered', 'and the repaired state is saved');
+  // A reload while the interviewer is thinking: the last answer is sent again, and the part ends as it should.
+  await queue([{move: 'next_topic', say: 'This one is never seen.', delay: 60000}]);
+  await answer('Then the queue keeps the rest in order.');
+  await waitFor(`Rehearse.Live.L.phase === 'wait' && window.__ai.log.some(x => x.kind === 'turn')`, 6000);
+  await ev(`Rehearse.Live.saved().then(() => true)`);
+  await reload();
+  now = await stopped();
+  const again = await ev(`window.__ai.log.filter(x => x.kind === 'turn').map(x => x.prompt)`);
+  ok(again.length === 1 && again[0].includes('Then the queue keeps the rest in order.') && again[0].includes('asking about p2') && again[0].includes('explained well: p1'), 'a reload while the AI was thinking asks it again, with the same point and covered points');
+  ok(now.n === 13 && now.topic === 1 && now.point === 'p2' && now.follow === 1, 'and the interview goes on in the same part', now);
+  ok(await ev(`window.__ai.log.filter(x => x.kind === 'points').length`) === 0, 'the points of a part are listed only once, also over a reload');
+
+  // 12c. A From my notes interview started before 2026-12-28 (no plan.by) finishes under the earlier rules
+  const newId = await ev(`Rehearse.Live.L.iv.id`), refs = await ev(`Rehearse.Live.L.iv.sectionRefs`);
+  await ev(`(async () => {
+    const api = Rehearse.api; Rehearse.Live.drop(); await api.del('/api/interview');
+    await api.put('/api/interview', {id: 'old-notes', startedAt: Date.now() - 600000, status: 'live', settings: {type: 'notes', ask: 'notes', mins: 30, style: 'friendly', voiceOn: false, practice: false, handsOn: false},
+      plan: {interviewer: {name: 'Rohan Mehta', title: 'Tech Lead'}, curveball: null, topics: [
+        {title: 'Old topic one', subject: 'Java', part: 'tech', kind: 'talk', sections: ['c1'], questions: ['How does it start?'], keyPoints: ['the start'], ready: true},
+        {title: 'Old topic two', subject: 'Java', part: 'tech', kind: 'talk', sections: ['c2'], questions: [], keyPoints: [], ready: false}]},
+      state: {phase: 'topics', topic: 0, follow: 1, opening: 0, topicStartMin: 0, curveballDone: false, problemTopics: [], userQuestions: 0, activeMs: 240000, onBreak: false},
+      diary: [], resumeNote: null, sectionRefs: ${JSON.stringify(refs)}, coding: null, handsOn: null, sql: null, aiCalls: {}});
+    await api.put('/api/interview/turns/0', {interview: 'old-notes', n: 0, who: 'ai', at: Date.now(), text: 'How does it start?', move: 'next_topic', phase: 'topics', topic: 0});
+    return true; })()`);
+  ok(newId !== 'old-notes' && await reload(), 'an interview of the earlier kind comes back');
+  await step({move: 'next_topic', say: 'Fine. Now the second topic: what comes first there?', meta: {score: 4, verdict: 'correct'}}, 'It starts with the main method.', 3);
+  const old = await ev(`(() => { const iv = Rehearse.Live.L.iv; return {by: iv.plan.by || null, topic: iv.state.topic, point: 'point' in iv.state, points: 'points' in iv.state, until: !!iv.settings.untilDone, kinds: window.__ai.log.map(x => x.kind), p: window.__ai.log[window.__ai.log.length - 1].prompt, clock: document.querySelector('[data-r=clock]').textContent, stage: document.querySelector('[data-r=stage]').textContent}; })()`);
+  ok(old.by === null && old.topic === 1 && !old.point && !old.points && !old.until && old.kinds.join() === 'topic,turn', 'it goes on by topics: the next one gets its questions, and no points are added', Object.assign({}, old, {p: 0}));
+  ok(!/covers"|next_point/.test(old.p) && old.p.includes('Old topic two'), 'with the earlier prompt');
+  ok(old.clock.endsWith('/ 30:00') && old.stage.startsWith('Topic 2 of 2'), 'and its own length and progress', [old.clock, old.stage]);
+  await send('Page.removeScriptToEvaluateOnNewDocument', {identifier: boot.identifier});
+  await ev(`(window.__ai.planText = JSON.stringify({interviewer: {name: 'Kavya Iyer', title: 'Tech Lead'}, topics: [{title: 'Topic A', subject: 'Java', sections: ['c1']}]}), true)`);   // a reload clears it
 
   // 13. Discard from the end screen, then the empty Interview screen
   await click('.iv-tools [data-act=end]'); await dialogOk();

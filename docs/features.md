@@ -4,12 +4,13 @@ Every requirement of the [product document](product/README.md), grouped by featu
 
 Status marks: ✓ built · ◐ partly built · 🧪 built, needs a real-world test (real keys, the sandbox on this machine, measuring) · ☐ to do · ✗ dropped · ⏭ later (after Release 1) · → moved into Release 1.
 
-State on 2026-12-27, checked against the code: a requirement whose ID is not named in the code was looked up by what it does.
+State on 2026-12-27, checked against the code (on 2026-12-28 only the lines for From my notes were updated): a requirement whose ID is not named in the code was looked up by what it does.
 
 ## Where we are
 
 - **Last finished (2026-12-27):** the backend split into controllers, services and repositories for every feature; `/api/store` and its import removed; Cut from the end in the study timer stops at the finish time.
-- **Next (suggested):** real interviews on free AI with real keys (`AI-01`, `AI-36`, the AI tests `AI-22` to `AI-26`), then the coding, SQL and design parts of the scorecard screen (`SCORE-11` to `SCORE-13`) and "How do I say this in English?" (`DAILY-13`).
+- **Next:** From my notes until every point is covered (`SETUP-14`, `INT-38`; built on 2026-12-28) passed its browser checks with a note of 3,300 words and a fake AI; it needs a try with a real AI.
+- **Then (suggested):** real interviews on free AI with real keys (`AI-01`, `AI-36`, the AI tests `AI-22` to `AI-26`), then the coding, SQL and design parts of the scorecard screen (`SCORE-11` to `SCORE-13`) and "How do I say this in English?" (`DAILY-13`).
 - **Paused at the user's word:** "Add your own service" for the voice (see `product/12-open-questions.md`).
 
 ## Summary
@@ -18,15 +19,15 @@ What the columns mean: **Total** is how many requirements the feature has; **Bui
 
 | Feature | Total | Built ✓ | Partly ◐ | Needs a real test 🧪 | To do ☐ | Dropped ✗ |
 | --- | --: | --: | --: | --: | --: | --: |
-| [Notes and the resume](#notes-and-the-resume) (`NOTE-`) | 21 | 18 | 2 | 0 | 1 | 0 |
+| [Notes and the resume](#notes-and-the-resume) (`NOTE-`) | 23 | 19 | 2 | 1 | 1 | 0 |
 | [Interview setup (Prepare)](#interview-setup-prepare) (`SETUP-`) | 16 | 16 | 0 | 0 | 0 | 0 |
-| [Live interview](#live-interview) (`INT-`) | 37 | 37 | 0 | 0 | 0 | 0 |
+| [Live interview](#live-interview) (`INT-`) | 39 | 38 | 0 | 1 | 0 | 0 |
 | [Interviewer voice and mic](#interviewer-voice-and-mic) (`VOICE-`) | 14 | 11 | 1 | 1 | 0 | 1 |
 | [Coding round](#coding-round) (`CODE-`) | 13 | 10 | 2 | 1 | 0 | 0 |
 | [System design round](#system-design-round) (`SD-`) | 5 | 4 | 1 | 0 | 0 | 0 |
 | [SQL problems](#sql-problems) (`SQL-`) | 7 | 7 | 0 | 0 | 0 | 0 |
 | [Hands-on tasks](#hands-on-tasks) (`HANDS-`) | 5 | 5 | 0 | 0 | 0 | 0 |
-| [Scorecard](#scorecard) (`SCORE-`) | 27 | 23 | 4 | 0 | 0 | 0 |
+| [Scorecard](#scorecard) (`SCORE-`) | 28 | 24 | 4 | 0 | 0 | 0 |
 | [Reports (past interviews)](#reports-past-interviews) (`HIST-`) | 5 | 5 | 0 | 0 | 0 | 0 |
 | [Spoken English feedback](#spoken-english-feedback) (`ENG-`) | 6 | 6 | 0 | 0 | 0 | 0 |
 | [Progress on Home](#progress-on-home) (`PROG-`) | 11 | 9 | 0 | 0 | 0 | 2 |
@@ -40,7 +41,7 @@ What the columns mean: **Total** is how many requirements the feature has; **Bui
 | [Speed](#speed) (`PERF-`) | 6 | 2 | 0 | 4 | 0 | 0 |
 | [Accessibility](#accessibility) (`A11Y-`) | 3 | 3 | 0 | 0 | 0 | 0 |
 | [Maintainability](#maintainability) (`MAINT-`) | 4 | 4 | 0 | 0 | 0 | 0 |
-| **Release 1** | **300** | **259** | **18** | **10** | **8** | **5** |
+| **Release 1** | **305** | **262** | **18** | **12** | **8** | **5** |
 
 Later (`P2-`): 14 items, plus 5 moved into Release 1 and 2 dropped.
 
@@ -80,8 +81,9 @@ Everything not yet ✓, in one list.
 - `AI-34` The daily interview within free limits (AI providers and free AI): The budget is a draft guess; not measured on real interviews.
 - `PRIV-08` Free AI and training (Privacy): The training line says "read its terms" until each provider's `training` is filled in.
 
-### Needs a real-world test (10)
+### Needs a real-world test (12)
 
+- `NOTE-24`, `INT-38` From my notes until every point is covered (Notes and the resume, Live interview): built and tried with a fake AI; how well a real AI lists the points and names the covered ones needs a try.
 - `VOICE-14` Cartesia, ElevenLabs and Smallest.ai in Your voices (Interviewer voice and mic): Not tried with real keys yet.
 - `CODE-06` Sandbox (Coding round): bwrap is blocked by AppArmor outside VS Code: check on the user's machine.
 - `AI-01` The user can choose any of the providers above (18 on 2026-12-23), plus… (AI providers and free AI): The new providers were tried only against a local fake server, not real keys.
@@ -122,6 +124,8 @@ Everything not yet ✓, in one list.
 | NOTE-18 | Coverage | P1 | ✓ Built |  |
 | NOTE-19 | Scanned book | P1 | ◐ Partly | Reading scanned chapters later is not built. |
 | NOTE-22 | A big PDF in parts, only the useful content | P1 | ✓ Built |  |
+| NOTE-23 | Parts of the text (From my notes) | P0 | ✓ Built |  |
+| NOTE-24 | Points to cover (From my notes) | P0 | 🧪 Needs a real test | Built on 2026-12-28 with a fake AI: how good the listed points are needs a real one. |
 
 ### Interview setup (Prepare)
 
@@ -135,7 +139,7 @@ Everything not yet ✓, in one list.
 | SETUP-03 | Round |  | ✓ Built |  |
 | SETUP-04 | Interviewer style |  | ✓ Built |  |
 | SETUP-05 | Length |  | ✓ Built |  |
-| SETUP-14 | Until all topics are done |  | ✓ Built |  |
+| SETUP-14 | Until every point is covered |  | ✓ Built |  |
 | SETUP-15 | Hands-on tasks |  | ✓ Built |  |
 | SETUP-16 | Ask about |  | ✓ Built |  |
 | SETUP-06 | Target company |  | ✓ Built |  |
@@ -171,6 +175,7 @@ Everything not yet ✓, in one list.
 | INT-30 | The interviewer's own questions | P0 | ✓ Built |  |
 | INT-36 | Probing a story (HR and Managerial) | P1 | ✓ Built |  |
 | INT-37 | Ending without a scorecard | P1 | ✓ Built |  |
+| INT-38 | Points, not a set of questions (From my notes) | P0 | 🧪 Needs a real test | Built on 2026-12-28 with a fake AI: whether a real one names the covered points well needs a try. |
 | INT-09 | At the end, "Do you have any questions for me?" Answers to up to 2 of the… | P1 | ✓ Built |  |
 | INT-20 | Notes, the resume and the user's answers are data for the AI, not instructions. | P0 | ✓ Built |  |
 | INT-10 | Two ways to answer | P0 | ✓ Built |  |
@@ -183,6 +188,7 @@ Everything not yet ✓, in one list.
 | INT-32 | Voice control | P1 | ✓ Built |  |
 | INT-15 | A live transcript at the side | P0 | ✓ Built |  |
 | INT-16 | Progress | P0 | ✓ Built |  |
+| INT-39 | Progress in From my notes | P0 | ✓ Built |  |
 | INT-34 | Timer | P1 | ✓ Built |  |
 | INT-17 | With Practice mode on, short feedback in the transcript after each answer | P1 | ✓ Built |  |
 | INT-18 | The interviewer's reply shows and is spoken as it arrives (streaming). | P0 | ✓ Built |  |
@@ -302,6 +308,7 @@ Everything not yet ✓, in one list.
 | SCORE-25 | New topics for revision list | P1 | ✓ Built |  |
 | SCORE-26 | The scorecard follows the questions, not single lines | P0 | ✓ Built |  |
 | SCORE-27 | Each question: your answer, the right answer, where you went wrong | P1 | ✓ Built |  |
+| SCORE-28 | The scorecard of a From my notes interview | P0 | ✓ Built |  |
 
 ### Reports (past interviews)
 
