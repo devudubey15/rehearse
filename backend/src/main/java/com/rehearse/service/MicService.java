@@ -58,8 +58,8 @@ public final class MicService implements AutoCloseable {
     private MicStream ended; // the last stream that ended, so its last words can still be read
 
     /**
-     * @param local      the mic on this laptop (VOICE-16)
-     * @param beforeView runs before the settings are read for the page (it may place the mic on this laptop first,
+     * @param local      the mic on local system (VOICE-16)
+     * @param beforeView runs before the settings are read for the page (it may place the mic on local system first,
      *                   once)
      */
     public MicService(SttProvider provider, LocalMic local, Runnable beforeView, MicSettings settings,
@@ -131,7 +131,7 @@ public final class MicService implements AutoCloseable {
         return out;
     }
 
-    /** The saved choice: chrome, the service, or the mic on this laptop. */
+    /** The saved choice: chrome, the service, or the mic on local system. */
     private String use(ObjectNode conf) {
         String use = conf.path("stt").path("use").asText(CHROME);
         return use.equals(provider.id()) || use.equals(local.id()) ? use : CHROME;
@@ -175,7 +175,7 @@ public final class MicService implements AutoCloseable {
         });
     }
 
-    /** Chooses who writes the mic's words (VOICE-16: the mic on this laptop, once, when it is set up). */
+    /** Chooses who writes the mic's words (VOICE-16: the mic on local system, once, when it is set up). */
     public void choose(String use) {
         settings.change(conf -> {
             MicSettings.stt(conf).put("use", use);
@@ -325,7 +325,7 @@ public final class MicService implements AutoCloseable {
         }
         terms(body.get("keyterms")); // checked like any request, then not used
         if (!local.ready()) {
-            throw new AiError("setup", local.name() + " is not set up on this laptop.", 400);
+            throw new AiError("setup", local.name() + " is not set up on local system.", 400);
         }
         abortLive();
         MicStream l = local.open(newId(), this::stopped);

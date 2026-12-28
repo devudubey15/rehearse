@@ -57,7 +57,7 @@ public final class RecordingController {
         return Response.SENT;
     }
 
-    /** ENG-07: {"scorecard", "n"}; the words of that answer's recording, heard again on this laptop. */
+    /** ENG-07: {"scorecard", "n"}; the words of that answer's recording, heard again on local system. */
     private Response listen(Request req) throws IOException {
         ObjectNode body = req.json(LISTEN_BODY);
         String scorecard = Ids.check(Fields.str(body, "scorecard", 100, true));

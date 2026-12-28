@@ -19,7 +19,7 @@ public final class ClarityForms {
     }
 
     public static final int MAX_WORDS = 10;
-    /** Why a word counts as not clear: the user typed over it, the second listen heard another word, or it was unsure. */
+    /** Why a word is not clear: the user typed over it, the second listen heard another word, or it was unsure. */
     static final Set<String> WHY = Set.of("typed", "differs", "unsure");
     /** The longest recording is far below a day. */
     private static final double MAX_SECONDS = 86_400;

@@ -10,7 +10,7 @@ import java.time.Duration;
 import java.util.List;
 
 /**
- * Rehearse voice and mic on this laptop (VOICE-15 to VOICE-17): whether the local engine is set up, and the line for
+ * Rehearse voice and mic on local system (VOICE-15 to VOICE-17): whether the local engine is set up, and the line for
  * Settings › System check. The voice and the mic send their requests through {@link #ask}.
  */
 public final class SpeechService implements AutoCloseable {
@@ -45,8 +45,8 @@ public final class SpeechService implements AutoCloseable {
     }
 
     /**
-     * The first time the local engine is found ready, {@code place} puts the voice on this laptop at the top of the
-     * voices and chooses the mic on this laptop (the user's choice on 2026-12-28); "speech.placed" in config.json
+     * The first time the local engine is found ready, {@code place} puts the voice on local system at the top of the
+     * voices and chooses the mic on local system (the user's choice on 2026-12-28); "speech.placed" in config.json
      * makes it happen only once, so the user's later choices stay.
      */
     public void placeOnce(Runnable place) {
@@ -126,7 +126,7 @@ public final class SpeechService implements AutoCloseable {
         }
         ObjectNode o = Json.MAPPER.createObjectNode();
         o.put("id", "speech");
-        o.put("name", "Voice and mic on this laptop");
+        o.put("name", "Voice and mic on local system");
         o.put("ok", ok);
         o.put("required", false);
         o.put("detail", detail);

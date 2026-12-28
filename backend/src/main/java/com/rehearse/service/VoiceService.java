@@ -47,7 +47,7 @@ public final class VoiceService {
     private final Runnable beforeView;
 
     /**
-     * @param beforeView runs before the settings are read for the page (it may place the voice on this laptop first,
+     * @param beforeView runs before the settings are read for the page (it may place the voice on local system first,
      *                   once, VOICE-15)
      */
     public VoiceService(TtsProviderRegistry providers, VoiceSettings settings, Env env, Runnable beforeView) {
@@ -239,7 +239,7 @@ public final class VoiceService {
             }
             p.viewExtra(v, sc);
             if (!p.needsKey()) {
-                continue; // nothing is counted for a voice on this laptop
+                continue; // nothing is counted for a voice on local system
             }
             String t = p.type(voice);
             String m = UsagePolicy.month(now);
@@ -324,7 +324,7 @@ public final class VoiceService {
         });
     }
 
-    /** Puts one service at the top of the order (VOICE-15: the voice on this laptop, once, when it is set up). */
+    /** Puts one service at the top of the order (VOICE-15: the voice on local system, once, when it is set up). */
     public void putFirst(String id) {
         settings.change(conf -> {
             List<String> ord = order(conf);
@@ -454,7 +454,7 @@ public final class VoiceService {
         if (!only.isEmpty()) {
             TtsProvider p = providers.find(only);
             if (p == null || !ready(p, saved(conf, p))) {
-                throw new AiError("setup", p != null && !p.needsKey() ? p.name() + " is not set up on this laptop."
+                throw new AiError("setup", p != null && !p.needsKey() ? p.name() + " is not set up on local system."
                         : "This voice service has no key yet.", 400);
             }
             return speakWith(p, conf, text, lang, rate);

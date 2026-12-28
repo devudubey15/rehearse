@@ -153,7 +153,7 @@ public final class Services {
         this.speech = new SpeechService(new SpeechHelper(speechSetup, ai.env.vars(), Duration.ofMinutes(5)),
                 ai.configFile);
         this.recordings = new RecordingService(new RecordingRepository(app.store), speech);
-        // The first time it is set up, the voice and the mic on this laptop come first, once (VOICE-15, VOICE-16).
+        // The first time it is set up, the voice and the mic on local system come first, once (VOICE-15, VOICE-16).
         Runnable placeLocal = this::placeLocal;
         this.voices = voices(ai, speech, placeLocal);
         this.mic = new MicService(new DeepgramStt(ai.upstream), new LocalStt(speech), placeLocal,

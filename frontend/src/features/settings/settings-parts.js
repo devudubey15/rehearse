@@ -102,9 +102,9 @@ export const SettingsParts = (() => {
     gnani: 'Gnani is an Indian company: 34 Indian voices that speak Indian English and Hindi. ₹5,000 of credit once, at sign-up (₹18 per 10,000 characters, about 27 lakh characters); the app counts every character and stops at 90%. The speed is only slow, normal or fast.',
     vartaloop: 'Vartaloop is an Indian company with Hinglish and Indian English voices. Prepaid: 10 paise per 1,000 characters plus GST (about 30 paise an interview); the first 1,000 sign-ups get 10,000 characters free. The app reads the exact balance from Vartaloop.',
     deepgram: 'Uses the same key as Deepgram in Your mic. English voices only (British, Australian, American, Filipino): no Indian accent and no Hindi, so Hindi lines go to the next voice. Deepgram does not say whether its $200 credit covers voices, so the app only counts the characters.',
-    local: 'Rehearse\'s own voice runs on this laptop: free, no limit and no key, and the lines never leave it. Four American English voices (Michael, Heart, Ryan, Lessac); Hindi lines go to the next voice. A long line takes a few seconds to make, so the app makes the next pieces while one is spoken.',
+    local: 'Rehearse\'s own voice runs on local system: free, no limit and no key, and the lines never leave it. Four American English voices (Michael, Heart, Ryan, Lessac); Hindi lines go to the next voice. A long line takes a few seconds to make, so the app makes the next pieces while one is spoken.',
   };
-  /** VOICE-15, VOICE-16: how to set up the voice and the mic on this laptop, once, in a terminal. */
+  /** VOICE-15, VOICE-16: how to set up the voice and the mic on local system, once, in a terminal. */
   const setupHtml = (cmd, what) => html`<span class="small">Not set up yet. Run this once in a terminal: it asks first, then downloads about 1.2 GB (the voices, the mic and their Python packages) into the data folder.</span>
     <div class="pathrow"><div class="field mono" title="${cmd}">${cmd}</div>
       <button type="button" class="btn ghost sm" data-act="copy-cmd" data-text="${cmd}" aria-label="Copy the setup command">Copy</button>
@@ -130,14 +130,14 @@ export const SettingsParts = (() => {
 
   /** "Add a voice service" (decided on 2026-12-26: like "Add an AI"): the services not in Your voices, as chips. */
   const ADD_VOICE_GROUPS = [
-    ['On this laptop', id => id === 'local'],
+    ['On local system', id => id === 'local'],
     ['Free every day or month', id => ['google', 'azure', 'cartesia', 'elevenlabs', 'gemini'].includes(id)],
     ['Free credit, once', id => ['sarvam', 'deepgram', 'speechmatics', 'gnani'].includes(id)],
     ['Paid', id => ['smallest', 'vartaloop'].includes(id)],
     ['Other', id => !['local', 'google', 'azure', 'cartesia', 'elevenlabs', 'gemini', 'sarvam', 'deepgram', 'speechmatics', 'gnani', 'smallest', 'vartaloop'].includes(id)],
   ];
   const VOICE_DESC = {
-    local: 'Rehearse\'s own voice, on this laptop: free, no limit, no key. English only. Needs a one-time setup.',
+    local: 'Rehearse\'s own voice, on local system: free, no limit, no key. English only. Needs a one-time setup.',
     google: 'Indian English and Hindi voices. Free characters every month; Google asks for a card.',
     azure: 'Indian English and Hindi voices. 500,000 free characters every month.',
     sarvam: 'Indian voices, Hindi too. ₹100 of credit once.',
@@ -161,7 +161,7 @@ export const SettingsParts = (() => {
     return html`<section class="${cls('pbox capbox', {'off-body': off})}" data-vcap aria-labelledby="vcap-h">
     <div class="pbox-head"><h3 id="vcap-h">All your voices together</h3><span class="tiny muted">20-minute interviews left, from each voice's free amount, credit or balance</span></div>
     <div class="cap-body">
-      <div class="cap-hero">${d.unlimited ? html`<strong class="cap-n">No limit</strong> <span>the voice on this laptop never runs out</span>` : d.known ? html`<strong class="cap-n">${d.total > 0 ? 'About ' + d.total : 'None'}</strong> <span>interview${d.total === 1 ? '' : 's'} left with your voice services, then the browser voice</span>`
+      <div class="cap-hero">${d.unlimited ? html`<strong class="cap-n">No limit</strong> <span>the voice on local system never runs out</span>` : d.known ? html`<strong class="cap-n">${d.total > 0 ? 'About ' + d.total : 'None'}</strong> <span>interview${d.total === 1 ? '' : 's'} left with your voice services, then the browser voice</span>`
         : html`<strong class="cap-n cap-none">${d.rows.length ? 'Not known yet' : 'Only the browser voice'}</strong> <span>${d.rows.length ? 'no voice in use tells its free amount' : 'add a voice service below for a more natural voice'}</span>`}</div>
       <div class="cap-rows" role="list">${d.rows.map(r => html`<div class="cap-row" role="listitem" data-vcap-row="${r.id}">
         <span class="cap-name">${shortName(r.name)}</span>
@@ -191,11 +191,11 @@ export const SettingsParts = (() => {
           ${voiceOptions(id, voices, c.voice)}</select>
         <span class="tiny muted">${voices.length} voice${voices.length === 1 ? '' : 's'} loaded from ${name}.</span>`);
   }
-  /** VOICE-15: the open row of the voice on this laptop: ① Set up instead of ① Key. */
+  /** VOICE-15: the open row of the voice on local system: ① Set up instead of ① Key. */
   function localBody(S, id, c, name, off) {
     return html`
         <span class="small soft">${SVC_NOTE.local}</span>
-        ${stepNo('①', 'Set up', c.ready ? html`<span class="small">✓ Set up on this laptop.</span>` : setupHtml(c.setupCommand || '', name))}
+        ${stepNo('①', 'Set up', c.ready ? html`<span class="small">✓ Set up on local system.</span>` : setupHtml(c.setupCommand || '', name))}
         ${voiceStep(S, id, c, name, off)}
         ${stepNo('③', 'Hear it', html`<div><button type="button" class="btn ghost sm" data-act="hear-one" data-id="${id}" ${off || !c.ready ? raw('disabled') : ''}>${S.hearing === id ? 'Stop' : 'Hear this voice'}</button></div>`)}
         <div class="det-foot"><span class="tiny muted"></span>
@@ -216,7 +216,7 @@ export const SettingsParts = (() => {
     const speaking = browser ? !(S.tts && S.tts.selected) : !!(S.tts && S.tts.selected === id);
     const dgU = id === 'deepgram' ? ((((S.stt && S.stt.services) || []).find(x => x.id === 'deepgram')) || {}).usage : null;
     const sub = browser ? (list.length ? `${countText(vs)} · always free` : `${countText(vs)}, so it cannot speak. The questions still show on the screen.`)
-      : c.needsKey === false ? (c.ready ? 'Free, no limit · runs on this laptop, so the lines never leave it' : 'Not set up on this laptop: open it to see how.')
+      : c.needsKey === false ? (c.ready ? 'Free, no limit · runs on local system, so the lines never leave it' : 'Not set up on local system: open it to see how.')
       : !c.hasKey ? 'Needs a key: open it to set it up.' : '';
     let body = '';
     if (open && browser) {
@@ -309,7 +309,7 @@ export const SettingsParts = (() => {
         : 'Your spoken answers are not recorded. Recordings already kept stay until their scorecard is deleted.'} ${kept}</span></div>`;
   }
 
-  /** VOICE-16: the mic on this laptop under Your mic: ready, or how to set it up. */
+  /** VOICE-16: the mic on local system under Your mic: ready, or how to set it up. */
   function localMicHtml(S) {
     const m = ((S.stt && S.stt.services) || []).find(x => x.id === 'local');
     if (!m) return '';
@@ -322,8 +322,8 @@ export const SettingsParts = (() => {
   </div>
   <div class="det2 vdet">
     <div class="stack" style="gap:10px;min-width:0">
-      <span class="small soft">Rehearse mic runs on this laptop: free, no limit and no key, and your voice never leaves it. It hears English only and writes each piece of the answer when you pause, so the words come a moment after you stop. If it fails, Chrome hears the rest of the answer.</span>
-      ${ready ? html`<span class="small">✓ Set up on this laptop.</span>` : setupHtml(m.setupCommand || '', 'Rehearse mic')}
+      <span class="small soft">Rehearse mic runs on local system: free, no limit and no key, and your voice never leaves it. It hears English only and writes each piece of the answer when you pause, so the words come a moment after you stop. If it fails, Chrome hears the rest of the answer.</span>
+      ${ready ? html`<span class="small">✓ Set up on local system.</span>` : setupHtml(m.setupCommand || '', 'Rehearse mic')}
       ${S.sttErr ? html`<div class="chk chk-bad" role="alert">${S.sttErr}</div>` : ''}
     </div>
   </div>
@@ -397,14 +397,14 @@ ${addVoiceHtml(S, unused)}` : ''}
     ${S.stt ? html`<div class="stack" style="gap:6px"><span class="lbl" style="margin:0">Who turns your voice into text</span>
       <div class="seg" role="group" aria-label="Who turns your voice into text">
         <button type="button" aria-pressed="${pick === 'chrome' ? 'true' : 'false'}" data-act="stt-use" data-use="chrome">Chrome (free)</button>
-        <button type="button" aria-pressed="${pick === 'local' ? 'true' : 'false'}" data-act="stt-use" data-use="local">On this laptop</button>
+        <button type="button" aria-pressed="${pick === 'local' ? 'true' : 'false'}" data-act="stt-use" data-use="local">On local system</button>
         <button type="button" aria-pressed="${pick === 'deepgram' ? 'true' : 'false'}" data-act="stt-use" data-use="deepgram">Deepgram</button></div></div>` : ''}
     ${pick === 'deepgram' ? sttHtml(S) : pick === 'local' ? localMicHtml(S) : ''}
     ${Voice.mic.supported ? html`<div class="help">Answers are heard as Indian English (Hinglish works). "How do I say this in English?" listens in Hindi.</div>`
       : html`<div class="help">This browser cannot hear answers, so answers are typed. Mic answers need Google Chrome, or Deepgram.</div>`}
     ${canLocal && sttUse === 'chrome' ? html`<div class="stack" style="gap:6px"><div><button type="button" class="sw" role="switch" aria-checked="${s.micOnDevice ? 'true' : 'false'}" data-act="ondevice"><i aria-hidden="true"></i>Recognise speech on this computer</button></div></div>` : ''}
     ${dgUse && Voice.mic.supported ? html`<div class="help">${dgNow ? 'Now: Deepgram turns your voice into text.' : 'Now: Google\'s online service turns your voice into text, because Deepgram is not ready. Check its key above.'}</div>` : ''}
-    ${lmUse && Voice.mic.supported ? html`<div class="help">${lmNow ? 'Now: this laptop turns your voice into text (Rehearse mic). Nothing leaves it. It writes each piece when you pause; Hindi goes to Chrome.' : 'Now: Google\'s online service turns your voice into text, because the mic on this laptop is not set up.'}</div>` : ''}
+    ${lmUse && Voice.mic.supported ? html`<div class="help">${lmNow ? 'Now: the local system turns your voice into text (Rehearse mic). Nothing leaves it. It writes each piece when you pause; Hindi goes to Chrome.' : 'Now: Google\'s online service turns your voice into text, because the mic on local system is not set up.'}</div>` : ''}
     ${sttUse === 'chrome' && Voice.mic.supported ? html`<div class="help">${onDevice && S.local && S.local !== 'available' && S.local !== 'unknown'
       ? 'Now: Google\'s online service turns your voice into text, because Chrome has not downloaded its speech pack for this computer yet. The switch starts working once it has.'
       : onDevice ? 'Now: this computer turns your voice into text. Nothing leaves it, but more words come out wrong.' : 'Now: Google\'s online service turns your voice into text. It gets more words right.'}</div>` : ''}
@@ -412,7 +412,7 @@ ${addVoiceHtml(S, unused)}` : ''}
     <button type="button" class="vfold" aria-expanded="${S.privOpen ? 'true' : 'false'}" data-act="priv-open"><span>About privacy</span><span class="chv" aria-hidden="true">›</span></button>
     ${S.privOpen ? html`<ul class="vpriv help">
       <li>Typing keeps your answers on this computer.</li>
-      <li>${lmNow ? 'Your voice stays on this laptop: Rehearse mic turns it into text here.' : dgNow ? 'When you answer by voice, the sound goes to Deepgram to become text. The app asks Deepgram not to use it for training.' : onDevice ? 'Your voice stays on this computer.' : 'When you answer by voice, the sound goes to Google to become text.'}</li>
+      <li>${lmNow ? 'Your voice stays on local system: Rehearse mic turns it into text here.' : dgNow ? 'When you answer by voice, the sound goes to Deepgram to become text. The app asks Deepgram not to use it for training.' : onDevice ? 'Your voice stays on this computer.' : 'When you answer by voice, the sound goes to Google to become text.'}</li>
       ${!first && cur && C.voiceIsOnline(cur) ? html`<li>The browser voice "${cur.name}" is online: the lines it speaks go to a speech service. Voices marked "this computer" keep them here.</li>` : ''}
       ${s.saveRecordings ? html`<li>The recordings of your spoken answers stay on this computer, in the data folder.</li>` : ''}
       ${first ? html`<li>The interviewer's lines go to ${shortName(first.name)} to make the sound; a few words of your answer may be in them.</li>` : ''}
@@ -585,7 +585,7 @@ ${addVoiceHtml(S, unused)}` : ''}
         paint();
       }));
       offs.push(on(el, 'input', '[data-f="sttkey"]', (e, t) => { S.sttKey = t.value; }));
-      // VOICE-17: the setup command of the voice and mic on this laptop, and a fresh look after running it
+      // VOICE-17: the setup command of the voice and mic on local system, and a fresh look after running it
       offs.push(on(el, 'click', '[data-act="copy-cmd"]', (e, t) => copyText(t.dataset.text || '', 'The command')));
       offs.push(on(el, 'click', '[data-act="local-again"]', async () => {
         try { await reloadTts(); S.svcVoices.local = null; } catch (err) { /* below */ }
@@ -593,7 +593,7 @@ ${addVoiceHtml(S, unused)}` : ''}
         if (ready && inMic && S.stt.use !== 'local') {
           try { await api.post('/api/stt/config', {use: 'local'}); await reloadStt(); } catch (err) { S.sttErr = err.message || 'Could not save.'; }
         }
-        const msg = ready ? 'Rehearse voice and mic are set up on this laptop.' : 'Still not set up. Run the command, then look again.';
+        const msg = ready ? 'Rehearse voice and mic are set up on local system.' : 'Still not set up. Run the command, then look again.';
         if (inMic) S.sttErr = ready ? '' : msg; else S.note = msg;
         if (ready && S.open.local) loadVoices('local');
         paint();

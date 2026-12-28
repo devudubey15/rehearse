@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (c) 2026 Rehearse contributors. See speech/LICENSE.
-# Sets up Rehearse voice and mic on this laptop (VOICE-17): a Python environment for speech/helper.py and the
+# Sets up Rehearse voice and mic on local system (VOICE-17): a Python environment for speech/helper.py and the
 # models. Optional: Rehearse works without it. Run it again to repair or update; remove the folder to remove it.
 # It never runs sudo: when something is missing it prints the command to run.
 #
@@ -80,7 +80,7 @@ fi
 
 # 3. Ask first.
 if [ ${#missing_models[@]} -gt 0 ] && [ "$YES" = 0 ]; then
-  say "Rehearse voice and mic on this laptop need about $((missing_bytes / 1000000)) MB of models"
+  say "Rehearse voice and mic on local system need about $((missing_bytes / 1000000)) MB of models"
   say "and about 350 MB of Python packages, in $DATA."
   say "Files already on this computer are copied instead of downloaded."
   read -r -p "Set it up now? [y/N] " answer

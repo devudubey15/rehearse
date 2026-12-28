@@ -1,5 +1,5 @@
 // Browser flow of Words that were not clear (ENG-07) with the real speech helper: the fake microphone plays an answer
-// made by the voice on this laptop, AnswerRecorder records it, the scorecard is saved with a sent text that differs
+// made by the voice on local system, AnswerRecorder records it, the scorecard is saved with a sent text that differs
 // from what was said in one word and from what the mic wrote in another, and the scorecard screen listens again
 // (POST /api/speech/listen), saves the words (PUT …/clarity), shows them with ▶ Your voice and ▶ Rehearse voice,
 // and the Speaking window counts them. Starts its own fresh, seeded scratch server.
@@ -58,7 +58,7 @@ fs.symlinkSync(path.resolve(SPEECH, 'models'), path.join(ROOT, 'speech', 'models
 const T = await (await fetch(URL_)).text().then(t => t.match(/name="mi-token" content="([^"]+)"/)[1]);
 const api = (p, body) => fetch(URL_ + p.replace(/^\//, ''), body === undefined ? {headers: {'X-MI-Token': T}}
   : {method: 'POST', headers: {'X-MI-Token': T, 'X-MI-Window': 'flow', 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
-await (await api('/api/tts/config')).json();   // the first look places the voice and mic on this laptop
+await (await api('/api/tts/config')).json();   // the first look places the voice and mic on local system
 const SAID = 'A hash map keeps its entries in buckets, and it uses hashing to find them quickly.';
 const spoken = wav16k(Buffer.from(await (await api('/api/tts', {text: SAID, lang: 'en-IN', service: 'local'})).arrayBuffer()));
 const quiet = s => new Array(Math.round(16000 * s)).fill(0);
@@ -166,7 +166,7 @@ try {
   check('it played without an error', !(await ev(`document.getElementById('toasts').innerText.includes('could not be played')`)));
   const ttsBefore = calls.filter(c => / tts$/.test(c)).length;
   await ev(`document.querySelector('[data-act=sayword][data-i="${at}"]').click(), true`);
-  check('▶ Rehearse voice says the word with the voice on this laptop', await waitFor(`!!window.Rehearse`, 100) && await (async () => { for (let i = 0; i < 100; i++) { if (calls.filter(c => /^200 tts$/.test(c)).length > ttsBefore) return true; await sleep(150); } return false; })(), calls.join(', '));
+  check('▶ Rehearse voice says the word with the voice on local system', await waitFor(`!!window.Rehearse`, 100) && await (async () => { for (let i = 0; i < 100; i++) { if (calls.filter(c => /^200 tts$/.test(c)).length > ttsBefore) return true; await sleep(150); } return false; })(), calls.join(', '));
 
   // ---- a second open does not listen again ----
   const listens = calls.filter(c => /speech\/listen$/.test(c)).length;

@@ -25,7 +25,7 @@ export function recHtml(S, q) {
  */
 export function clarityBody(S) {
   const v = S.clear;
-  if (!v) return html`<div class="scr-p soft" role="status">Listening to your answers again on this laptop… ${S.listen ? S.listen.done + ' of ' + S.listen.of : ''}</div>`;
+  if (!v) return html`<div class="scr-p soft" role="status">Listening to your answers again on local system… ${S.listen ? S.listen.done + ' of ' + S.listen.of : ''}</div>`;
   if (!v.words.length) return html`<div class="scr-p soft">Every word came through clearly.</div>`;
   return html`<ol class="clr">${v.words.map(w => {
     const on = S.playing === 'clip' + w.i;

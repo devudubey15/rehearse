@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Rehearse voice, on this laptop (VOICE-15): Kokoro and Piper through the speech helper. No key, no account, no limit
+ * Rehearse voice, on local system (VOICE-15): Kokoro and Piper through the speech helper. No key, no account, no limit
  * and no internet. All its voices are English with a US accent, so a Hindi line goes to the next voice.
  */
 public final class LocalTts implements TtsProvider {
@@ -27,7 +27,7 @@ public final class LocalTts implements TtsProvider {
             new String[]{"piper:en_US-ryan-medium", "Ryan", "male"},
             new String[]{"piper:en_US-lessac-medium", "Lessac", "female"});
 
-    /** One piece may take this long (draft); Kokoro needs 6–8 s for an 11-second line on this laptop. */
+    /** One piece may take this long (draft); Kokoro needs 6–8 s for an 11-second line on local system. */
     static final Duration PIECE_LIMIT = Duration.ofSeconds(15);
 
     private final SpeechService speech;
@@ -43,7 +43,7 @@ public final class LocalTts implements TtsProvider {
 
     @Override
     public String name() {
-        return "Rehearse voice (on this laptop)";
+        return "Rehearse voice (on local system)";
     }
 
     @Override
@@ -100,7 +100,7 @@ public final class LocalTts implements TtsProvider {
     @Override
     public void checkLimit(ObjectNode conf, ObjectNode sc, String lang, String text, String type, Long free,
             long now) {
-        // no limit: it runs on this laptop
+        // no limit: it runs on local system
     }
 
     @Override
@@ -132,7 +132,8 @@ public final class LocalTts implements TtsProvider {
 
     private AiError failed(String code) {
         return switch (code) {
-            case "not_set_up", "models_missing" -> new AiError("setup", name() + " is not set up on this laptop.", 400);
+            case "not_set_up", "models_missing" ->
+                    new AiError("setup", name() + " is not set up on local system.", 400);
             case "timeout" -> new AiError("upstream_error", name() + " took too long, so the next voice speaks.", 502);
             default -> new AiError("upstream_error", name() + " stopped, so the next voice speaks.", 502);
         };

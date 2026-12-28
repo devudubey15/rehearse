@@ -116,7 +116,7 @@ function speakingFigures(entries) {
     {id: 'pauseIn', title: 'Long pauses inside an answer', unit: ' s', pick: e => e.speaking && e.speaking.pauseInsideSecs, better: 'lower', dp: 1},
     {id: 'wpm', title: 'Speed', unit: ' words per min', pick: e => e.speaking && e.speaking.wpm, better: '', dp: 0},
     {id: 'explain', title: 'How you explain', unit: ' out of 10', pick: e => e.communication, better: 'higher', dp: 1},
-    // ENG-07: only with the voice and mic on this laptop and saved recordings, so it is left out until it has a figure
+    // ENG-07: only with the voice and mic on local system and saved recordings, so it is left out until it has a figure
     {id: 'unclear', title: 'Words that were not clear', unit: ' words', pick: e => e.speaking && e.speaking.unclearWords, better: 'lower', dp: 0, only: true},
   ];
   return defs.filter(d => !d.only || arr(entries).some(e => isNum(d.pick(e)))).map(d => {

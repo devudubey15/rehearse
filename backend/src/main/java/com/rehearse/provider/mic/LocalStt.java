@@ -15,7 +15,7 @@ import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
 /**
- * Rehearse mic, on this laptop (VOICE-16): Parakeet through the speech helper. The page sends 16 kHz mono 16-bit PCM;
+ * Rehearse mic, on local system (VOICE-16): Parakeet through the speech helper. The page sends 16 kHz mono 16-bit PCM;
  * the helper cuts it at each pause and writes each piece once, so each piece is one final line. English only, no key
  * terms, no key and no credit.
  */
@@ -40,7 +40,7 @@ public final class LocalStt implements LocalMic {
 
     @Override
     public String name() {
-        return "Rehearse mic (on this laptop)";
+        return "Rehearse mic (on local system)";
     }
 
     @Override

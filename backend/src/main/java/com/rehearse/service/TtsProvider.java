@@ -22,12 +22,12 @@ public interface TtsProvider {
 
     String name();
 
-    /** False for a voice that runs on this laptop (VOICE-15): it has no key and is ready when it is set up. */
+    /** False for a voice that runs on local system (VOICE-15): it has no key and is ready when it is set up. */
     default boolean needsKey() {
         return true;
     }
 
-    /** For a voice without a key: whether it can speak now (set up on this laptop). */
+    /** For a voice without a key: whether it can speak now (set up on local system). */
     default boolean available() {
         return true;
     }

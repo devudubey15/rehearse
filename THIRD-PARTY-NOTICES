@@ -51,7 +51,7 @@ as data: URLs. The font is not sold on its own.
 
 
 
-Rehearse voice and mic on this laptop (speech/, optional)
+Rehearse voice and mic on local system (speech/, optional)
 --------------------------------------------------------
 
 Nothing below is in the repository or in the jar. speech/setup.sh downloads

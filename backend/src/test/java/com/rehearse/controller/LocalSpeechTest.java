@@ -29,8 +29,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 
 /**
- * Rehearse voice and mic on this laptop (VOICE-15, VOICE-16) through the real endpoints, with a small fake helper.py in
- * place of the real one: it speaks fixed bytes and writes one piece per audio part, so no model is loaded.
+ * Rehearse voice and mic on local system (VOICE-15, VOICE-16) through the real endpoints, with a small fake helper.py
+ * in place of the real one: it speaks fixed bytes and writes one piece per audio part, so no model is loaded.
  */
 class LocalSpeechTest extends ApiTestBase {
 
@@ -225,12 +225,14 @@ class LocalSpeechTest extends ApiTestBase {
         put("/api/interview", j("{id:'sc7', status:'live'}"));
         HttpRequest.Builder up = HttpRequest.newBuilder(
                         URI.create("http://127.0.0.1:" + server.port() + "/api/interview/recordings/2"))
-                .header("X-MI-Token", server.token()).header("X-MI-Window", WINDOW).header("Content-Type", "audio/webm");
+                .header("X-MI-Token", server.token()).header("X-MI-Window", WINDOW)
+                .header("Content-Type", "audio/webm");
         assertEquals(204, http.send(up.PUT(HttpRequest.BodyPublishers.ofByteArray(RecordingControllerTest.webm(64, 1)))
                 .build(), HttpResponse.BodyHandlers.discarding()).statusCode());
         HttpRequest.Builder bad = HttpRequest.newBuilder(
                         URI.create("http://127.0.0.1:" + server.port() + "/api/interview/recordings/3"))
-                .header("X-MI-Token", server.token()).header("X-MI-Window", WINDOW).header("Content-Type", "audio/webm");
+                .header("X-MI-Token", server.token()).header("X-MI-Window", WINDOW)
+                .header("Content-Type", "audio/webm");
         assertEquals(204, http.send(bad.PUT(HttpRequest.BodyPublishers.ofByteArray(RecordingControllerTest.webm(64, 9)))
                 .build(), HttpResponse.BodyHandlers.discarding()).statusCode());
         assertEquals(201, post("/api/scorecards", j(ScorecardControllerTest.body("sc7", 1766300000000L))).status());

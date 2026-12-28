@@ -67,7 +67,7 @@ Tell me if any of these should come into Release 1.
 
 **Order (decided 2026-12-20):**
 
-- **Release 2, on voice (started on 2026-12-28, at the user's word):** Rehearse voice and mic on this laptop (`VOICE-15` to `VOICE-17`, was `P2-03`), listening to your own recording (`SCORE-29`, was `P2-21`), and the words that were not clear (`ENG-07`, part of `P2-15`). Built in this order. The daily reminder (`DAILY-19`, was `P2-18`) was dropped on 2026-12-28: the user does not want a notification.
+- **Release 2, on voice (started on 2026-12-28, at the user's word):** Rehearse voice and mic on local system (`VOICE-15` to `VOICE-17`, was `P2-03`), listening to your own recording (`SCORE-29`, was `P2-21`), and the words that were not clear (`ENG-07`, part of `P2-15`). Built in this order. The daily reminder (`DAILY-19`, was `P2-18`) was dropped on 2026-12-28: the user does not want a notification.
 - **After that, one at a time:** machine coding (`P2-17`), interview loop (`P2-13`), panel (`P2-12`), Drive backup (`P2-20`), and then the other small ideas: search (`P2-06`), export (`P2-02`, `P2-05`), notes control (`P2-04`), My topics (`P2-07`) and more languages for coding (`P2-16`).
 
 Size is a rough estimate: S (a day or two), M (about a week), L (more than that).
@@ -76,7 +76,7 @@ Size is a rough estimate: S (a day or two), M (about a week), L (more than that)
 | --- | --- | --- | --- |
 | P2-01 | **Progress over time:** now in Release 1, on the Home screen (`PROG-09`). | — | — |
 | P2-02 | **Scorecard export:** saving it as a Markdown or PDF file. Today there is only "Copy report". | Sending it to a mentor, or printing it. | S |
-| P2-03 | **Rehearse's own voice service:** being built now as Release 2 (decided 2026-12-28): Rehearse voice and Rehearse mic on this laptop (`VOICE-15` to `VOICE-17`). An Indian-accent local voice was not found good enough on 2026-12-28 (the chosen voice has a US accent), and Hinglish speech-to-text waits for a test on the user's recordings. | — | — |
+| P2-03 | **Rehearse's own voice service:** being built now as Release 2 (decided 2026-12-28): Rehearse voice and Rehearse mic on local system (`VOICE-15` to `VOICE-17`). An Indian-accent local voice was not found good enough on 2026-12-28 (the chosen voice has a US accent), and Hinglish speech-to-text waits for a test on the user's recordings. | — | — |
 | P2-04 | **Better control of notes:** renaming a note, and seeing its sections. (The separate Resume section is now in Release 1, `NOTE-08`.) | Handling notes properly. | S |
 | P2-05 | **Export and import:** export all data to one file in one click, and import it on another computer. In Release 1, copying the data folder is enough for a backup (`APP-12`). | A backup in one click. | S |
 | P2-06 | **Search and filters in history:** by role, round, date or score. | After a hundred interviews the list gets long. | S |

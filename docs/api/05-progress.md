@@ -51,7 +51,7 @@ What the server does keep right is the **data**: each scorecard writes one Progr
 }
 ```
 
-`speaking.unclearWords` (since 2026-12-28, `ENG-07`): the count of Words that were not clear, set when `PUT /api/scorecards/{id}/clarity` saves them, and missing until then (and in interviews without the voice and mic on this laptop or recordings). The Speaking window charts it only once an interview has it (`PROG-07`).
+`speaking.unclearWords` (since 2026-12-28, `ENG-07`): the count of Words that were not clear, set when `PUT /api/scorecards/{id}/clarity` saves them, and missing until then (and in interviews without the voice and mic on local system or recordings). The Speaking window charts it only once an interview has it (`PROG-07`).
 
 - `entries` are oldest first. `questions[].topic` is already resolved to the final topic (merges followed), so the page only groups by it.
 - `kind` is `question`, `coding`, `sql`, `design` or `hands_on`. Coding, SQL and System design count under the subjects "DSA", "SQL" and "System design"; a hands-on task counts under its own topic, not DSA (`SCORE-19`, [../product/06-scorecard-and-history.md](../product/06-scorecard-and-history.md#progress-where-you-stand)).

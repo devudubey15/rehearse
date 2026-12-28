@@ -1,4 +1,4 @@
-// Words that were not clear (ENG-07): after the interview, the mic on this laptop listens to each recorded answer
+// Words that were not clear (ENG-07): after the interview, the mic on local system listens to each recorded answer
 // again (POST /api/speech/listen), and the page compares three texts of the answer: what was sent, what the mic wrote
 // before the user typed into it (heard), and what the second listen heard. No AI. The accent is never judged, it is
 // never an English mistake and it lowers no score. All rules here are drafts (2026-12-28).

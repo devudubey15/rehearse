@@ -6,7 +6,7 @@ const MIC_PHRASE = 'I worked on a Java project.';
 /**
  * The mic test (VOICE-09): what to show now. o: {peak (loudest sound, 0–1), ms (since the test started),
  * sinceSound (ms since the voice was first heard, or -1), words (what the mic wrote), quietMs (ms since the last words),
- * canWrite (this browser turns speech into text), onDevice (the Settings switch), here (the mic on this laptop writes:
+ * canWrite (this browser turns speech into text), onDevice (the Settings switch), here (the mic on local system writes:
  * it loads for a few seconds the first time and writes at a pause, so it gets longer)}.
  * Returns listening | writing | heard | ok | quiet | nowords | nowords-local | nowords-here; the last six end the test.
  */
@@ -47,7 +47,7 @@ function statusTone(status) {
 
 /** The status of a voice service row (VOICE-08, decided on 2026-12-24: "Ready" only after a check passed). */
 function ttsStatus(c) {
-  if (c && c.needsKey === false) return c.check === 'ok' ? '✓ Ready' : 'Not set up';   // VOICE-15: on this laptop
+  if (c && c.needsKey === false) return c.check === 'ok' ? '✓ Ready' : 'Not set up';   // VOICE-15: on local system
   if (!c || !c.hasKey) return 'Needs a key';
   if (c.needsRegion && !c.region) return 'Needs a region';
   const u = c.usage;
@@ -96,7 +96,7 @@ function voicesTogether(services, used) {
     if (!c || (!c.hasKey && c.needsKey !== false)) continue;
     const u = c.usage || {};
     let left = null, from, unlimited = false;
-    if (c.needsKey === false) { unlimited = c.check === 'ok'; from = unlimited ? 'on this laptop' : 'not set up yet'; }
+    if (c.needsKey === false) { unlimited = c.check === 'ok'; from = unlimited ? 'on local system' : 'not set up yet'; }
     else if (c.check === 'bad_key') from = 'the key does not work';
     else if (c.limitedUntil && c.limitedUntil > Date.now()) { left = 0; from = 'limit reached until ' + new Date(c.limitedUntil).toLocaleTimeString('en-IN', {hour: 'numeric', minute: '2-digit'}); }
     else if (u.period === 'day' && u.perDay) { left = 0; from = `${u.perDay} lines a day: not enough for an interview`; }

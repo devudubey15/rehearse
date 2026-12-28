@@ -25,7 +25,7 @@ import java.util.function.LongSupplier;
 
 /**
  * Talks to the local voice and mic helper, speech/helper.py (VOICE-17, docs/api/08-voice.md "Rehearse voice and mic
- * on this laptop"). The helper is a separate Python program (under the GPL, speech/LICENSE); this class only starts
+ * on local system"). The helper is a separate Python program (under the GPL, speech/LICENSE); this class only starts
  * it, writes requests to its standard input and reads replies from its standard output.
  *
  * <ul>
@@ -159,7 +159,7 @@ public final class SpeechHelper implements AutoCloseable {
     public synchronized Reply call(ObjectNode request, byte[] data, Duration limit) {
         String state = setup.state();
         if (!state.equals("ready")) {
-            throw new Failed(state, "Rehearse voice and mic are not set up on this laptop.");
+            throw new Failed(state, "Rehearse voice and mic are not set up on local system.");
         }
         ensureStarted();
         busy = true;

@@ -164,7 +164,7 @@ class DeepgramVoiceTest extends ApiTestBase {
         }
     }
 
-    /** Deepgram's row under Your mic (the mic on this laptop is listed first). */
+    /** Deepgram's row under Your mic (the mic on local system is listed first). */
     JsonNode micDeepgram() throws Exception {
         for (JsonNode s : get("/api/stt/config").json().path("services")) {
             if (s.path("id").asText().equals("deepgram")) {

@@ -11,7 +11,7 @@ The browser voices (`VOICE-01`, `VOICE-02`), speech recognition in en-IN and hi-
 | `google` | Google Cloud Text-to-Speech | API key | en-IN, hi-IN |
 | `azure` | Microsoft Azure Speech | key and region | en-IN, hi-IN (such as Neerja, Prabhat, Swara) |
 | `sarvam` | Sarvam AI | API subscription key | Indian English, Hindi, Hinglish |
-| `local` | Rehearse voice, on this laptop (`VOICE-15`, Release 2, 2026-12-28) | none | none: US English (Kokoro, Piper) |
+| `local` | Rehearse voice, on local system (`VOICE-15`, Release 2, 2026-12-28) | none | none: US English (Kokoro, Piper) |
 | `deepgram` | Deepgram Aura-2 (`VOICE-13`, 2026-12-26) | the mic's Deepgram key (`stt.services.deepgram.key`), one key for both | none: English with American, British, Australian or Filipino accents |
 
 The exact request of each service is checked against its own documentation during the build; the shapes below are what the page sees, and they stay the same whichever service is used.
@@ -25,7 +25,7 @@ The exact request of each service is checked against its own documentation durin
 | `GET /api/tts/voices?service=<id>` | The service's voices for en-IN and hi-IN, with their type and free amount (Google: only Standard, WaveNet, Neural2, Chirp 3: HD, Studio and Polyglot; never Gemini-TTS) | `VOICE-03`, `VOICE-04` |
 | `POST /api/tts` | Turn one sentence into audio | `VOICE-03`, `INT-18` |
 | `POST /api/tts/check/{service}` | Check one service: it speaks "Hello." (a few characters are counted) | `VOICE-08` |
-| `POST /api/speech/listen` | Listen to one saved answer again on this laptop: its words with their times | `ENG-07`, `VOICE-17` |
+| `POST /api/speech/listen` | Listen to one saved answer again on local system: its words with their times | `ENG-07`, `VOICE-17` |
 
 ### `GET /api/tts/config`
 
@@ -166,7 +166,7 @@ Tells Deepgram the answer ended. The words stream sends the last final lines and
 
 **Privacy:** the audio goes only to Deepgram, with the opt-out from its model improvement. A stream never writes audio or words to disk or to `server.log` (`PRIV-07`), only the time, the path and the error code. Keeping the answers' recordings is a separate request of the page (`SCORE-29`, [02-interview.md](02-interview.md#put-apiinterviewrecordingsn)).
 
-## Rehearse voice and mic on this laptop (`VOICE-15` to `VOICE-17`)
+## Rehearse voice and mic on local system (`VOICE-15` to `VOICE-17`)
 
 Added on 2026-12-28 (Release 2). The models run in a Python helper, `speech/helper.py` in the repo, set up once with `speech/setup.sh` (`VOICE-17`). The page sees no new endpoint for speaking or for the mic: the voice is one more service in `/api/tts` (id `local`), and the mic one more choice in `/api/stt` (`use: "local"`). Only the second listen for `ENG-07` is new.
 

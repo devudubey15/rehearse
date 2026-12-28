@@ -273,8 +273,8 @@ public final class ScorecardService {
     }
 
     /**
-     * Words that were not clear (ENG-07): saved as the scorecard's evaluation.english.clarity, and their count goes to its
-     * Progress entry for the Speaking window (PROG-07).
+     * Words that were not clear (ENG-07): saved as the scorecard's evaluation.english.clarity, and their count goes to
+     * its Progress entry for the Speaking window (PROG-07).
      */
     public void clarity(String id, ObjectNode clarity) {
         clarity.put("at", time.now());

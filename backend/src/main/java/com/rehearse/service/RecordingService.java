@@ -73,12 +73,12 @@ public final class RecordingService {
     }
 
     /**
-     * The second listen of ENG-07 (docs/api/08-voice.md): the mic model on this laptop listens to answer {@code n}'s
+     * The second listen of ENG-07 (docs/api/08-voice.md): the mic model on local system listens to answer {@code n}'s
      * recording again. → {"words": [{"w", "start", "end", "c"?}]}, times in seconds from the start of the recording.
      */
     public ObjectNode listen(String scorecardId, int n) {
         if (!speech.ready()) {
-            throw new ApiException(400, "setup", "Set up the voice and mic on this laptop first.");
+            throw new ApiException(400, "setup", "Set up the voice and mic on local system first.");
         }
         byte[] audio = audio(scorecardId, n);
         ObjectNode ask = Json.MAPPER.createObjectNode().put("op", "listen").put("format", "webm");
@@ -87,8 +87,8 @@ public final class RecordingService {
             reply = speech.ask(ask, audio, LISTEN_BASE.plusSeconds(audio.length / 2000));
         } catch (SpeechService.Failed e) {
             boolean setup = e.code().equals("not_set_up") || e.code().equals("models_missing");
-            throw setup ? new ApiException(400, "setup", "Set up the voice and mic on this laptop first.")
-                    : new ApiException(502, "upstream_error", "The mic on this laptop could not listen to it.");
+            throw setup ? new ApiException(400, "setup", "Set up the voice and mic on local system first.")
+                    : new ApiException(502, "upstream_error", "The mic on local system could not listen to it.");
         }
         ObjectNode out = Json.MAPPER.createObjectNode();
         ArrayNode words = out.putArray("words");
@@ -97,7 +97,8 @@ public final class RecordingService {
                 continue;
             }
             ObjectNode o = words.addObject();
-            o.put("w", w.path("w").asText()).put("start", w.path("start").asDouble()).put("end", w.path("end").asDouble());
+            o.put("w", w.path("w").asText());
+            o.put("start", w.path("start").asDouble()).put("end", w.path("end").asDouble());
             if (w.path("c").isNumber()) {
                 o.put("c", w.path("c").asDouble());
             }

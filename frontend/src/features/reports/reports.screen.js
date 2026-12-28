@@ -250,7 +250,7 @@ function mountReports(el, ctx) {
   ctx.offs = offs;
 }
 /**
- * ENG-07: the second listen, once per scorecard, when the engine on this laptop is set up and answers were recorded.
+ * ENG-07: the second listen, once per scorecard, when the engine on local system is set up and answers were recorded.
  * One answer at a time; the result is saved (PUT …/clarity) and shown. It goes on if the screen is left, so it is
  * saved anyway; a scorecard already being listened to is not started twice.
  */

@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 
 /**
  * One answer's mic stream (VOICE-12, VOICE-16): the audio goes in, the lines come out for the words endpoint. What
- * the audio goes to (a service's live connection, or the helper on this laptop) is the subclass's business; this
+ * the audio goes to (a service's live connection, or the helper on local system) is the subclass's business; this
  * class keeps the lines, the end, and the first error. No audio and no words are written anywhere (PRIV-07).
  */
 public abstract class MicStream implements Lines {
@@ -59,7 +59,7 @@ public abstract class MicStream implements Lines {
         return true;
     }
 
-    /** Whether the seconds heard count against a service's credit (the mic on this laptop costs nothing). */
+    /** Whether the seconds heard count against a service's credit (the mic on local system costs nothing). */
     public boolean counted() {
         return true;
     }

@@ -152,7 +152,7 @@ Not just a number: what was missed, what a better answer would be, and what to r
 
 Full list: [09-quality.md](09-quality.md#privacy).
 
-**Release 2:** Rehearse voice and Rehearse mic, open-source models running on this laptop. With them, your voice and the interviewer's lines do not leave the computer. Answers are recorded on the computer so you can listen to them. (`VOICE-15` to `VOICE-17`, `SCORE-29`)
+**Release 2:** Rehearse voice and Rehearse mic, open-source models running on local system. With them, your voice and the interviewer's lines do not leave the computer. Answers are recorded on the computer so you can listen to them. (`VOICE-15` to `VOICE-17`, `SCORE-29`)
 
 ### G6. Choice of AI, and the interview never stops
 

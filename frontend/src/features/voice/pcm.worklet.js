@@ -1,4 +1,4 @@
-// The mic on this laptop (VOICE-16): runs on the audio thread (an AudioWorklet, loaded by features/voice/voice.js with
+// The mic on local system (VOICE-16): runs on the audio thread (an AudioWorklet, loaded by features/voice/voice.js with
 // audioWorklet.addModule, so it imports nothing). It turns the mic into 16 kHz mono 16-bit PCM and posts one part
 // every 250 ms; "flush" posts what is left, then "flushed".
 /* global AudioWorkletProcessor, registerProcessor, sampleRate */

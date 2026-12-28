@@ -279,7 +279,7 @@ screen({
       if (!L || L.phase !== 'answer') return;
       if (Voice.mic.on) { Voice.mic.stop(); return; }
       if (!Voice.mic.supported) { toast('Voice answers need Google Chrome. Type your answer instead.'); return; }
-      if (Voice.mic.service === 'chrome' && !await micNotice()) return;   // Deepgram's notice was shown when it was chosen; the mic on this laptop sends nothing
+      if (Voice.mic.service === 'chrome' && !await micNotice()) return;   // Deepgram's notice was shown when it was chosen; the mic on local system sends nothing
       Voice.cancel();
       baseText = ans.value; heardFinal = '';
       let onDevice = false;

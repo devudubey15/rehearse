@@ -88,7 +88,7 @@ try {
   const statOf = id => `(document.querySelector('[data-row=${id}] .stat') || {}).textContent || ''`;
   const chipsNow = `[...document.querySelectorAll('[data-vadd] [data-act=vadd]')].map(x => x.dataset.id).join()`;
   check('Your voices has only the browser voice, speaking now; the four services wait in Add a voice service (VOICE-08, VOICE-13)', await ev(`${rowsNow} === 'browser' && /Speaks now/.test(document.querySelector('[data-row=browser]').innerText)`) && await ev(chipsNow) === 'local,google,azure,cartesia,elevenlabs,gemini,sarvam,deepgram,speechmatics,gnani,smallest,vartaloop'
-    && await ev(`[...document.querySelectorAll('[data-vadd] .addg-h')].map(x => x.textContent).join() === 'On this laptop,Free every day or month,Free credit, once,Paid'`), await ev(chipsNow));
+    && await ev(`[...document.querySelectorAll('[data-vadd] .addg-h')].map(x => x.textContent).join() === 'On local system,Free every day or month,Free credit, once,Paid'`), await ev(chipsNow));
   check('AI-42: chips and rows say when the free amount comes back; All your voices together ends with the browser voice', await ev(`(document.querySelector('[data-vadd] [data-id=gemini] .ltag-s') || {}).textContent === 'daily'
     && (document.querySelector('[data-vadd] [data-id=gnani] .ltag-s') || {}).textContent === 'one-time' && document.querySelector('[data-row=browser] .ltag').textContent === 'No limit'
     && /Only the browser voice/.test(document.querySelector('[data-vcap]').textContent) && !!document.querySelector('[data-vcap-row=browser]')`));

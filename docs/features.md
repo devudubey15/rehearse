@@ -56,8 +56,8 @@ Everything not yet ✓, in one list.
 Built in this order (decided 2026-12-28):
 
 - `VOICE-17` The local engine (Release 2): `speech/` (setup, helper, tests) and the backend's helper process with its System check line are built (2026-12-28); left: `install.sh` asking for it (with `APP-13`), and a setup on the user's own data folder.
-- `VOICE-15` Rehearse voice, on this laptop (Release 2): built on 2026-12-28 (the `local` voice, four voices, English only, put first once, its row in Settings › Voice, `local-speech-flow.mjs`); needs a real test: interviews with it, once `speech/setup.sh` runs on the user's own data folder.
-- `VOICE-16` Rehearse mic, on this laptop (Release 2): built on 2026-12-28 (the `local` mic, the page's PCM worklet `features/voice/pcm.worklet.js`, "On this laptop" in Your mic, Hindi and failures go to Chrome); needs a real test: the user's own voice on the real mic, in interviews.
+- `VOICE-15` Rehearse voice, on local system (Release 2): built on 2026-12-28 (the `local` voice, four voices, English only, put first once, its row in Settings › Voice, `local-speech-flow.mjs`); needs a real test: interviews with it, once `speech/setup.sh` runs on the user's own data folder.
+- `VOICE-16` Rehearse mic, on local system (Release 2): built on 2026-12-28 (the `local` mic, the page's PCM worklet `features/voice/pcm.worklet.js`, "On local system" in Your mic, Hindi and failures go to Chrome); needs a real test: the user's own voice on the real mic, in interviews.
 - `SCORE-29` Listen to your answer (Release 2): built on 2026-12-28 (the page's `features/voice/answer-recorder.js`, `PUT /api/interview/recordings/{n}`, the move with the scorecard, trash and Undo, ▶ Play under each spoken answer, Save my answers' recordings in Settings › Voice, `recordings-flow.mjs`); needs a real test: Play on the user's own interviews.
 - `ENG-07` Words that were not clear (Release 2): built on 2026-12-28 (`POST /api/speech/listen`, `PUT /api/scorecards/{id}/clarity`, `heard` on spoken turns, the page's comparison `features/reports/clarity.logic.js`, the scorecard section with ▶ Your voice and ▶ Rehearse voice, the Speaking window's count, `clarity-flow.mjs`); needs a real test: the user's own interviews, and the draft rules (which words are left out, how sure is "not sure").
 
@@ -78,7 +78,7 @@ Built in this order (decided 2026-12-28):
 - `NOTE-19` Scanned book (Notes and the resume): Reading scanned chapters later is not built.
 - `VOICE-04` Testing the voices (Interviewer voice and mic): The default voices are not picked and tested yet.
 - `CODE-01` Problem (Coding round): A problem made by the AI when the bank has none is not built.
-- `CODE-03` Trustworthy tests (Coding round): The sandbox part of ProblemBankTest skips on this laptop (bwrap).
+- `CODE-03` Trustworthy tests (Coding round): The sandbox part of ProblemBankTest skips on local system (bwrap).
 - `SD-04` Interviewer behaviour (high-level design) (System design round): No step list on screen for high-level design (low-level design has one).
 - `SCORE-11` Coding account (Scorecard): Saved in the scorecard, but not shown on the scorecard screen.
 - `SCORE-12` System design account (Scorecard): Saved in the scorecard, but not shown on the scorecard screen.
@@ -237,7 +237,7 @@ Built in this order (decided 2026-12-28):
 | --- | --- | --- | --- | --- |
 | CODE-01 | Problem | P1 | ◐ Partly | A problem made by the AI when the bank has none is not built. |
 | CODE-02 | Tests | P1 | ✓ Built |  |
-| CODE-03 | Trustworthy tests | P1 | ◐ Partly | The sandbox part of ProblemBankTest skips on this laptop (bwrap). |
+| CODE-03 | Trustworthy tests | P1 | ◐ Partly | The sandbox part of ProblemBankTest skips on local system (bwrap). |
 | CODE-04 | A simple Java editor | P1 | ✓ Built |  |
 | CODE-05 | Run and Submit | P1 | ✓ Built |  |
 | CODE-06 | Sandbox | P0 | 🧪 Needs a real test | bwrap is blocked by AppArmor outside VS Code: check on the user's machine. |
@@ -574,8 +574,8 @@ Requirements decided on 2026-12-28 and written next to their features in `produc
 
 | ID | Requirement | Priority | Status | What is left |
 | --- | --- | --- | --- | --- |
-| VOICE-15 | Rehearse voice, on this laptop | P1 | 🧪 Needs a real test | Built: backend `local` voice and its Settings row; tested with the real helper in `local-speech-flow.mjs`. Left: interviews with it. |
-| VOICE-16 | Rehearse mic, on this laptop | P1 | 🧪 Needs a real test | Built: backend `local` mic, the page's PCM worklet and "On this laptop"; tested with a WAV as Chrome's fake mic. Left: the user's own voice. |
+| VOICE-15 | Rehearse voice, on local system | P1 | 🧪 Needs a real test | Built: backend `local` voice and its Settings row; tested with the real helper in `local-speech-flow.mjs`. Left: interviews with it. |
+| VOICE-16 | Rehearse mic, on local system | P1 | 🧪 Needs a real test | Built: backend `local` mic, the page's PCM worklet and "On local system"; tested with a WAV as Chrome's fake mic. Left: the user's own voice. |
 | VOICE-17 | The local engine | P1 | ◐ Partly | `speech/` and the backend's helper process (`worker/SpeechHelper`) with the System check line are built; left: `install.sh` asking for it (`APP-13`). |
 | SCORE-29 | Listen to your answer | P1 | 🧪 Needs a real test | Built: recorder, upload, move, trash, ▶ Play, the Settings switch; tested with Chrome's fake mic in `recordings-flow.mjs`. Left: the user's own interviews. |
 | ENG-07 | Words that were not clear | P1 | 🧪 Needs a real test | Built: the second listen, the comparison, the section and the Speaking count; tested with the real helper on a voice-made answer in `clarity-flow.mjs`. Left: the user's own interviews and the draft rules. |

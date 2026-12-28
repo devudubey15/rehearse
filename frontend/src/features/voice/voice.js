@@ -1,5 +1,5 @@
 // Voice in the page (VOICE-01, VOICE-02, VOICE-05, PRIV-05, VOICE-12, VOICE-16): the interviewer's voice from the
-// browser's speech synthesis, and the mic from Chrome's speech recognition (en-IN), the mic on this laptop or Deepgram
+// browser's speech synthesis, and the mic from Chrome's speech recognition (en-IN), the mic on local system or Deepgram
 // through the backend. The pure parts are in features/voice/voice.logic.js; the PCM worklet is pcm.worklet.js.
 import * as C from '../../logic.js';
 import {api, TOKEN, WINDOW_ID} from '../../shared/api.js';
@@ -182,8 +182,8 @@ export const Voice = (() => {
   const mic = (() => {
     let rec = null, wanted = false, handlers = null, local = false, startedAt = 0;
     const msub = new Set();
-    // VOICE-12, VOICE-16: Deepgram or the mic on this laptop when it is chosen and ready. After two failures Chrome hears
-    // the rest, until the service is loaded again (an interview start, or Settings). The mic on this laptop hears
+    // VOICE-12, VOICE-16: Deepgram or the mic on local system when it is chosen and ready. After two failures Chrome hears
+    // the rest, until the service is loaded again (an interview start, or Settings). The mic on local system hears
     // English only, so a Hindi answer goes to Chrome.
     const media = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
     const canRecord = media && !!window.MediaRecorder;
@@ -238,7 +238,7 @@ export const Voice = (() => {
     }
 
     /* ---- a speech service (VOICE-12, VOICE-16): the audio goes to the backend in parts of 250 ms (Deepgram: webm from
-       MediaRecorder; the mic on this laptop: 16 kHz PCM from the worklet); the words come back as lines ---- */
+       MediaRecorder; the mic on local system: 16 kHz PCM from the worklet); the words come back as lines ---- */
     const WORKLET = new URL('./pcm.worklet.js', import.meta.url).href;
     const PCM_TYPE = 'audio/L16; rate=16000';
     const hdr = extra => Object.assign({'X-MI-Token': TOKEN, 'X-MI-Window': WINDOW_ID}, extra || {});
@@ -360,7 +360,7 @@ export const Voice = (() => {
       get on() { return wanted; },
       /** Who turns the voice into text now: 'local', 'deepgram' or 'chrome' (VOICE-12, VOICE-16). */
       get service() { return useSvc() ? stt.use : 'chrome'; },
-      /** Who hears an answer in this language: the mic on this laptop hears English only. */
+      /** Who hears an answer in this language: the mic on local system hears English only. */
       serviceFor: lang => (svcFor({lang}) ? stt.use : 'chrome'),
       /** Reads the mic's choice from GET /api/stt/config and gives the service its two tries again. */
       async loadService() {
@@ -386,7 +386,7 @@ export const Voice = (() => {
       /**
        * Start listening. h: {onHeard(finalText, interimText, unsurePieces), onError(code)}; o.onDevice: the Settings switch;
        * o.keyterms: the question's key terms for Deepgram (VOICE-12); o.lang: 'en-IN' (default) or 'hi-IN' (Deepgram or
-       * Chrome; the mic on this laptop hears English only, so Chrome hears a Hindi answer).
+       * Chrome; the mic on local system hears English only, so Chrome hears a Hindi answer).
        */
       start(h, o = {}) {
         if (wanted || (!Rec && !svcFor(o))) return false;

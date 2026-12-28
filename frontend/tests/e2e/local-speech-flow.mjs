@@ -1,5 +1,5 @@
-// Browser flow for the voice and mic on this laptop (VOICE-15, VOICE-16, VOICE-17): Settings › Voice with the local
-// voice first and the mic "On this laptop", the page's mic sending 16 kHz PCM through the backend to the real speech
+// Browser flow for the voice and mic on local system (VOICE-15, VOICE-16, VOICE-17): Settings › Voice with the local
+// voice first and the mic "On local system", the page's mic sending 16 kHz PCM through the backend to the real speech
 // helper, the fall back to Chrome, and the "Not set up" rows with their command. Chrome's fake microphone plays a WAV
 // that the local voice itself made, so nothing leaves the laptop.
 // Usage: node frontend/tests/e2e/local-speech-flow.mjs <out-dir> <speech-dir>
@@ -57,7 +57,7 @@ const T = await (await fetch(URL_)).text().then(t => t.match(/name="mi-token" co
 const api = (p, body) => fetch(URL_ + p.replace(/^\//, ''), body === undefined ? {headers: {'X-MI-Token': T}}
   : {method: 'POST', headers: {'X-MI-Token': T, 'X-MI-Window': 'flow', 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
 const tts = await (await api('/api/tts/config')).json();
-check('once set up, the voice on this laptop is put first', tts.order[0] === 'local' && tts.selected === 'local', JSON.stringify(tts.order));
+check('once set up, the voice on local system is put first', tts.order[0] === 'local' && tts.selected === 'local', JSON.stringify(tts.order));
 // the answer the fake microphone plays: two sentences made by the local voice, with pauses between them
 const say = async text => wav16k(Buffer.from(await (await api('/api/tts', {text, lang: 'en-IN', service: 'local'})).arrayBuffer()));
 const quiet = s => new Array(Math.round(16000 * s)).fill(0);
@@ -109,10 +109,10 @@ try {
   // ---- the voice (VOICE-15) ----
   check('Rehearse voice is row 1, Ready, and speaks now', await ev(`document.querySelector('.vlist [data-rows] .prow').dataset.row === 'local'`)
     && /Ready/.test(await text(row + ' .stat')) && /Speaks now/.test(await text(row)), await text(row));
-  check('its row says free, no limit, on this laptop, with no key and no usage bar', /Free, no limit/.test(await text(row)) && !/key/i.test(await text(row)) && !(await ev(`!!document.querySelector('${row} .vbar')`)));
+  check('its row says free, no limit, on local system, with no key and no usage bar', /Free, no limit/.test(await text(row)) && !/key/i.test(await text(row)) && !(await ev(`!!document.querySelector('${row} .vbar')`)));
   check('All your voices together: no limit', /No limit/.test(await text('[data-vcap]')) && /no limit/.test(await text('[data-vcap-row=local]')), await text('[data-vcap]'));
   await click('[data-act=vtoggle][data-id=local]');
-  check('open: ① Set up is done, and four voices with Michael chosen', await waitFor(`/Set up on this laptop/.test(document.querySelector('${row}').innerText) && document.querySelectorAll('[data-f=svoice][data-id=local] option').length === 4`)
+  check('open: ① Set up is done, and four voices with Michael chosen', await waitFor(`/Set up on local system/.test(document.querySelector('${row}').innerText) && document.querySelectorAll('[data-f=svoice][data-id=local] option').length === 4`)
     && /^Michael · American · male/.test(await ev(`document.querySelector('[data-f=svoice][data-id=local] option:checked').textContent.trim()`)),
     await ev(`[...document.querySelectorAll('[data-f=svoice][data-id=local] option')].map(o => o.textContent.trim()).join(' | ')`));
   await ev(`(() => { const s = document.querySelector('[data-f=svoice][data-id=local]'); s.value = 'piper:en_US-ryan-medium'; s.dispatchEvent(new Event('change', {bubbles: true})); return true; })()`);
@@ -125,8 +125,8 @@ try {
   await click('[data-act=vtoggle][data-id=local]');
 
   // ---- the mic (VOICE-16) ----
-  check('Your mic: On this laptop is chosen, and says nothing leaves it', await pressed('local')
-    && await waitFor(`document.body.innerText.includes('Now: this laptop turns your voice into text')`) && /Ready/.test(await text('[data-row=mic-local]')),
+  check('Your mic: On local system is chosen, and says nothing leaves it', await pressed('local')
+    && await waitFor(`document.body.innerText.includes('Now: the local system turns your voice into text')`) && /Ready/.test(await text('[data-row=mic-local]')),
     await text('[data-row=mic-local]'));
   check('the on-device switch is for Chrome only', !(await ev(`!!document.querySelector('[data-act=ondevice]')`)));
   await shot('your-mic-local.png');
@@ -149,13 +149,13 @@ try {
 
   // ---- not set up: the rows say what to run (VOICE-17) ----
   await open();
-  check('not set up: the voice row says so and the next voice speaks', /Not set up/.test(await text(row + ' .stat')) && /Not set up on this laptop/.test(await text(row))
+  check('not set up: the voice row says so and the next voice speaks', /Not set up/.test(await text(row + ' .stat')) && /Not set up on local system/.test(await text(row))
     && !/Speaks now/.test(await text(row)), await text(row));
   await click('[data-act=vtoggle][data-id=local]');
   check('open: the setup command, with Copy and Look again', await waitFor(`/bash .*speech\\/setup\\.sh/.test(document.querySelector('${row}').innerText) && !!document.querySelector('${row} [data-act=copy-cmd]') && !!document.querySelector('${row} [data-act=local-again]')`),
     await text(row));
   check('the mic panel shows the same command, and Chrome hears for now', /Not set up/.test(await text('[data-row=mic-local]')) && /setup\.sh/.test(await text('[data-row=mic-local]'))
-    && await waitFor(`document.body.innerText.includes('because the mic on this laptop is not set up')`), await text('[data-row=mic-local]'));
+    && await waitFor(`document.body.innerText.includes('because the mic on local system is not set up')`), await text('[data-row=mic-local]'));
   check('System check names what is missing', /models missing|not set up/.test(JSON.stringify((await (await api('/api/system')).json()).items.find(i => i.id === 'speech'))));
   await shot('not-set-up.png');
   await click('[data-row=mic-local] [data-act=local-again]');

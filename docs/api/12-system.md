@@ -93,7 +93,7 @@ The System check in Settings (`APP-14`).
     {"id": "bwrap", "name": "bubblewrap", "ok": false, "required": false, "detail": "not installed", "neededFor": "Needed for Run and Submit (Coding, hands-on tasks, SQL)", "install": "sudo apt install bubblewrap"},
     {"id": "claude", "name": "Claude Code CLI", "ok": true, "required": false, "detail": "found", "neededFor": "The Claude subscription provider", "install": "Install Claude Code, then run claude once in a terminal to sign in"},
     {"id": "ollama", "name": "Ollama", "ok": false, "required": false, "detail": "not running at http://127.0.0.1:11434", "neededFor": "A free AI on this computer", "install": "Install it from ollama.com, then run: ollama pull <model>"},
-    {"id": "speech", "name": "Voice and mic on this laptop", "ok": false, "required": false, "detail": "not set up", "neededFor": "Rehearse voice and mic, and the words that were not clear", "install": "bash ~/rehearse/speech/setup.sh"},
+    {"id": "speech", "name": "Voice and mic on local system", "ok": false, "required": false, "detail": "not set up", "neededFor": "Rehearse voice and mic, and the words that were not clear", "install": "bash ~/rehearse/speech/setup.sh"},
   ]
 }
 ```

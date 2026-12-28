@@ -103,7 +103,7 @@ try {
 
   const T = await (await fetch(URL_)).text().then(t => t.match(/name="mi-token" content="([^"]+)"/)[1]);
   const cfg = () => fetch(URL_ + 'api/stt/config', {headers: {'X-MI-Token': T}}).then(r => r.json());
-  const deepgramOf = c => (c.services || []).find(x => x.id === 'deepgram') || {};   // the mic on this laptop is listed first
+  const deepgramOf = c => (c.services || []).find(x => x.id === 'deepgram') || {};   // the mic on local system is listed first
   const pressed = use => ev(`document.querySelector('[data-act=stt-use][data-use=${use}]').getAttribute('aria-pressed') === 'true'`);
   const stat = `(document.querySelector('[data-row=mic-deepgram] .stat') || {}).textContent || ''`;
   const okBtn = `document.querySelector('.win [data-ok]')`;

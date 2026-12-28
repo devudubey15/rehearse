@@ -1,4 +1,4 @@
-# speech: Rehearse voice and mic on this laptop
+# speech: Rehearse voice and mic on local system
 
 The local voice and mic of Release 2 (`VOICE-15` to `VOICE-17` in [../docs/product/04-interview-setup.md](../docs/product/04-interview-setup.md)). Optional: Rehearse works without it.
 
