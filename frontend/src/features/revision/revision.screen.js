@@ -84,7 +84,7 @@ screen({
       }
       setHtml(root, html`${backLink('#/home', 'Home')}
           <div class="rv-head"><div class="stack"><h1>Revision list</h1><div class="rv-lead">Questions you got wrong come back here after 1, 3 and 7 days. Three good answers in a row make a question Learned.</div></div>
-            ${c.due ? html`<a class="btn big" href="#/revision/session">Start revision session · ${c.due} due</a>` : html`<span class="rv-sub">Nothing is due today.</span>`}</div>
+            ${(w => html`<div class="stack" style="gap:6px;align-items:flex-end">${w.button ? html`<a class="btn big" href="#/revision/session">${w.button}</a>` : ''}${w.note || w.none ? html`<span class="rv-sub">${w.note || w.none}</span>` : ''}</div>`)(C.startWords(c.ready, c.wait))}</div>
           <div data-list>${listHtml()}</div>`);
     }
     const repaintList = () => { const b = $('[data-list]', root); if (b) setHtml(b, listHtml()); else paint(); };
@@ -131,7 +131,7 @@ screen({
     };
     Done.outs = []; Done.unchecked = 0; Done.more = false;
     if (!items.length) {
-      return html`<div class="wrap rv"><a class="rv-back" href="#/home">${BACK}Home</a><h1>Revision session</h1>
+      return html`<div class="wrap rv"><a class="fx-back" href="#/home">${BACK}Home</a><h1>Revision session</h1>
           <div class="rv-empty"><strong>Nothing is due today</strong><span>${S.waiting.length ? plural(S.waiting.length, 'earlier answer') + (S.waiting.length === 1 ? ' is' : ' are') + ' still waiting for the AI check.' : 'Questions come back here after 1, 3 and 7 days. Come back after your next interview.'}</span>
             <div class="row-c">${S.waiting.length ? html`<button type="button" class="btn" data-act="checkwait">Check them now</button>` : ''}<a class="btn" href="#/home">Back to Home</a><a class="btn ghost" href="#/revision">Open the revision list</a></div></div></div>`;
     }

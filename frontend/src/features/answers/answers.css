@@ -16,6 +16,7 @@
 .ma-seg a.on{background:var(--ink);color:var(--surface)}
 
 /* competencies */
+.ma-compswrap{display:contents}
 .ma-comps{display:flex;flex-direction:column;gap:12px}
 .ma-comps-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 .ma-comps-h h2{font-size:22px}

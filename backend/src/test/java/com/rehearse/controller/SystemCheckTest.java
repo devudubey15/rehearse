@@ -83,7 +83,7 @@ class SystemCheckTest extends ApiTestBase {
         throw new AssertionError("no item " + id);
     }
 
-    /** Whether bwrap really makes a sandbox on this computer (it may not, such as inside a container). */
+    /** Whether bwrap really makes a sandbox on local system (it may not, such as inside a container). */
     boolean realSandboxWorks() {
         return new com.rehearse.sandbox.Sandbox(Env.system(), tmp.resolve("probe"), null).status(false).sandbox();
     }

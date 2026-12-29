@@ -5,6 +5,7 @@
 .rv-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .rv-back{display:inline-flex;align-items:center;gap:2px;min-height:44px;align-self:flex-start;font-size:var(--fs-15);font-weight:600;text-decoration:none;color:var(--text-2)}
 .rv-back:hover{color:var(--ink)}
+.rv > .fx-back{align-self:flex-start}
 .rv-back:focus-visible,.rv-link:focus-visible,.rv-more:focus-visible,.pgo:focus-visible,.rv-row:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .rv-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
 .rv-head .stack{gap:4px}

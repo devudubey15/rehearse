@@ -187,7 +187,7 @@ screen({
   ${c.length ? html`<div class="fgrp">Already chosen</div>${c.map(t => row(t, ''))}` : ''}
   ${!a.length && !b.length && !c.length ? html`<div class="empty"><strong>${q ? 'No topic matches "' + q + '".' : 'No weak topics yet'}</strong><span>${q ? '' : 'Weak topics show here after a few interviews, when a topic scores under 5 of 10.'}</span></div>` : ''}`);
         count.textContent = sel.length ? plural(sel.length, 'weak topic') + ' chosen' : 'Tick one or more weak topics';
-        use.textContent = sel.length ? 'Use ' + plural(sel.length, 'topic') : (S().weak ? 'Use none' : 'Close');
+        use.textContent = sel.length ? 'Use ' + plural(sel.length, 'topic') : (S().weak ? 'Use none' : 'Done');
       };
       on(list, 'change', 'input[type=checkbox]', (e, inp) => {
         const t = {subject: inp.dataset.k, topic: inp.dataset.t};

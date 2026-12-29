@@ -24,7 +24,7 @@ export function hoProblemHtml(L, now) {
 /** The line above the editor in a hands-on task: the topic, the task's own timer, the sandbox. */
 export function hoBarHtml(L, now) {
   const st = L.runStatus, open = !!document.querySelector('.iv.show-tr'), c = Live.handsClock();
-  const off = !now.problem.runnable || (st && !st.sandbox);
+  const off = now.problem.runnable && st && !st.sandbox;
   return html`<div class="cd-barl"><strong>From my notes</strong><span class="soft"> · ${C.placeText(L.iv.plan, L.iv.state, now.index)} · Hands-on task</span></div>
     <div class="cd-barr"><span class="tchip task" data-r="task-clock" role="timer" aria-label="Time for this task">Task ${c ? c.text : ''}</span>
     <span class="${cls('pill soft-pill', {off})}" data-r="cd-sandbox">${!now.problem.runnable ? 'Written only' : !st ? 'Checking the sandbox…' : st.sandbox ? 'Sandbox on' : 'Sandbox off'}</span>

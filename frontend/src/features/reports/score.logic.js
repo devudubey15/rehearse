@@ -5,6 +5,9 @@
 // time" (SCORE-15), the revision picks (DAILY-10) and coverage (NOTE-18).
 import * as RC from '../../logic.js';
 
+/** The heading over the things to work on: "Top 3 things to work on", or fewer when there are fewer (SCORE-17). */
+const top3Title = n => n >= 3 ? 'Top 3 things to work on' : n === 2 ? 'Top 2 things to work on' : 'One thing to work on';
+
 const {str, arr, num, bool, round1, words, clip, isObj, countFillers, countHedges, EXP, ROUND, isNotes, roundOf, hasHrPart, storyTopic, FREE_MOVES} = RC;
 
 const VERDICTS = ['Strong hire', 'Hire', 'Lean hire', 'Lean no hire', 'No hire'];
@@ -522,7 +525,7 @@ function scorecardMarkdown(sc) {
   const L = ['# Rehearse scorecard', '', '**' + e.verdict + '** · ' + Number(e.overall).toFixed(1) + '/10'];
   if (sc.sinceLast) L.push('', sc.sinceLast);
   if (e.summary) L.push('', e.summary);
-  if (e.top3 && e.top3.length) L.push('', '## Top 3 things to work on', ...e.top3.map((x, i) => (i + 1) + '. ' + x));
+  if (e.top3 && e.top3.length) L.push('', '## ' + top3Title(e.top3.length), ...e.top3.slice(0, 3).map((x, i) => (i + 1) + '. ' + x));
   if (e.topics.length) L.push('', '## By topic', ...e.topics.map(t => '- ' + t.title + ': ' + t.score + '/10' + (t.note ? ' — ' + t.note : '')));
   if (e.strengths.length) L.push('', '## What went well', ...e.strengths.map(x => '- ' + x));
   if (e.questions.length) {
@@ -542,7 +545,7 @@ function scorecardMarkdown(sc) {
 }
 
 export {
-  VERDICTS, verdictFor, HABITS, STARTER_HABIT, COMPETENCIES, RED_FLAGS, ENGLISH_PATTERNS, BETTER_LABELS,
+  VERDICTS, verdictFor, top3Title, HABITS, STARTER_HABIT, COMPETENCIES, RED_FLAGS, ENGLISH_PATTERNS, BETTER_LABELS,
   answerTurns, answerSeconds, answerStats, scorecardPieces, pieceTurns, buildPiecePrompt, normalizePiece,
   countHabits, countPatterns, mergeCorrections, buildFinalPrompt, normalizeFinal, sinceLast, pickRevision,
   coverageOf, assembleScorecard, scorecardMarkdown, PATTERN_BY_ID, normCorrections, MISHEARD,

@@ -28,7 +28,7 @@ const MIC_TEXTS = {
   quiet: 'No sound was heard. Check the mic is on, speak a little louder, and test again.',
   nowords: 'Your voice is heard, but nothing was written. Google\'s online service needs the internet: check it and test again.',
   'nowords-here': 'Your voice is heard, but Rehearse mic wrote nothing. Pause for a moment after the sentence, and test again.',
-  'nowords-local': 'Your voice is heard, but nothing was written. Recognition on this computer may be missing its Indian English language pack.',
+  'nowords-local': 'Your voice is heard, but nothing was written. Recognition on local system may be missing its Indian English language pack.',
   blocked: 'The mic cannot be used here. Allow the mic for this page in the browser, or open the app on its own and test again.',
   none: 'This browser has no mic access here. Answers can be typed.',
 };
@@ -134,9 +134,9 @@ function placeVoice(order, id, at) {
   return {order: rows.slice(0, b + 1).concat(out, rest), out};
 }
 
-/** Words for one voice option in Settings › Voice: "Heera · en-IN · this computer" or "… · (online)" (PRIV-05). */
+/** Words for one voice option in Settings › Voice: "Heera · en-IN · local system" or "… · (online)" (PRIV-05). */
 function voiceOption(v) {
-  return v.name + ' · ' + (v.lang || '') + (/^hi([-_]|$)/i.test(v.lang || '') ? ' · Hindi voice, Indian accent' : '') + (v.localService ? ' · this computer' : ' · (online)');
+  return v.name + ' · ' + (v.lang || '') + (/^hi([-_]|$)/i.test(v.lang || '') ? ' · Hindi voice, Indian accent' : '') + (v.localService ? ' · local system' : ' · (online)');
 }
 
 /** The five tiles of the Data folder card. Counts come from the list replies; a number that is unknown is left out. */

@@ -9,20 +9,20 @@ const n0 = v => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v
 const INTERVIEW_COST = {tokens: 100000, requests: 50};
 
 const ADD_DESC = {
-  'claude-code': 'Claude Code found on this computer · no key needed',
+  'claude-code': 'Claude Code found on local system · no key needed',
   anthropic: 'Needs a key · you pay for what you use',
   openai: 'Needs a key · you pay for what you use',
   gemini: 'Free tier, a key from Google AI Studio',
   groq: 'Free tier, a key from Groq',
   openrouter: 'Needs a key · one key for models from many companies',
-  ollama: 'AI on this computer · works offline',
+  ollama: 'AI on local system · works offline',
   custom: 'Your own server, such as LM Studio · needs its address',
 };
 const FREE_DESC = {
   gemini: 'Free, with a daily limit. Also reads scanned PDFs.',
   groq: 'Free, with a daily limit. Very fast.',
   openrouter: 'One key for models from many companies. Some models are free, with a daily limit.',
-  ollama: 'Runs on this computer: no limit, works without the internet. Slow on a laptop without a GPU.',
+  ollama: 'Runs on local system: no limit, works without the internet. Slow on a laptop without a GPU.',
 };
 /** AI-10 (decided on 2026-12-24): "Ready" only after a check passed. */
 const CHECK_STATUS = {ok: '✓ Ready', not_checked: 'Not checked yet', bad_key: 'Key does not work', needs_plan: 'Needs a plan or card', failed: 'No model works'};
@@ -35,7 +35,7 @@ const usageById = (usage, id) => ((usage && usage.providers) || []).find(u => u.
 /** The short tag next to a provider's name (the "Free?" column, AI-33). */
 function providerTag(p) {
   if (p.id === 'claude-code') return 'Subscription';
-  if (p.id === 'ollama') return 'On this computer';
+  if (p.id === 'ollama') return 'On local system';
   if (p.free === 'yes') return 'Free';
   if (p.free === 'some') return 'Some models free';
   if (p.free === 'trial') return 'Free trial';
@@ -54,7 +54,7 @@ function trainingNote(p) {
 /** The "Good to know" lines of a provider: {note (highlighted), extra}. */
 function goodToKnow(p) {
   const out = {note: trainingNote(p), extra: []};
-  if (p.id === 'claude-code') out.extra.push('Uses Claude Code on this computer. There is nothing to enter here.');
+  if (p.id === 'claude-code') out.extra.push('Uses Claude Code on local system. There is nothing to enter here.');
   out.extra.push(p.vision ? 'Reads images: yes, so scanned PDFs work.' : 'Reads images: no. Scanned PDFs go to the next AI that can.');
   return out;
 }
@@ -193,7 +193,7 @@ function dailyTotal(config, usage) {
       total += perDay;
       const src = u.limit.source, d = n0(u.limit.samples) || 1;
       from = src === 'provider' ? 'its own numbers' : src === 'learned' ? `learned from ${d === 1 ? '1 day' : d + ' days'}` : src === 'published' ? 'its published free limit' : 'your own limit';
-    } else if (p.id === 'ollama') from = 'no limit, on this computer';
+    } else if (p.id === 'ollama') from = 'no limit, on local system';
     else if (p.id === 'claude-code') from = 'your subscription, not told';
     else if (p.free === 'no') from = 'you pay for what you use';
     else { from = 'not known yet'; unknown++; }

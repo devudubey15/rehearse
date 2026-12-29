@@ -229,7 +229,10 @@ public final class ScorecardService {
         }
     }
 
-    /** At most MAX_QUESTION_ITEMS revision items; one saved before keeps its progress (DAILY-10). */
+    /**
+     * At most MAX_QUESTION_ITEMS revision items; one saved before keeps its progress, and a question already pending
+     * from another interview is not added again (DAILY-10).
+     */
     private void addRevision(String scorecard, ArrayNode items) throws IOException {
         int questions = 0;
         for (JsonNode r : items) {
@@ -239,6 +242,9 @@ public final class ScorecardService {
             String id = scorecard + "-q" + r.path("question").asInt();
             if (scorecards.hasRevisionItem(id)) {
                 continue; // saved before: keep its progress
+            }
+            if (RevisionItems.pendingSame(scorecards.revisionItems(), r.get("text"))) {
+                continue; // the same question is on the list from an earlier interview
             }
             scorecards.putRevisionItem(id, revisionItems.create(scorecard, r, "auto"));
         }

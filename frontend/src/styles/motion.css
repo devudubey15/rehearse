@@ -195,3 +195,38 @@ button:active,
       transition: none !important
    }
 }
+/* The logo (sound wave): the bars rise once when the app opens, wave on hover, and wave gently while the
+   interviewer speaks or the mic is live in an interview (html.iv-on.logo-live). Only grows, never moves the layout. */
+.logo .lb {
+   transform-box: fill-box;
+   transform-origin: center;
+   animation: logo-in .6s cubic-bezier(.2, .8, .2, 1) both
+}
+
+.logo .lb:nth-child(3) { animation-delay: .06s }
+.logo .lb:nth-child(4) { animation-delay: .12s }
+.logo .lb:nth-child(5) { animation-delay: .18s }
+.logo .lb:nth-child(6) { animation-delay: .24s }
+
+.brand:hover .logo .lb,
+html.iv-on.logo-live .brand .logo .lb {
+   animation: logo-wave 1.1s ease-in-out infinite
+}
+
+.brand:hover .logo .lb:nth-child(3),
+html.iv-on.logo-live .brand .logo .lb:nth-child(3) { animation-delay: -.2s }
+.brand:hover .logo .lb:nth-child(4),
+html.iv-on.logo-live .brand .logo .lb:nth-child(4) { animation-delay: -.4s }
+.brand:hover .logo .lb:nth-child(5),
+html.iv-on.logo-live .brand .logo .lb:nth-child(5) { animation-delay: -.6s }
+.brand:hover .logo .lb:nth-child(6),
+html.iv-on.logo-live .brand .logo .lb:nth-child(6) { animation-delay: -.8s }
+
+@keyframes logo-in {
+   from { transform: scaleY(.15) }
+}
+
+@keyframes logo-wave {
+   0%, 100% { transform: scaleY(1) }
+   50% { transform: scaleY(.45) }
+}

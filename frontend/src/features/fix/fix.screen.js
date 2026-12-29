@@ -306,7 +306,7 @@ ${listening ? html`<div class="fx-live" data-heard aria-live="polite">${C.micJoi
   return html`<li><span class="num">${i + 1}</span><span style="flex:1;min-width:0"><span style="display:block">${it.q}</span><small>${skip ? 'Skipped' : (r.patterns || []).length ? plural(r.patterns.length, 'English pattern') + ' counted' : 'No English pattern'}</small></span>
       <strong class="${cls({up, skip})}">${skip ? 'Skipped' : s.length > 1 ? s[0] + ' → ' + s[s.length - 1] + ' / 5' : s[0] + ' / 5'}</strong></li>`;
 })}</ol>
-  ${sum.patterns.length ? html`<div class="fx-patbox"><span class="fx-kind">English patterns today</span>${sum.patterns.map(p => html`<div><span>${p.label}</span><span style="color:var(--text-2)">${plural(p.n, 'time')}</span></div>`)}<small>A pattern is learned after 5 explained answers in a row without it.</small></div>` : ''}
+  ${sum.patterns.length ? html`<div class="fx-patbox"><span class="fx-kind">English patterns today</span>${sum.patterns.map(p => html`<div><span>${p.label}</span><span style="color:var(--text-2)">${plural(p.n, 'time')}</span></div>`)}<small>Each one is counted in your English patterns, with your own sentences and the right pattern.</small></div>` : ''}
   <div class="fx-foot" style="justify-content:flex-start"><a class="btn big" href="${href('reports', S.id)}">Back to the scorecard</a></div></section>`;
   }
 

@@ -877,7 +877,7 @@ class AiControllerTest extends ApiTestBase {
         }
         List<String> texts = new ArrayList<>();
         texts.add(get("/api/config").text());
-        // Only providers on this computer: the others would reach the real internet.
+        // Only providers on local system: the others would reach the real internet.
         post("/api/config", j("{provider:'ollama', base:'http://127.0.0.1:1/v1', models:{}}"));
         for (String id : List.of("claude-code", "custom", "ollama")) {
             texts.add(get("/api/models?provider=" + id).text());

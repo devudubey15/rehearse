@@ -269,7 +269,7 @@ These are done entirely by the page, the launcher, `install.sh`, or a test scrip
 | PROG-10 | Dropped (2026-12-20) |
 | ENG-05 | The page's Practice mode prompt (`POST /chat` only) |
 | APP-01, APP-07 | The launcher and `install.sh`: menu entry, icon, `--class=Rehearse`, its own Chrome profile |
-| APP-06, APP-08, APP-09, APP-11, APP-16 | The page: screens, layout, toasts, the Coding screen, motion |
+| APP-06, APP-08, APP-09, APP-11, APP-16, APP-17 | The page: screens, layout, toasts, the Coding screen, motion, card colours and the logo |
 | APP-13 | `install.sh` |
 | PRIV-03 | Nothing to build: the backend makes no call except to the chosen AI and voice service |
 | PRIV-09 | The page removes contact details from the resume text before building a prompt |

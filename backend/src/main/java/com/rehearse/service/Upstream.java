@@ -40,7 +40,7 @@ import java.util.regex.Pattern;
  * the idle time (120 seconds) is reason "timeout", and a {@link Call} can be stopped at any moment,
  * which closes the connection so the provider stops too (AI-11).
  *
- * Addresses on this computer (Ollama) are reached directly; others go through the proxy from the
+ * Addresses on local system (Ollama) are reached directly; others go through the proxy from the
  * https_proxy / http_proxy environment variables when one is set, like Python's urllib.
  */
 public final class Upstream {

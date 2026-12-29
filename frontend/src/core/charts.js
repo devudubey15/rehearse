@@ -126,7 +126,7 @@ function speakingFigures(entries) {
     if (!pts.length) return {id: d.id, title: d.title, text: d.id === 'fillers' || d.id === 'pause' || d.id === 'pauseIn' ? 'No figures yet. Answer by voice to see this.' : 'No figures yet.', hint: '', chart: null, alt: ''};
     const a = pts[0], b = pts[pts.length - 1];
     const text = pts.length > 1 ? f(a.v) + ' → ' + f(b.v) + d.unit : f(b.v) + d.unit;
-    return {id: d.id, title: d.title, text, hint, chart: miniChart(pts.map(p => p.v)),
+    return {id: d.id, title: d.title, text, hint, chart: miniChart(pts.map(p => p.v)), from: shortDay(a.at), to: shortDay(b.at),
       alt: d.title + ', from ' + f(a.v) + ' on ' + shortDay(a.at) + ' to ' + f(b.v) + ' on ' + shortDay(b.at) + '.'};
   });
 }

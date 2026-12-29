@@ -305,7 +305,7 @@ export const SettingsParts = (() => {
     const kept = r ? (r.count ? `Kept now: ${fmt(r.count)} recording${r.count === 1 ? '' : 's'}, ${mb} MB.` : 'No recordings kept yet.') : '';
     return html`<div class="stack" style="gap:6px" data-recs>
       <div><button type="button" class="sw" role="switch" aria-checked="${on ? 'true' : 'false'}" data-act="saverec"><i aria-hidden="true"></i>Save my answers' recordings</button></div>
-      <span class="help">${on ? 'Each spoken answer of an interview is kept on this computer (about 7 MB an hour), so you can play it on its scorecard. Deleting a scorecard deletes its recordings.'
+      <span class="help">${on ? 'Each spoken answer of an interview is kept on local system (about 7 MB an hour), so you can play it on its scorecard. Deleting a scorecard deletes its recordings.'
         : 'Your spoken answers are not recorded. Recordings already kept stay until their scorecard is deleted.'} ${kept}</span></div>`;
   }
 
@@ -380,7 +380,8 @@ export const SettingsParts = (() => {
     ${S.note ? html`<div class="help saved-note" role="status">${S.note}</div>` : ''}
   </div>
 </section>
-${S.tts ? html`${top && topStatus !== '✓ Ready' ? html`<div class="warnbox">${shortName(top.name)} is first in your voices, but it is not ready (${topStatus.replace('✓ ', '').toLowerCase()}). The next ready voice speaks until then.</div>` : ''}
+${S.tts ? html`${top && topStatus === 'Not checked yet' ? html`<div class="help">${shortName(top.name)} is first in your voices and speaks. It is not checked yet: press Check once to be sure it works.</div>`
+    : top && topStatus !== '✓ Ready' ? html`<div class="warnbox">${shortName(top.name)} is first in your voices, but it is not ready (${topStatus.replace('✓ ', '').toLowerCase()}). The next ready voice speaks until then.</div>` : ''}
 ${togetherHtml(S, used, off)}
 <section class="${cls('pbox vlist', {'off-body': off})}" data-vlist aria-labelledby="yv-h">
   <div class="pbox-head"><h3 id="yv-h">Your voices</h3><span class="tiny muted">The first ready voice speaks; if it fails, the next one does. Voices below the browser voice never speak, so they go back to the list below. Drag rows or names, or use the arrows.</span></div>
@@ -402,19 +403,19 @@ ${addVoiceHtml(S, unused)}` : ''}
     ${pick === 'deepgram' ? sttHtml(S) : pick === 'local' ? localMicHtml(S) : ''}
     ${Voice.mic.supported ? html`<div class="help">Answers are heard as Indian English (Hinglish works). "How do I say this in English?" listens in Hindi.</div>`
       : html`<div class="help">This browser cannot hear answers, so answers are typed. Mic answers need Google Chrome, or Deepgram.</div>`}
-    ${canLocal && sttUse === 'chrome' ? html`<div class="stack" style="gap:6px"><div><button type="button" class="sw" role="switch" aria-checked="${s.micOnDevice ? 'true' : 'false'}" data-act="ondevice"><i aria-hidden="true"></i>Recognise speech on this computer</button></div></div>` : ''}
+    ${canLocal && sttUse === 'chrome' ? html`<div class="stack" style="gap:6px"><div><button type="button" class="sw" role="switch" aria-checked="${s.micOnDevice ? 'true' : 'false'}" data-act="ondevice"><i aria-hidden="true"></i>Recognise speech on local system</button></div></div>` : ''}
     ${dgUse && Voice.mic.supported ? html`<div class="help">${dgNow ? 'Now: Deepgram turns your voice into text.' : 'Now: Google\'s online service turns your voice into text, because Deepgram is not ready. Check its key above.'}</div>` : ''}
     ${lmUse && Voice.mic.supported ? html`<div class="help">${lmNow ? 'Now: the local system turns your voice into text (Rehearse mic). Nothing leaves it. It writes each piece when you pause; Hindi goes to Chrome.' : 'Now: Google\'s online service turns your voice into text, because the mic on local system is not set up.'}</div>` : ''}
     ${sttUse === 'chrome' && Voice.mic.supported ? html`<div class="help">${onDevice && S.local && S.local !== 'available' && S.local !== 'unknown'
-      ? 'Now: Google\'s online service turns your voice into text, because Chrome has not downloaded its speech pack for this computer yet. The switch starts working once it has.'
-      : onDevice ? 'Now: this computer turns your voice into text. Nothing leaves it, but more words come out wrong.' : 'Now: Google\'s online service turns your voice into text. It gets more words right.'}</div>` : ''}
+      ? 'Now: Google\'s online service turns your voice into text, because Chrome has not downloaded its speech pack yet. The switch starts working once it has.'
+      : onDevice ? 'Now: the local system turns your voice into text. Nothing leaves it, but more words come out wrong.' : 'Now: Google\'s online service turns your voice into text. It gets more words right.'}</div>` : ''}
     ${recordingsHtml(S)}
     <button type="button" class="vfold" aria-expanded="${S.privOpen ? 'true' : 'false'}" data-act="priv-open"><span>About privacy</span><span class="chv" aria-hidden="true">›</span></button>
     ${S.privOpen ? html`<ul class="vpriv help">
-      <li>Typing keeps your answers on this computer.</li>
-      <li>${lmNow ? 'Your voice stays on local system: Rehearse mic turns it into text here.' : dgNow ? 'When you answer by voice, the sound goes to Deepgram to become text. The app asks Deepgram not to use it for training.' : onDevice ? 'Your voice stays on this computer.' : 'When you answer by voice, the sound goes to Google to become text.'}</li>
-      ${!first && cur && C.voiceIsOnline(cur) ? html`<li>The browser voice "${cur.name}" is online: the lines it speaks go to a speech service. Voices marked "this computer" keep them here.</li>` : ''}
-      ${s.saveRecordings ? html`<li>The recordings of your spoken answers stay on this computer, in the data folder.</li>` : ''}
+      <li>Typing keeps your answers on local system.</li>
+      <li>${lmNow ? 'Your voice stays on local system: Rehearse mic turns it into text here.' : dgNow ? 'When you answer by voice, the sound goes to Deepgram to become text. The app asks Deepgram not to use it for training.' : onDevice ? 'Your voice stays on local system.' : 'When you answer by voice, the sound goes to Google to become text.'}</li>
+      ${!first && cur && C.voiceIsOnline(cur) ? html`<li>The browser voice "${cur.name}" is online: the lines it speaks go to a speech service. Voices marked "local system" keep them here.</li>` : ''}
+      ${s.saveRecordings ? html`<li>The recordings of your spoken answers stay on local system, in the data folder.</li>` : ''}
       ${first ? html`<li>The interviewer's lines go to ${shortName(first.name)} to make the sound; a few words of your answer may be in them.</li>` : ''}
     </ul>` : ''}
   </div>
@@ -635,7 +636,7 @@ ${addVoiceHtml(S, unused)}` : ''}
           if (o.indexOf(id) > o.indexOf('browser')) { o.splice(o.indexOf(id), 1); o.splice(o.indexOf('browser'), 0, id); await api.post('/api/tts/config', {order: o}); }
           await reloadTts();
           S.draftKey[id] = ''; S.draftRegion[id] = null; S.replacing[id] = false; S.svcVoices[id] = null;
-          S.note = 'Key saved. It stays on this computer. Checking it now…';
+          S.note = 'Key saved. It stays on local system. Checking it now…';
         } catch (err) { S.svcErr[id] = err.message || 'Could not save.'; S.busy = false; paint(); return; }
         S.busy = false;
         await check(id);
@@ -674,7 +675,7 @@ ${addVoiceHtml(S, unused)}` : ''}
       })();
 
       // VOICE-09: the bar follows the voice the whole test, and the words the mic writes show under it,
-      // with the interview's own setting (online, or on this computer)
+      // with the interview's own setting (online, or on local system)
       async function testMic() {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { S.mic = 'none'; paint(); return; }
         S.mic = 'asking'; S.level = 0; S.heard = ''; paint();
@@ -749,7 +750,7 @@ ${addVoiceHtml(S, unused)}` : ''}
       const btns = (which, full, name) => html`<div class="krow-b"><button type="button" class="btn ghost sm" data-act="open" data-which="${which}" aria-label="Open the folder of ${name}">Open folder</button><button type="button" class="btn ghost sm" data-act="copy" data-text="${full}" aria-label="Copy the path of ${name}">Copy path</button></div>`;
       return html`<section aria-labelledby="d-h" class="stack" style="gap:4px">
   <h2 id="d-h" style="margin:0;font-size:26px">Data folder</h2>
-  <div class="help">Everything you make in Rehearse is saved on this computer, in one folder. Nothing goes to a cloud.</div>
+  <div class="help">Everything you make in Rehearse is saved on local system, in one folder. Nothing goes to a cloud.</div>
 </section>
 <section class="scard" aria-labelledby="f-h">
   <div class="sc-h"><h3 id="f-h">Your data</h3></div>
@@ -795,12 +796,12 @@ ${addVoiceHtml(S, unused)}` : ''}
       const hhmm = new Date(S.at).toTimeString().slice(0, 5);
       return html`<section aria-labelledby="s-h" class="row-c" style="justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap">
   <div class="stack" style="gap:4px"><h2 id="s-h" style="margin:0;font-size:26px">System check</h2>
-    <div class="help">What this computer has, and what each thing is for.</div></div>
-  <div class="row-c" style="gap:12px;flex-wrap:wrap"><span class="help" role="status">${S.checking ? 'Looking at this computer…' : 'Checked at ' + hhmm}</span>
+    <div class="help">What the local system has, and what each thing is for.</div></div>
+  <div class="row-c" style="gap:12px;flex-wrap:wrap"><span class="help" role="status">${S.checking ? 'Looking at the local system…' : 'Checked at ' + hhmm}</span>
     <button type="button" class="btn ghost" data-act="recheck" ${S.checking ? raw('disabled') : ''}>${S.checking ? 'Checking…' : 'Check again'}</button></div>
 </section>
 ${v.banner ? html`<div class="sumbox bad" role="status"><span class="sum-i" aria-hidden="true">!</span><div><strong>${v.banner.a}</strong><div>${v.banner.b}</div></div></div>` : ''}
-${v.allReady ? html`<div class="sumbox ok" role="status"><span class="sum-i" aria-hidden="true">✓</span><div><strong>Everything is ready.</strong><div>Every feature works on this computer.</div></div></div>` : ''}
+${v.allReady ? html`<div class="sumbox ok" role="status"><span class="sum-i" aria-hidden="true">✓</span><div><strong>Everything is ready.</strong><div>Every feature works on local system.</div></div></div>` : ''}
 <section class="scard" aria-label="Checks">
   ${v.rows.map(r => html`<div class="crow">
     <div class="crow-h"><strong class="crow-n">${r.name}</strong><span class="${cls('stat', r.tone)}"><span class="si" aria-hidden="true"></span>${r.label}</span>${r.optional ? html`<span class="opt-tag">Optional</span>` : ''}</div>

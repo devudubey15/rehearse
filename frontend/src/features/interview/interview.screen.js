@@ -60,7 +60,7 @@ screen({
       const st = doc.plan ? C.stageOf(doc.plan, doc.state) : null;
       return html`<div class="wrap"><div class="stack" style="max-width:640px">
         <h1>You have an unfinished interview</h1>
-        <p class="lead">Only one interview runs at a time. You started it at ${C.clockAt(doc.startedAt)}${doc.startedAt < Date.now() - 86400000 ? ' on ' + longDate(new Date(doc.startedAt)) : ''}. ${doc.status === 'reporting' ? 'It has ended, and its scorecard is not built yet.' : st ? (C.isPoints(doc.plan) ? 'It stopped after you c' + st.label.slice(1) : 'It stopped at ' + st.label) + (st.topic ? ' · ' + st.topic : '') + ', with ' + C.mmss((doc.state && doc.state.activeMs) || 0) + ' used.' : 'It was still being planned.'}</p>
+        <p class="lead">Only one interview runs at a time. You started it at ${C.clockAt(doc.startedAt)}${doc.startedAt < Date.now() - 86400000 ? ' on ' + longDate(new Date(doc.startedAt)) : ''}. ${doc.status === 'reporting' ? 'It has ended, and its scorecard is not built yet.' : st ? (C.isPoints(doc.plan) ? 'It stopped after you c' + st.label.slice(1) : 'It stopped at ' + st.label) + (st.topic ? ' · ' + st.topic : '') + (((doc.state && doc.state.activeMs) || 0) >= 60000 ? ', with ' + C.mmss(doc.state.activeMs) + ' used.' : ', right after it began.') : 'It was still being planned.'}</p>
         <div class="row-c"><button type="button" class="btn" data-act="continue">Continue it</button>
           <button type="button" class="btn ghost" data-act="discard-start">Discard it and start the new one</button></div></div></div>`;
     }
@@ -166,6 +166,8 @@ screen({
       R('status').textContent = s.text;
       R('dot').classList.toggle('livedot', s.live);
       $('svg.illus', el).setAttribute('class', 'illus' + (s.art ? ' ' + s.art : '') + (L.iv.plan ? '' : ' noname'));
+      $('.iv', el).classList.toggle('yours', s.art === 'listen');   // INT-40: your turn, the scene folds into a strip
+      paintLogo();
     }
     function paintMic() {
       const L = Live.L, on = Voice.mic.on;
@@ -175,6 +177,12 @@ screen({
       micBtn.disabled = !L || L.phase !== 'answer';
       if (L && L.phase !== 'answer' && on) Voice.mic.stop();
       if (on && saveRec && L && L.phase === 'answer') AnswerRecorder.on(); else AnswerRecorder.off();
+      paintLogo();
+    }
+    /** The logo's sound wave moves while a voice is live: the interviewer speaking or the mic on (motion.css). */
+    function paintLogo() {
+      const L = Live.L, talk = !!L && ivStatus(L).art === 'talk';
+      document.documentElement.classList.toggle('logo-live', talk || Voice.mic.on);
     }
     /** VOICE-06: the layer behind the box that underlines the pieces Chrome was unsure of. */
     function paintMirror() {
@@ -294,7 +302,7 @@ screen({
           usedVoice = true; keepDraft(); paintMirror();
           $('[data-act="send"]', el).disabled = !ans.value.trim();
         },
-        onFallback: () => toast('Speech on this computer is not ready (Chrome has not downloaded its speech pack), so the mic uses online recognition.'),
+        onFallback: () => toast('Speech on local system is not ready (Chrome has not downloaded its speech pack), so the mic uses online recognition.'),
         onError: code2 => toast(code2 === 'not-allowed' || code2 === 'service-not-allowed' ? 'The mic is blocked. Allow the microphone for this app in Chrome, or type your answer.'
           : code2 === 'network' ? 'Voice needs the internet. Type your answer until it is back.' : 'The mic stopped. Press it again, or type.'),
       }, {onDevice, keyterms: questionTerms(L)});
@@ -353,7 +361,7 @@ screen({
     const tick = setInterval(() => { Live.tick(); paintClock(); paintSigns(); }, 1000);
     offs.push(() => clearInterval(tick));
     document.documentElement.classList.add('iv-on');
-    offs.push(() => document.documentElement.classList.remove('iv-on'));
+    offs.push(() => document.documentElement.classList.remove('iv-on', 'logo-live'));
     Live.setVisible(true);
     offs.push(() => Live.setVisible(false));
     paint('all');

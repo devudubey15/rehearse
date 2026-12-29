@@ -54,7 +54,7 @@ public final class SqlRunService {
         Sandbox.Status st = sandbox.status(false);
         if (!st.sqlReady()) {
             String why = !st.sandbox() || !st.java() ? st.reason() : "the H2 database is missing from this build";
-            throw new ApiException(503, "sandbox_missing", "SQL cannot run on this computer: " + why + "."
+            throw new ApiException(503, "sandbox_missing", "SQL cannot run on local system: " + why + "."
                     + (st.install() == null ? "" : " To turn it on: " + st.install()));
         }
         try {

@@ -736,7 +736,7 @@ export const Live = (() => {
     } catch (e) {
       if (me !== L) return null;
       me.running = null;
-      me.runErr = e && e.code === 'sandbox_missing' ? 'Code cannot run on this computer. ' + (e.message || '') : (e && e.message) || 'The code could not run.';
+      me.runErr = e && e.code === 'sandbox_missing' ? 'Code cannot run on local system. ' + (e.message || '') : (e && e.message) || 'The code could not run.';
       if (e && e.code === 'sandbox_missing') me.runStatus = Object.assign({}, me.runStatus || {}, {sandbox: false, reason: e.message});
       emit('code');
       return null;
@@ -885,7 +885,7 @@ export const Live = (() => {
     } catch (e) {
       if (me !== L) return null;
       me.running = null;
-      me.runErr = e && e.code === 'sandbox_missing' ? 'Queries cannot run on this computer. ' + (e.message || '') : (e && e.message) || 'The query could not run.';
+      me.runErr = e && e.code === 'sandbox_missing' ? 'Queries cannot run on local system. ' + (e.message || '') : (e && e.message) || 'The query could not run.';
       if (e && e.code === 'sandbox_missing') me.runStatus = Object.assign({}, me.runStatus || {}, {sandbox: false, sql: false, reason: e.message});
       emit('sql');
       return null;

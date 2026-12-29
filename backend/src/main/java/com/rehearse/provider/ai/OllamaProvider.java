@@ -16,7 +16,7 @@ import static com.rehearse.provider.ai.ChatHttp.bytes;
 import static com.rehearse.provider.ai.ChatHttp.parse;
 import static com.rehearse.provider.ai.ChatHttp.trim;
 
-/** Ollama on this computer: its own /api/chat with num_ctx; the model list is the OpenAI-style one. */
+/** Ollama on local system: its own /api/chat with num_ctx; the model list is the OpenAI-style one. */
 public final class OllamaProvider extends OpenAiCompatibleProvider {
 
     public OllamaProvider(Upstream upstream) {
@@ -28,7 +28,7 @@ public final class OllamaProvider extends OpenAiCompatibleProvider {
         return "ollama";
     }
 
-    /** One Ollama on this computer: no second account. */
+    /** One Ollama on local system: no second account. */
     @Override
     public boolean manyAccounts() {
         return false;

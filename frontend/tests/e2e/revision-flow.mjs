@@ -56,7 +56,9 @@ try {
   check('list: title', await ev("document.querySelector('.rv h1').textContent") === 'Revision list');
   const counts = await ev("[...document.querySelectorAll('[data-filter]')].map(b=>b.textContent).join('|')");
   check('list: filter counts (' + counts + ')', /All · \d+\|Due today · 5\|Pending · \d+\|Learned ✓ · 1/.test(counts));
-  check('list: start button counts due', (await ev("document.querySelector('.rv-head .btn.big').textContent")).includes('5 due'));
+  // 5 are due, 1 of them waits for its AI check: the button counts the 4 that can be answered now (review fix 3)
+  check('list: start button counts due', (await ev("document.querySelector('.rv-head .btn.big').textContent")).includes('4 due'));
+  check('list: one waits for the AI check', (await ev("document.querySelector('.rv-head').textContent")).includes('1 more waits for the AI check.'));
   await ev("document.querySelector('.rv-item summary').click()"); await sleep(200);
   check('list: an item opens with key points and tries', await ev("!!document.querySelector('.rv-item[open] .rv-pts') && document.querySelectorAll('.rv-item[open] .rv-tries li').length >= 2"));
   await shot('list-light');

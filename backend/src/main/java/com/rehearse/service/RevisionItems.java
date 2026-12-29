@@ -9,6 +9,8 @@ import com.rehearse.common.json.Json;
 import com.rehearse.common.time.TimeSource;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Locale;
 
 /** Makes revision items (DAILY-10): from a scorecard on its own, or when the user adds a question. */
 public final class RevisionItems {
@@ -17,6 +19,28 @@ public final class RevisionItems {
 
     public RevisionItems(TimeSource time) {
         this.time = time;
+    }
+
+    /**
+     * Whether the list already asks this question: a pending item with the same text, from any interview. The same
+     * question from two interviews ("Tell me about yourself.") is then one item, not two (DAILY-10).
+     */
+    public static boolean pendingSame(List<ObjectNode> items, JsonNode text) {
+        String want = sameKey(text == null ? "" : text.asText());
+        if (want.isEmpty()) {
+            return false;
+        }
+        for (ObjectNode i : items) {
+            if ("pending".equals(i.path("status").asText()) && want.equals(sameKey(i.path("question").asText()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The text as it is compared: case, spaces and the end mark do not count. */
+    static String sameKey(String text) {
+        return text.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").replaceAll("[\\s.?!]+$", "").trim();
     }
 
     /** One new revision item for question r.question of a scorecard (docs/api/04-daily-practice.md). */

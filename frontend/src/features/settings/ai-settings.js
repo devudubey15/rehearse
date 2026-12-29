@@ -11,7 +11,7 @@ import {AI, refreshAiChip} from '../ai/ai.js';
 
 export const AiSettings = (() => {
   const OLLAMA_SITE = 'https://ollama.com';   // a link to click, never loaded by the page
-  const OLLAMA_BASE_HINT = 'Ollama must be running on this computer.';
+  const OLLAMA_BASE_HINT = 'Ollama must be running on local system.';
 
   async function load() {
     await AI.load(true);
@@ -220,7 +220,7 @@ export const AiSettings = (() => {
         ${S.err[id] ? html`<span class="small" role="alert" style="color:var(--bad)">${S.err[id]}</span>` : ''}
         ${p.keyUrl && !showSaved ? html`<span class="small soft">Get a key: <a href="${p.keyUrl}" target="_blank" rel="noopener">${hostOf(p.keyUrl)}</a></span>` : ''}
         ${p.userAdded && !p.hasKey ? html`<div class="row-c" style="gap:8px">${checkBtn}<span class="tiny muted">No key needed? Check it without one.</span></div>` : ''}
-      </div>` : html`<div class="row-c" style="gap:8px">${checkBtn}${id === 'claude-code' ? html`<span class="small soft">Nothing to enter: it uses Claude Code on this computer.</span>` : ''}</div>`}
+      </div>` : html`<div class="row-c" style="gap:8px">${checkBtn}${id === 'claude-code' ? html`<span class="small soft">Nothing to enter: it uses Claude Code on local system.</span>` : ''}</div>`}
       ${checkHtml(S, p, id)}`;
 
     const step2 = html`
@@ -288,7 +288,7 @@ export const AiSettings = (() => {
     ['Free, no card', p => (p.free === 'yes' || p.free === 'some') && p.id !== 'ollama'],
     ['Free trial', p => p.free === 'trial'],
     ['Paid', p => (p.free === 'no' || p.free === 'depends') && p.id !== 'claude-code' && !p.userAdded],
-    ['On this computer', p => p.id === 'ollama' || p.id === 'claude-code'],
+    ['On local system', p => p.id === 'ollama' || p.id === 'claude-code'],
     ['Added by you', p => !!p.userAdded],
   ];
   /** AI-41: how many 20-minute interviews all the AIs together give in a day, and each AI's share. */
@@ -323,7 +323,8 @@ export const AiSettings = (() => {
   <div class="stack" style="gap:4px"><h2 id="ai-h" style="margin:0;font-size:26px">AI</h2>
     <div class="soft">The first AI in the list runs everything. If it fails or its limit runs out, the next one takes over by itself.</div></div>
   <div class="msgline" role="status" aria-live="polite">${S.msg}</div>
-  ${first && firstStatus !== '✓ Ready' ? html`<div class="warnbox">${first.name} is first in the list, but it is not ready (${firstStatus.replace('✓ ', '').toLowerCase()}). The next ready AI runs everything until then.</div>` : ''}
+  ${first && firstStatus === 'Not checked yet' ? html`<div class="help">${first.name} is first in the list and runs everything. It is not checked yet: press Check once to be sure it works.</div>`
+    : first && firstStatus !== '✓ Ready' ? html`<div class="warnbox">${first.name} is first in the list, but it is not ready (${firstStatus.replace('✓ ', '').toLowerCase()}). The next ready AI runs everything until then.</div>` : ''}
   ${!n ? html`<div class="warnbox">No AI is in your list yet. Add one below, or use the Free setup.</div>` : ''}
   ${capHtml(S)}
   <div class="pbox" data-ailist>
@@ -338,7 +339,7 @@ export const AiSettings = (() => {
   ${ownHtml(S)}
   </div>
 </section>
-<div class="row-b small soft"><span>Keys stay on this computer, in a file only you can read. They never come back to this screen.</span><a class="btn ghost" href="#/setup/free">Open Free setup</a></div>`;
+<div class="row-b small soft"><span>Keys stay on local system, in a file only you can read. They never come back to this screen.</span><a class="btn ghost" href="#/setup/free">Open Free setup</a></div>`;
   }
 
   /** "Your own AI" (AI-37): a name and an address of any OpenAI-compatible service. */
@@ -374,11 +375,11 @@ export const AiSettings = (() => {
     const roleLabel = id === 'ollama' ? 'Last resort' : role;
     const numCls = done ? 'num done' : (isCur ? 'num' : 'num off');
     return html`<li class="${cls('step', {cur: isCur && !done})}" data-step="${id}">
-  <div class="row-c" style="gap:12px">
+  <div class="row-c" style="gap:12px;flex-wrap:nowrap;align-items:flex-start">
     <span class="${numCls}" aria-hidden="true">${done ? '✓' : i + 1}</span>
-    <strong style="font-size:18px">${p.name}</strong><span class="${cls('chip', {dark: i === 0})}">${roleLabel}</span>
-    ${optional ? html`<span class="chip line">Optional</span>` : ''}
-    <span style="margin-left:auto" class="row-c">
+    <span class="row-c" style="gap:8px 12px;flex:1;min-width:0"><strong style="font-size:18px">${p.name}</strong><span class="${cls('chip', {dark: i === 0})}">${roleLabel}</span>
+    ${optional ? html`<span class="chip line">Optional</span>` : ''}</span>
+    <span style="margin-left:auto;flex:none" class="row-c">
       ${done ? html`<span class="chip">✓ ${isOllama ? 'Found' : 'Key works'}</span>`
         : (S.checking[id] ? html`<span class="chip line">Checking…</span>`
         : (S.err[id] ? html`<span class="chip line">${isOllama ? 'Not installed' : 'Not accepted'}</span>`
@@ -425,13 +426,13 @@ export const AiSettings = (() => {
       <ol class="mini">${full.map((id, i) => {
         const p = byId(S, id);
         const ready = p.ready;
-        return html`<li><span><strong>${i + 1}</strong> · ${p.name}</span>${ready ? html`<span class="${cls('chip', {dark: id === firstReady})}">${id === firstReady ? 'Main · ready' : 'ready'}</span>` : html`<span class="small muted">${i < 2 ? (p.id === 'ollama' ? 'not found' : 'needs a key') : 'optional'}</span>`}</li>`;
+        return html`<li><span><strong>${i + 1}</strong> · ${p.name}</span>${ready ? html`<span class="${cls('chip', {dark: id === firstReady})}">${(id === firstReady ? 'Main · ' : '') + (p.check === 'ok' ? 'ready' : 'not checked yet')}</span>` : html`<span class="small muted">${i < 2 ? (p.id === 'ollama' ? 'not found' : 'needs a key') : 'optional'}</span>`}</li>`;
       })}</ol>
       <div class="tiny muted" style="line-height:1.45">The order follows today's free limits. You can change it later in Settings.</div>
       <button type="button" class="btn" data-act="free-save" ${firstReady ? '' : raw('disabled')}>Save this order</button>
       <a class="btn ghost" href="#/settings/ai" data-act="free-skip">Skip, I'll choose myself</a>
     </div>
-    <div class="small soft" style="line-height:1.5;padding:0 4px">Keys stay on this computer, in a file only you can read. They never come back to this screen.</div>
+    <div class="small soft" style="line-height:1.5;padding:0 4px">Keys stay on local system, in a file only you can read. They never come back to this screen.</div>
   </aside>
 </div>`;
   }
@@ -466,7 +467,7 @@ export const AiSettings = (() => {
         } else S.err[id] = '';
         S.replacing[id] = false;
         await reload(S);
-        if (!r.error) say(S, `Key saved for ${byId(S, id).name}. It stays on this computer.` + (free ? '' : ' Checking its models now…'));
+        if (!r.error) say(S, `Key saved for ${byId(S, id).name}. It stays on local system.` + (free ? '' : ' Checking its models now…'));
         if (!r.error && !free) { S.busy[id] = false; S.checking[id] = false; S.open[id] = true; await acts['check-key'](id); say(S, `Key saved for ${byId(S, id).name}. Its check is below.`); }
       } catch (e) { S.err[id] = errText(e); } finally { S.busy[id] = false; S.checking[id] = false; }
       paint();

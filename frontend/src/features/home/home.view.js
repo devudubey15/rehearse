@@ -167,10 +167,14 @@ export function revisionHtml(S) {
         : html`<div class="soft small">Nothing is due today. ${sm.pending ? 'The next question comes back on its own day.' : ''}</div>`}
         <a class="small bold" href="#/revision">${due.more ? 'Open the full revision list · ' + due.more + ' more due today' : 'Open the full revision list'}</a>
       </div>
-      <div class="row-c">${sm.dueToday > 0 ? html`<a class="btn big" href="#/revision/session">Start revision session · ${sm.dueToday} due</a>`
-      : html`<span class="btn big disabled" aria-disabled="true">Nothing due today</span>`}
-        <span class="small soft">${sm.dueToday > 0 ? 'Answer the questions one by one, by speaking or typing.' : 'Come back tomorrow, or open the list to look at what is coming.'}</span>
-        ${sm.waiting ? html`<span class="small soft">${plural(sm.waiting, 'answer')} waiting for the AI check.</span>` : ''}</div>
+      ${(() => {
+        // the same count as the session (DAILY-15): a due question whose last try waits for the AI is said apart
+        const wait = (S.due || []).filter(C.isWaiting).length, w = C.startWords(Math.max(0, sm.dueToday - wait), wait);
+        return html`<div class="row-c">${w.button ? html`<a class="btn big" href="#/revision/session">${w.button}</a>`
+      : html`<span class="btn big disabled" aria-disabled="true">${wait ? 'Nothing to answer now' : 'Nothing due today'}</span>`}
+        <span class="small soft">${w.button ? 'Answer the questions one by one, by speaking or typing.' : 'Come back tomorrow, or open the list to look at what is coming.'}</span>
+        ${w.note ? html`<span class="small soft">${w.note}</span>` : sm.waiting ? html`<span class="small soft">${plural(sm.waiting, 'answer')} waiting for the AI check.</span>` : ''}</div>`;
+      })()}
     </section>`;
 }
 

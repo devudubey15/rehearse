@@ -3,7 +3,7 @@ import {$, $$, setHtml, randomId, reduceMotion, html, raw, cls} from './util.js'
 
 
 export const ICON = {
-  logo: raw('<svg width="30" height="30" viewBox="0 0 128 128" aria-hidden="true"><rect width="128" height="128" rx="28" fill="#1a1a19"/><circle cx="64" cy="64" r="40" fill="#ffe600"/><rect x="55" y="37" width="18" height="35" rx="9" fill="#1a1a19"/><path d="M47 61a17 17 0 0 0 34 0M64 78v10M55 89h18" fill="none" stroke="#1a1a19" stroke-width="5" stroke-linecap="round"/></svg>'),
+  logo: raw('<svg class="logo" width="30" height="30" viewBox="0 0 128 128" aria-hidden="true"><rect width="128" height="128" rx="28" fill="#1a1a19"/><rect class="lb" x="19" y="50" width="14" height="28" rx="7" fill="#ffe600"/><rect class="lb" x="38" y="35" width="14" height="58" rx="7" fill="#ffe600"/><rect class="lb" x="57" y="22" width="14" height="84" rx="7" fill="#ffe600"/><rect class="lb" x="76" y="38" width="14" height="52" rx="7" fill="#ffe600"/><rect class="lb" x="95" y="51" width="14" height="26" rx="7" fill="#ffe600"/></svg>'),
   moon: raw('<svg class="th-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>'),
   sun: raw('<svg class="th-sun" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'),
   gear: raw('<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'),
@@ -20,7 +20,10 @@ export function toast(opts) {
   if (typeof opts === 'string') opts = {text: opts};
   const {text, action, onAction, ms = action ? 10000 : 4000, onClose} = opts;
   const box = $('#toasts');
-  while (box.children.length >= 3) box.firstElementChild.remove();
+  // Never a stack: a new toast replaces the plain ones; Undo toasts stay, at most two (the oldest ends as if timed out)
+  for (const old of [...box.children]) if (old.classList.contains('plain')) old.remove();
+  const undos = [...box.children];
+  while (undos.length >= 2) { const o = undos.shift(); if (o.closeToast) o.closeToast(); else o.remove(); }
   const el = document.createElement('div');
   el.className = action ? 'toast' : 'toast plain';
   setHtml(el, html`<span>${text}</span>${action ? html`<button type="button" class="tbtn">${action}</button>` : ''}`);
@@ -32,6 +35,7 @@ export function toast(opts) {
     el.remove();
     if (onClose) onClose();
   };
+  el.closeToast = close;
   if (action) el.querySelector('.tbtn').addEventListener('click', () => { close(); if (onAction) onAction(); });
   box.appendChild(el);
   if (ms) timer = setTimeout(close, ms);

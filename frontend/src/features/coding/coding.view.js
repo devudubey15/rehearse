@@ -4,7 +4,7 @@ import {html} from '../../shared/util.js';
 
 export function cdSandboxOffHtml(st) {
   return html`<div class="banner cd-off"><strong>Run and Submit are off.</strong>
-    <span>${String(st.reason || 'Code cannot run on this computer').replace(/\.?$/, '.')} The interviewer reads your code and asks about it.${st.install ? html` To run code, install it with: <code>${st.install}</code>` : ''}</span></div>`;
+    <span>${String(st.reason || 'Code cannot run on local system').replace(/\.?$/, '.')} The interviewer reads your code and asks about it.${st.install ? html` To run code, install it with: <code>${st.install}</code>` : ''}</span></div>`;
 }
 
 export function cdTestHtml(t, i) {
@@ -20,7 +20,7 @@ export function cdTestHtml(t, i) {
 export function cdComplexityHtml(k) {
   if (!k) return html`<p class="small soft">The complexity was not measured for this submit.</p>`;
   if (k.error && !k.estimate) return html`<p class="small soft">Complexity: not measured (${k.error}).</p>`;
-  return html`<div class="cd-cx"><span><strong>Measured: ${k.estimate || 'unknown'}</strong> <span class="soft">(an estimate: Java's warm-up and this computer's speed change the times)</span></span>
+  return html`<div class="cd-cx"><span><strong>Measured: ${k.estimate || 'unknown'}</strong> <span class="soft">(an estimate: Java's warm-up and the local system's speed change the times)</span></span>
     ${(k.points || []).length ? html`<span class="small soft mono">${k.points.map(p => 'n = ' + p.n + ': ' + p.ms + ' ms').join(' · ')}</span>` : ''}</div>`;
 }
 

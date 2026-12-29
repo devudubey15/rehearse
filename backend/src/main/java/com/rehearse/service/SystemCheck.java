@@ -134,7 +134,7 @@ public final class SystemCheck {
         } catch (RuntimeException e) {
             detail = "not running at " + base;
         }
-        return item("ollama", "Ollama", ok, false, detail, "A free AI on this computer",
+        return item("ollama", "Ollama", ok, false, detail, "A free AI on local system",
                 "Install it from ollama.com, then run: ollama pull <model>");
     }
 

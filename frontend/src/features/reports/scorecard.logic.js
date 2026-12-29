@@ -60,11 +60,13 @@ function fixLabel(fix) {
   return 'Mistakes: not started';
 }
 
-/** One row of "Past interviews" (HIST-01, HIST-05). */
+const clock = at => new Date(at).toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'});
+
+/** One row of "Past interviews" (HIST-01, HIST-05): "Today, 4:27 PM · Hire", so two interviews of one day differ. */
 function listRow(sm, now) {
   const today = sameDay(sm.at, now);
   const small = [kindLine(sm), sm.minutes ? sm.minutes + ' min' : ''].filter(Boolean).join(' · ');
-  return {id: sm.id, score: fmt1(sm.overall), title: dayLabel(sm.at, now) + ' · ' + sm.verdict, small, today, fix: today ? fixLabel(sm.fix) : ''};
+  return {id: sm.id, score: fmt1(sm.overall), title: dayLabel(sm.at, now) + ', ' + clock(sm.at) + ' · ' + sm.verdict, small, today, fix: today ? fixLabel(sm.fix) : ''};
 }
 
 /** True when the interview was done today (the "Mistakes" strip and SCORE-25 show only then). */

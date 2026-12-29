@@ -290,7 +290,7 @@ public final class AiSettings {
         return providers.find(p).manyAccounts();
     }
 
-    /** The last resorts (Ollama on this computer, AI-20) go to the end of the backup list. */
+    /** The last resorts (Ollama on local system, AI-20) go to the end of the backup list. */
     private List<String> lastResortsLast(ObjectNode conf, List<String> list) {
         List<String> out = new ArrayList<>();
         List<String> last = new ArrayList<>();

@@ -58,7 +58,7 @@ try {
   await click('[data-act=vtoggle][data-id=google]'); await sleep(200);
   check('voice: the mic line says where the voice goes now (PRIV-05)', await ev(`/Now: Google's online service/.test(document.querySelector('#mic-h').closest('.scard').innerText)`));
   await click('[data-act=priv-open]'); await sleep(150);
-  check('voice: About privacy opens', await ev(`/Typing keeps your answers on this computer/.test(document.querySelector('.vpriv')?.innerText || '')`));
+  check('voice: About privacy opens', await ev(`/Typing keeps your answers on local system/.test(document.querySelector('.vpriv')?.innerText || '')`));
   // rate saved
   await ev(`(() => { const r = document.querySelector('[data-f=rate]'); r.value = '1.2'; r.dispatchEvent(new Event('input', {bubbles: true})); return true; })()`);
   check('voice: pace text updates', await ev(`document.querySelector('[data-pace]').textContent === '1.2×'`));
@@ -82,8 +82,8 @@ try {
   // Chrome without its en-IN speech pack (this headless Chrome too) uses the online service, and the line says why
   check('voice: the mic line follows the switch, no contradiction', await ev(`(async () => { const t = document.querySelector('#mic-h').closest('.scard').innerText;
     const st = await Rehearse.Voice.mic.localState();
-    return st === 'available' || st === 'unknown' ? /Now: this computer turns your voice into text/.test(t) && !/Google's online service turns/.test(t)
-      : /has not downloaded its speech pack/.test(t) && !/Now: this computer turns/.test(t); })()`));
+    return st === 'available' || st === 'unknown' ? /Now: the local system turns your voice into text/.test(t) && !/Google's online service turns/.test(t)
+      : /has not downloaded its speech pack/.test(t) && !/Now: your local system turns/.test(t); })()`));
   await ev(`(document.querySelector('[data-act=ondevice]').click(), true)`); await sleep(700);
   check('voice: and off again', (await saved()).micOnDevice === false);
   // mic test (VOICE-09) with Chrome's fake device (it plays a beep, so sound is heard) and a fake recognition
@@ -99,7 +99,7 @@ try {
   check('mic: heard and written, with the online setting', await waitFor(`/The mic works and writes your words/.test(document.querySelector('.mic-box')?.textContent || '')`, 8000) && await ev(`__rec.starts[0].onDevice === false && !Rehearse.Voice.mic.on`));
   await ev(`(document.querySelector('#mic-h').scrollIntoView({block: 'start'}), true)`); await sleep(100);
   await send('Page.captureScreenshot', {format: 'png'}).then(s => fs.writeFileSync(path.join(OUT, 'flow-voice.png'), Buffer.from(s.data, 'base64')));
-  // on this computer, nothing written: the test says so and offers online recognition
+  // on local system, nothing written: the test says so and offers online recognition
   await ev(`(document.querySelector('[data-act=ondevice]').click(), true)`); await sleep(700);
   await ev(`(__rec.writes = false, true)`);
   await click('[data-act=mic]');
@@ -141,10 +141,10 @@ try {
   await ev(`(() => { window.__clip = null; Object.defineProperty(navigator, 'clipboard', {value: {writeText: async t => { window.__clip = t; }}, configurable: true}); return true; })()`);
   const hasCmd = await ev(`!!document.querySelector('.crow code')`);
   if (hasCmd) { await click('.crow [data-act=copy]'); await sleep(200); check('system: Copy puts the command on the clipboard', await ev(`__clip === document.querySelector('.crow code').textContent`)); }
-  else console.log('note no install command shown on this computer');
+  else console.log('note no install command shown on local system');
   await click('[data-act=recheck]');
-  check('system: Check again shows "Looking at this computer…"', await ev(`document.body.innerText.includes('Looking at this computer')`));
-    check('system: and comes back', await waitFor(`!document.body.innerText.includes('Looking at this computer') && document.querySelectorAll('.crow').length === 6`));
+  check('system: Check again shows "Looking at the local system…"', await ev(`document.body.innerText.includes('Looking at the local system')`));
+    check('system: and comes back', await waitFor(`!document.body.innerText.includes('Looking at the local system') && document.querySelectorAll('.crow').length === 6`));
   await send('Page.captureScreenshot', {format: 'png'}).then(s => fs.writeFileSync(path.join(OUT, 'flow-system.png'), Buffer.from(s.data, 'base64')));
 
   // ---- the part list ----

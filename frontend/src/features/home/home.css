@@ -149,3 +149,12 @@
 .home .steps3>li.now .n{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .home .s3a{align-self:flex-start;margin-top:auto}
 @media (max-width:900px){.home .steps3{grid-template-columns:minmax(0,1fr)}}
+
+/* Colourful cards (chosen 2026-12-29): each Home card has its own soft colour; boxes inside a card stay plain */
+.home .tbig{background:var(--tint-score)}
+.home .rev,.home .rev.plane{background:var(--tint-rev)}
+.home .exp,.home section.card[aria-labelledby="en"]{background:var(--tint-explain)}
+.home .exp .focus{background:var(--surface)}
+.home .streak{background:var(--tint-streak)}
+.home .covs,.home section.card[aria-labelledby="tc"]{background:var(--tint-topics)}
+.home .covs .covchip{background:var(--surface)}

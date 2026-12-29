@@ -10,9 +10,20 @@ const item = (id, o = {}) => Object.assign({id, kind: 'question', question: 'Q '
   from: 's1', fromQuestion: 0, addedAt: at(9), addedBy: 'auto', due: TODAY, step: 0, status: 'pending', attempts: []}, o);
 const good = (n, d, o = {}) => ({n, at: at(d), where: 'session', answer: 'x', counts: true, result: {score: 4, missing: ''}, ...o});
 
+test('the start button counts what a session asks; a due question waiting for the AI is said apart', () => {
+  const waiting = item('w', {attempts: [{n: 1, at: at(21), where: 'session', answer: 'x', counts: true, result: null}]});
+  const items = [item('a'), item('b'), item('c'), item('d'), waiting];
+  const c = C.revCounts(items, TODAY);
+  assert.equal(c.due, 5); assert.equal(c.ready, 4); assert.equal(c.wait, 1);
+  assert.equal(C.sessionItems(items, TODAY).length, c.ready);
+  assert.deepEqual(C.startWords(4, 1), {button: 'Start revision session · 4 due', note: '1 more waits for the AI check.', none: ''});
+  assert.deepEqual(C.startWords(0, 2), {button: '', note: '2 questions wait for the AI check.', none: ''});
+  assert.deepEqual(C.startWords(0, 0), {button: '', note: '', none: 'Nothing is due today.'});
+});
+
 test('counts and filters', () => {
   const items = [item('a'), item('b', {due: '2026-12-25'}), item('c', {status: 'learned', step: 3, due: '2026-12-30'}), item('d', {status: 'removed'})];
-  assert.deepEqual(J(C.revCounts(items, TODAY)), {all: 3, due: 1, pend: 2, learned: 1});
+  assert.deepEqual(J(C.revCounts(items, TODAY)), {all: 3, due: 1, ready: 1, wait: 0, pend: 2, learned: 1});
   assert.deepEqual(C.revFilter(items, 'all', TODAY).map(i => i.id), ['a', 'b', 'c']);
   assert.deepEqual(C.revFilter(items, 'due', TODAY).map(i => i.id), ['a']);
   assert.deepEqual(C.revFilter(items, 'learned', TODAY).map(i => i.id), ['c']);

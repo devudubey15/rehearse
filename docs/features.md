@@ -22,7 +22,7 @@ What the columns mean: **Total** is how many requirements the feature has; **Bui
 | --- | --: | --: | --: | --: | --: | --: |
 | [Notes and the resume](#notes-and-the-resume) (`NOTE-`) | 23 | 19 | 2 | 1 | 1 | 0 |
 | [Interview setup (Prepare)](#interview-setup-prepare) (`SETUP-`) | 16 | 16 | 0 | 0 | 0 | 0 |
-| [Live interview](#live-interview) (`INT-`) | 39 | 38 | 0 | 1 | 0 | 0 |
+| [Live interview](#live-interview) (`INT-`) | 40 | 39 | 0 | 1 | 0 | 0 |
 | [Interviewer voice and mic](#interviewer-voice-and-mic) (`VOICE-`) | 14 | 11 | 1 | 1 | 0 | 1 |
 | [Coding round](#coding-round) (`CODE-`) | 13 | 10 | 2 | 1 | 0 | 0 |
 | [System design round](#system-design-round) (`SD-`) | 5 | 4 | 1 | 0 | 0 | 0 |
@@ -35,14 +35,14 @@ What the columns mean: **Total** is how many requirements the feature has; **Bui
 | [Daily practice](#daily-practice) (`DAILY-`) | 18 | 11 | 4 | 0 | 1 | 2 |
 | [Study timer](#study-timer) (`STUDY-`) | 17 | 17 | 0 | 0 | 0 | 0 |
 | [AI providers and free AI](#ai-providers-and-free-ai) (`AI-`) | 42 | 31 | 3 | 3 | 5 | 0 |
-| [App and platform](#app-and-platform) (`APP-`) | 16 | 15 | 0 | 0 | 1 | 0 |
+| [App and platform](#app-and-platform) (`APP-`) | 17 | 16 | 0 | 0 | 1 | 0 |
 | [Privacy](#privacy) (`PRIV-`) | 9 | 8 | 1 | 0 | 0 | 0 |
 | [Security](#security) (`SEC-`) | 8 | 7 | 0 | 1 | 0 | 0 |
 | [Reliability](#reliability) (`REL-`) | 10 | 10 | 0 | 0 | 0 | 0 |
 | [Speed](#speed) (`PERF-`) | 6 | 2 | 0 | 4 | 0 | 0 |
 | [Accessibility](#accessibility) (`A11Y-`) | 3 | 3 | 0 | 0 | 0 | 0 |
 | [Maintainability](#maintainability) (`MAINT-`) | 4 | 4 | 0 | 0 | 0 | 0 |
-| **Release 1** | **305** | **262** | **18** | **12** | **8** | **5** |
+| **Release 1** | **307** | **264** | **18** | **12** | **8** | **5** |
 | [Release 2](#release-2) (started 2026-12-28) | 6 | 0 | 1 | 4 | 0 | 1 |
 
 Later (`P2-`): 11 items, plus 5 moved into Release 1, 2 moved into Release 2 and 3 dropped (the daily reminder moved to Release 2 and was then dropped).
@@ -199,6 +199,7 @@ Built in this order (decided 2026-12-28):
 | INT-31 | Break | P1 | ✓ Built |  |
 | INT-32 | Voice control | P1 | ✓ Built |  |
 | INT-15 | A live transcript at the side | P0 | ✓ Built |  |
+| INT-40 | Room to answer (the scene folds into a strip on your turn) | P1 | ✓ Built | Built on 2026-12-29 (board 1A). |
 | INT-16 | Progress | P0 | ✓ Built |  |
 | INT-39 | Progress in From my notes | P0 | ✓ Built |  |
 | INT-34 | Timer | P1 | ✓ Built |  |
@@ -484,6 +485,7 @@ Built in this order (decided 2026-12-28):
 | APP-13 | Install, update and uninstall | P1 | ☐ To do | `install.sh` is not written. |
 | APP-15 | Light and dark theme | P1 | ✓ Built |  |
 | APP-16 | Motion | P1 | ✓ Built |  |
+| APP-17 | Colourful cards and the sound-wave logo | P1 | ✓ Built | Built on 2026-12-29. |
 | APP-14 | System check | P1 | ✓ Built |  |
 
 ### Privacy

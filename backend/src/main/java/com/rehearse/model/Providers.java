@@ -25,7 +25,7 @@ public final class Providers {
                     .noKey()
                     .vision()
                     .models("haiku", "sonnet", "opus")
-                    .help("Uses your Claude subscription through the Claude Code app on this computer: no API key "
+                    .help("Uses your Claude subscription through the Claude Code app on local system: no API key "
                             + "and no separate bill. Each interview turn counts like a chat message. If it says you "
                             + "are "
                             + "signed out, open a terminal, run claude and sign in.")
@@ -147,15 +147,15 @@ public final class Providers {
                     .free("depends", "Small or no free credits on a free account.")
                     .keyUrl("https://huggingface.co/settings/tokens")
                     .build(),
-            row("ollama", "Ollama (free, on this computer)")
+            row("ollama", "Ollama (free, local)")
                     .kind("ollama")
                     .noKey()
                     .base("http://127.0.0.1:11434/v1")
                     .editableBase()
-                    .help("Runs a model on this computer for free. Install Ollama from ollama.com, download a model "
+                    .help("Runs a model on local system for free. Install Ollama from ollama.com, download a model "
                             + "with \"ollama pull\", then click Load model list and pick it. Small models ask weaker "
                             + "follow-up questions.")
-                    .free("yes", "Free on this computer, no daily limit.")
+                    .free("yes", "Free on local system, no daily limit.")
                     .keyUrl("https://ollama.com/download")
                     .build(),
             row("custom", "Other (OpenAI-compatible)")

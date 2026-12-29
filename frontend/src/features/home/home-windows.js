@@ -70,7 +70,9 @@ export const HomeWindows = (() => {
           <div class="hw-figs">${figs.map(f => html`<div class="hw-fig"><strong>${f.title}</strong><span class="hw-note">${f.text}${f.hint}</span>
             ${f.chart ? html`<svg viewBox="0 0 ${f.chart.w} ${f.chart.h}" width="100%" role="img" aria-label="${f.alt}" style="aspect-ratio:${f.chart.w} / ${f.chart.h}"><title>${f.alt}</title>
               <polyline class="draw" pathLength="1" points="${f.chart.poly}" fill="none" stroke="var(--chart)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-              <circle cx="${f.chart.last.x}" cy="${f.chart.last.y}" r="4.5" fill="var(--chart)" stroke="var(--chart-ring)" stroke-width="2"/></svg>` : html`<span class="hw-note">A chart shows after two interviews.</span>`}</div>`)}</div>
+              <line x1="0" x2="${f.chart.w}" y1="${f.chart.h - 1}" y2="${f.chart.h - 1}" stroke="var(--line)" stroke-width="1"/>
+              <circle cx="${f.chart.last.x}" cy="${f.chart.last.y}" r="4.5" fill="var(--chart)" stroke="var(--chart-ring)" stroke-width="2"/></svg>
+            <span class="hw-axis" aria-hidden="true"><span>${f.from}</span><span>${f.to}</span></span>` : html`<span class="hw-note">A chart shows after two interviews.</span>`}</div>`)}</div>
           ${conf ? html`<p class="hw-conf">Confidence (estimate): <strong>${conf.level}</strong>${conf.tail}</p>` : ''}</div>
         ${listHtml(C.interviewRows(entries, 'english'), true)}`});
   }

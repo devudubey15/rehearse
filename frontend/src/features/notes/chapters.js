@@ -11,7 +11,7 @@ export async function openChapters(noteId) {
   const note = NotesStore.notes.find(n => n.id === noteId);
   if (!note) return;
   const w = openWindow({title: note.name, sub: 'Reading the chapters…', body: html`<div class="stack"><span class="sk" style="width:60%"></span><span class="sk" style="width:40%"></span></div>`,
-    foot: html`<span class="sub ch-note">Only the titles go to the AI to choose topics. A topic's text goes only when that topic starts.</span>
+    foot: html`<span class="sub ch-note">For the plan the AI sees only the titles. A part's text goes to the AI only when that part starts.</span>
       <span class="sub bad-t" data-r="none" role="status" hidden>Tick at least one chapter.</span>
       <button type="button" class="btn ghost" data-act="all">Tick all</button><button type="button" class="btn ghost" data-close>Cancel</button><button type="button" class="btn" data-act="save" disabled>Save syllabus</button>`});
   let model, orig;

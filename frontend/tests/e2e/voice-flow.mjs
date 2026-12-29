@@ -186,7 +186,7 @@ try {
   await ev(`Rehearse.api.patch('/api/app-state', {micNoticeShown: false}).then(() => true)`);
   ok((await get('/api/app-state')).micNoticeShown !== true, 'the mic notice has not been shown yet');
   await click('[data-act=mic]');
-  ok(await waitFor(`!!document.querySelector('.win [data-ok]')`, 3000) && await ev(`document.querySelector('.win').textContent.includes("Voice uses Google's speech service. Typing keeps everything on your computer.")`), 'the first mic press shows the voice notice');
+  ok(await waitFor(`!!document.querySelector('.win [data-ok]')`, 3000) && await ev(`document.querySelector('.win').textContent.includes("Voice uses Google's speech service. Typing keeps everything on local system.")`), 'the first mic press shows the voice notice');
   await click('.win [data-ok]'); await sleep(400);
   ok(await ev(`window.__mic.on && document.querySelector('[data-act=mic]').classList.contains('on') && document.querySelector('[data-act=mic]').getAttribute('aria-pressed') === 'true'`), 'the mic is on');
   ok((await get('/api/app-state')).micNoticeShown === true, 'the notice is saved as shown');

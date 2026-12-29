@@ -35,7 +35,7 @@ public interface ChatProvider {
 
     // ---------- setup rules (AI-10, AI-12, AI-20, AI-36); the defaults fit most AIs ----------
 
-    /** The program this AI needs that is not on this computer ("cli_missing"), or null. */
+    /** The program this AI needs that is not on local system ("cli_missing"), or null. */
     default String missingTool() {
         return null;
     }

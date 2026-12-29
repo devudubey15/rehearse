@@ -74,7 +74,7 @@ test('dailyTotal (AI-41): all the AIs together, each with where its number comes
   ]};
   const d = C.dailyTotal(cfg, usage);
   assert.equal(d.total, 24); // 1000/50 = 20, then min(180/50, 400k/100k) = 3.6
-  assert.deepEqual(J(d.rows.map(r => r.from)), ['its own numbers', 'learned from 3 days', 'not known yet', 'no limit, on this computer']);
+  assert.deepEqual(J(d.rows.map(r => r.from)), ['its own numbers', 'learned from 3 days', 'not known yet', 'no limit, on local system']);
   assert.equal(d.rows[1].perDay, 3.6);
   assert.equal(d.unknown, 1);
   // the row's lines say it was learned

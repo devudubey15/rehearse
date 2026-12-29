@@ -18,6 +18,14 @@
   --fill-cell: #f1f1ee;
   --code-bg: #fbfbf9;
   --plane: #d8d8d4;
+  --scene: #d8d8d4;
+  /* Colourful cards: each Home card has its own soft colour (text on them meets AA, checked 2026-12-29) */
+  --tint-score: #fff8d6;
+  --tint-rev: #e6efff;
+  --tint-explain: #ecf7f0;
+  --tint-streak: #fef3ed;
+  --tint-topics: #f5f2fd;
+  --scene-line: #bdbdb8;
   --track: #dcdcd7;
   --edge: #adada7;
   --dashed: #b5b5b0;
@@ -102,6 +110,13 @@
   --fill-cell: #2a2a27;
   --code-bg: #191917;
   --plane: #121211;
+  --scene: #2c2c29;
+  --tint-score: #26241a;
+  --tint-rev: #1b2230;
+  --tint-explain: #19251e;
+  --tint-streak: #2a201c;
+  --tint-topics: #221f2c;
+  --scene-line: #3b3a36;
   --track: #3e3d39;
   --edge: #63625c;
   --dashed: #5c5b55;
@@ -121,8 +136,8 @@
   --tip-bg: #3a3935;
   --tip-fg: #efeee8;
   --tip-sub: #c2c1ba;
-  --cal-on: #6b6a64;
-  --cal-on-fg: #efeee8;
+  --cal-on: #dedcd5;
+  --cal-on-fg: #141413;
   --step-done: #8e8d86;
   --calm: #7cc8dc;
   --calm-soft: #17282d;

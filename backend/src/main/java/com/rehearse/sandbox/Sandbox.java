@@ -154,7 +154,7 @@ public final class Sandbox {
             }
         }
         if (base == null) {
-            return status = new Status(false, true, javac, sql, "bubblewrap cannot create a sandbox on this computer",
+            return status = new Status(false, true, javac, sql, "bubblewrap cannot create a sandbox on local system",
                     appArmorFix(restrictedUserns(), bwrap), detail);
         }
         if (!javac) {

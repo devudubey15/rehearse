@@ -62,8 +62,8 @@ function mountAnswers(el, ctx) {
   <div class="ma-lead">${stories
   ? 'Real stories from your own work, ready for "Tell me about a time when…". College projects, an internship or a team event count too. Each one is told as Situation, Task, Action, Result and Learning, only from your facts.'
   : 'Ready answers for the questions every interview has. Tell it in Hinglish or broken English, and the app writes it in simple English: only your facts, close to your words, 60–90 seconds when spoken. You do not learn it by heart. Practise saying it in your own words.'}</div></div>
-  <div class="ma-ready"><strong>${ready}</strong></div></div>
-${stories ? compsHtml() : ''}
+  <div class="ma-ready"><strong data-ready>${ready}</strong></div></div>
+${stories ? html`<div class="ma-compswrap" data-comps>${compsHtml()}</div>` : ''}
 <div class="ma-cols">${listHtml(all, it)}<section class="ma-panel" aria-labelledby="ma-h" data-panel>${stories ? storyHtml(it) : answerHtml(it, all)}</section></div>`);
   }
   const paintPanel = () => {
@@ -72,6 +72,10 @@ ${stories ? compsHtml() : ''}
     setHtml(p, stories ? storyHtml(it) : answerHtml(it, items()));
     const l = $('[data-list]', root);
     if (l) setHtml(l, listInner(items(), it));
+    // the count and the Competencies grid follow every save too, not only a reload
+    const r = $('[data-ready]', root), c = $('[data-comps]', root);
+    if (r) r.textContent = stories ? C.storyReadyLine(items()) : C.readyLine(items());
+    if (c) setHtml(c, compsHtml());
   };
 
   function compsHtml() {

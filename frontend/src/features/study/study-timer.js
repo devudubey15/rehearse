@@ -113,7 +113,14 @@ export const Study = (() => {
     if (q) { cancelSounds(); return; }
     scheduleSounds();
     if (run && run.missed && run.missed.length) {
-      toast({text: 'While you were in the interview: ' + C.missedLines(run.missed).join('; ') + '.', action: 'Open Study', onAction: () => navigate('#/study'), ms: 15000});
+      // Study shows the same lines in its card, so the toast is only for the other screens and ends on Study
+      const onStudy = () => location.hash.startsWith('#/study');
+      if (!onStudy()) {
+        const watch = () => { if (onStudy()) t.close(); };
+        const t = toast({text: 'While you were in the interview: ' + C.missedLines(run.missed).join('; ') + '.', action: 'Open Study', onAction: () => navigate('#/study'), ms: 15000,
+          onClose: () => removeEventListener('hashchange', watch)});
+        addEventListener('hashchange', watch);
+      }
     }
     emit('missed');
   }
@@ -202,7 +209,8 @@ export const Study = (() => {
       }
       if (master) master.gain.value = setup.sounds.vol;
       // The app window allows sound without a click (the launcher's flag); otherwise the first click turns it on.
-      ensureAudio();
+      // Only a running timer needs sound now; without one the first action makes it (no AudioContext warning on load).
+      if (C.studyLocked(run)) ensureAudio();
       scheduleSounds();
       if (C.studyActive(run)) lockScreen();
       startClock();

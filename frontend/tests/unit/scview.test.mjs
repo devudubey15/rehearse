@@ -15,15 +15,15 @@ const card = (over = {}) => Object.assign({
 
 test('listRow: day label, kind and the Mistakes label on today only', () => {
   const r = C.listRow({id: 'a', at: NOW - 60000, minutes: 22, type: 'industry', role: 'Java Developer', round: 'technical', exp: 'fresher', verdict: 'Hire', overall: 7, fix: {done: 1, total: 2}}, NOW);
-  assert.equal(r.title, 'Today · Hire');
+  assert.match(r.title, /^Today, \d{1,2}:\d\d [AP]M · Hire$/);
   assert.equal(r.score, '7');
   assert.equal(r.small, 'Java Developer · Technical · Fresher · 22 min');
   assert.equal(r.fix, 'Mistakes: 1 of 2 steps done');
   const old = C.listRow({id: 'b', at: NOW - 3 * 86400000, minutes: 20, type: 'notes', verdict: 'Lean hire', overall: 5.9}, NOW);
   assert.equal(old.fix, '');
   assert.equal(old.small, 'From my notes · 20 min');
-  assert.match(old.title, /^\d+ Dec · Lean hire$/);
-  assert.equal(C.listRow({id: 'c', at: NOW - 86400000 + 1000, verdict: 'Hire', overall: 6}, NOW).title, 'Yesterday · Hire');
+  assert.match(old.title, /^\d+ Dec, \d{1,2}:\d\d [AP]M · Lean hire$/);
+  assert.match(C.listRow({id: 'c', at: NOW - 86400000 + 1000, verdict: 'Hire', overall: 6}, NOW).title, /^Yesterday, .+ · Hire$/);
   assert.equal(C.fixLabel(null), 'Mistakes: not started');
   assert.equal(C.fixLabel({done: 2, total: 2}), 'Mistakes: both steps done ✓');
 });

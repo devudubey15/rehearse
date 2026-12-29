@@ -154,7 +154,7 @@ public final class ClaudeCodeProvider implements ChatProvider {
         Path exe = env.claudeBin();
         if (exe == null) {
             throw new AiError("setup",
-                    "Claude Code was not found on this computer. Install it and sign in once by running claude in a "
+                    "Claude Code was not found on local system. Install it and sign in once by running claude in a "
                     + "terminal.", 400);
         }
         byte[] stdin;

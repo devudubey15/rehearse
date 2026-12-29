@@ -266,9 +266,9 @@ function sttCredit(u) {
     leftHours: Math.round(leftS / 3600), interviews: Math.floor(leftS / STT_INTERVIEW_S), share: credit ? Math.min(1, Math.max(0, 1 - leftUsd / credit)) : 0, exact};
 }
 
-const MIC_NOTICE_DEEPGRAM = 'With Deepgram, your voice goes to Deepgram to become text, not to Google. The app asks Deepgram not to use it for training. Typing keeps everything on your computer.';
+const MIC_NOTICE_DEEPGRAM = 'With Deepgram, your voice goes to Deepgram to become text, not to Google. The app asks Deepgram not to use it for training. Typing keeps everything on local system.';
 
-const MIC_NOTICE = 'Voice uses Google\'s speech service. Typing keeps everything on your computer.';
+const MIC_NOTICE = 'Voice uses Google\'s speech service. Typing keeps everything on local system.';
 const OFFLINE_NOTE = 'You are offline, so the mic and online voices cannot work. Type your answers until the internet is back.';
 
 export {

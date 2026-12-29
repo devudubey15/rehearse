@@ -19,7 +19,7 @@ test('micTest: listening, writing, heard; quiet; no words (VOICE-09)', () => {
 });
 
 test('voiceOption marks online voices', () => {
-  assert.equal(C.voiceOption({name: 'Heera', lang: 'en-IN', localService: true}), 'Heera · en-IN · this computer');
+  assert.equal(C.voiceOption({name: 'Heera', lang: 'en-IN', localService: true}), 'Heera · en-IN · local system');
   assert.equal(C.voiceOption({name: 'Google', lang: 'en-IN', localService: false}), 'Google · en-IN · (online)');
 });
 
@@ -57,7 +57,7 @@ test('systemView: required missing, optional missing, all ready', () => {
   assert.equal(v.rows[1].state, 'bad', 'without bubblewrap a feature is off, so it is never "Optional"');
   assert.equal(v.rows[1].label, 'Missing');
   const fix = "printf 'abi <abi/4.0>,\\n' | sudo tee /etc/apparmor.d/bwrap >/dev/null && sudo apparmor_parser -r /etc/apparmor.d/bwrap";
-  v = C.systemView([item('chrome', true, true), {...item('bwrap', false, false, fix), detail: 'bubblewrap cannot create a sandbox on this computer: bwrap: loopback: Failed RTM_NEWADDR'}]);
+  v = C.systemView([item('chrome', true, true), {...item('bwrap', false, false, fix), detail: 'bubblewrap cannot create a sandbox on local system: bwrap: loopback: Failed RTM_NEWADDR'}]);
   assert.equal(v.rows[1].label, 'Not working');
   assert.equal(v.rows[1].isCmd, true);
   assert.match(v.rows[1].hint, /AppArmor/);

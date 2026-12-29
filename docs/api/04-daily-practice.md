@@ -143,7 +143,7 @@ The user adds questions of today's interview from the scorecard's "Topics for re
 `items` have the shape of a scorecard's `revision` items ([03-scorecards.md](03-scorecards.md#post-apiscorecards)), 1 to 50 of them.
 
 - The scorecard must exist (404), and its day (the local date of its `at`) must be today, else 409 `not_today`: the part shows only on the day of the interview.
-- `question` must be the index of one of that scorecard's questions (400 otherwise). The item's id is `<scorecardId>-q<index>`, like the ones the scorecard adds, so a question already in the list is skipped, never added twice; one the user removed comes back as a new item.
+- `question` must be the index of one of that scorecard's questions (400 otherwise). The item's id is `<scorecardId>-q<index>`, like the ones the scorecard adds, so a question already in the list is skipped, never added twice. The same question text pending from another interview (case, spaces and the end mark do not count) is skipped too, and so is it when the scorecard adds its own items (`DAILY-10`, added on 2026-12-29); one the user removed comes back as a new item.
 - There is no limit of 3 here. Each added item gets `addedBy: "user"`, `step` 0, and is due the next day.
 
 Reply 200: `{"added": ["mj9x2k4qa7f3e-q2"], "skipped": []}`. Errors: 400, 404, 409 `not_today`, 409 `not_writer`, 507.

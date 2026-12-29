@@ -38,7 +38,8 @@ function stageOf(plan, state) {
   }
   const dots = topics.map((t, i) => i < idx ? 'done' : i === idx ? 'now' : '');
   if (after) return {label: 'Wrapping up', topic: 'Your questions', dots, index: n};
-  if (st.phase === 'opening' || idx < 0) return {label: 'Introduction', topic: n ? n + (n === 1 ? ' topic' : ' topics') + ' planned' : '', dots, index: -1};
+  // No topic count here: the plan can still change while the introduction runs, so "3 topics planned" could become "of 4".
+  if (st.phase === 'opening' || idx < 0) return {label: 'Introduction', topic: '', dots, index: -1};
   return {label: 'Topic ' + (idx + 1) + ' of ' + n, topic: topics[idx].title, dots, index: idx};
 }
 

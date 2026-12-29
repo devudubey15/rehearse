@@ -73,6 +73,10 @@ public final class ScorecardRepository {
         return store.exists(revisionFile(id));
     }
 
+    public List<ObjectNode> revisionItems() {
+        return store.readAll("revision");
+    }
+
     // ---------- writing (inside write or writeVoid) ----------
 
     public <T> T write(Store.IoWork<T> work) {

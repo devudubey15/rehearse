@@ -19,6 +19,28 @@ class DailyControllerTest extends ApiTestBase {
     }
 
     @Test
+    void theSameQuestionFromTwoInterviewsIsOneItem() throws Exception {
+        long now = clock.millis();
+        String qs = "[{q:'a'},{q:'b'}]";
+        post("/api/scorecards", j("{scorecard:{id:'one', at:" + now + ", evaluation:{questions:" + qs + "}}, revision:["
+                + "{kind:'question', question:0, text:'Tell me about yourself.'}]}"));
+        // Another interview asks it again (other case and spaces): not added twice, by the scorecard or by a pick.
+        post("/api/scorecards", j("{scorecard:{id:'two', at:" + now + ", evaluation:{questions:" + qs + "}}, revision:["
+                + "{kind:'question', question:0, text:'tell me about  yourself'},"
+                + "{kind:'question', question:1, text:'What is a deadlock?'}]}"));
+        assertEquals(404, get("/api/revision/two-q0").status());
+        assertEquals(200, get("/api/revision/two-q1").status());
+        JsonNode r = post("/api/revision", j("{scorecard:'two', items:[{kind:'question', question:0,"
+                + " text:'Tell me about yourself?'}]}")).json();
+        assertEquals("two-q0", r.path("skipped").get(0).asText());
+        // Once the first one is removed, the question can come back.
+        delete("/api/revision/one-q0");
+        JsonNode back = post("/api/revision", j("{scorecard:'two', items:[{kind:'question', question:0,"
+                + " text:'Tell me about yourself.'}]}")).json();
+        assertEquals("two-q0", back.path("added").get(0).asText());
+    }
+
+    @Test
     void scorecardItemsAreAutoAndPickedItemsAreUser() throws Exception {
         String qs = "[{q:'a'},{q:'b'},{q:'c'}]";
         long now = clock.millis();

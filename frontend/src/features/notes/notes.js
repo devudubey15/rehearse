@@ -408,7 +408,7 @@ export function mountNotesPanel(root) {
   ${!S.loaded && !S.failed ? html`<div class="stack"><span class="sk" style="width:60%"></span><span class="sk" style="width:40%"></span></div>` : ''}
   ${S.notes.map(noteRowHtml)}${rows.map(readingHtml)}
   ${S.loaded && !S.notes.length && !rows.length ? html`<div class="sub dashed-box">No notes yet. Drop a file or paste text: a notes interview needs at least one.</div>` : ''}
-  <div class="sub">Notes and scorecards are saved on this computer.</div>
+  <div class="sub">Notes and scorecards are saved on local system.</div>
 </section>`);
   };
   const addFiles = async files => { for (const f of files) await addNoteFile(f); };   // one after another

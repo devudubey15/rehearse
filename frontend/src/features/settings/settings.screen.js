@@ -7,7 +7,7 @@ import {SettingsParts} from './settings-parts.js';
 const PARTS = [
   {id: 'ai', label: 'AI', what: 'Your AIs in backup order, their keys and models, and the free setup.'},
   {id: 'voice', label: 'Voice', what: "The interviewer's voice, its speed, and a test of your mic."},
-  {id: 'data', label: 'Data folder', what: 'Where your data is kept on this computer, with Open folder and Copy path.'},
+  {id: 'data', label: 'Data folder', what: 'Where your data is kept on local system, with Open folder and Copy path.'},
   {id: 'system', label: 'System check', what: 'Which tools the app needs (Java, Google Chrome, bubblewrap) and whether they are ready.'},
 ];
 function settingsFrame(part, body) {

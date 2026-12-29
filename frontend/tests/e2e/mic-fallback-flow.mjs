@@ -1,4 +1,4 @@
-// The real mic code (features/voice/voice.js) when "Recognise speech on this computer" is on but Chrome has not downloaded its
+// The real mic code (features/voice/voice.js) when "Recognise speech on local system" is on but Chrome has not downloaded its
 // speech pack (found on 2026-12-26): Chrome fires "language-not-supported" at once and never ends that recogniser.
 // The mic must go online at once and write the words. Chrome's SpeechRecognition is faked in the page before it
 // loads (no sound, no Google). Run against the night test server:
@@ -60,11 +60,11 @@ try {
   await send('Page.navigate', {url: URL_ + '#/settings/voice'});
   ok(await waitFor(`!!(window.Rehearse && Rehearse.Voice)`, 10000), 'the page loaded');
 
-  // 1. On this computer, without the pack: online at once, the words come, the mic stays on, the user is told once
+  // 1. On local system, without the pack: online at once, the words come, the mic stays on, the user is told once
   await ev(`(() => { window.__heard = []; window.__fell = 0; window.__err = [];
     return Rehearse.Voice.mic.start({onHeard: f => __heard.push(f), onFallback: () => __fell++, onError: c => __err.push(c)}, {onDevice: true}); })()`);
   ok(await waitFor(`__recs.length === 2`, 2000), 'a second, online recogniser starts at once', await ev('__recs.length'));
-  ok(await ev(`__recs[0].processLocally === true && __recs[0].aborted === true && __recs[1].processLocally === false`), 'the one on this computer is dropped');
+  ok(await ev(`__recs[0].processLocally === true && __recs[0].aborted === true && __recs[1].processLocally === false`), 'the one on local system is dropped');
   ok(await ev(`__fell === 1`), 'the user is told once that the mic went online');
   await ev(`__recs[1].say('I built a chat app in Java')`);
   ok(await ev(`__heard.join(' ').includes('I built a chat app in Java')`), 'the words reach the answer', await ev('__heard'));

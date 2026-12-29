@@ -53,7 +53,7 @@ public final class ChatService {
         if (notReady != null) {
             if (notReady.equals("cli_missing")) {
                 throw new AiError("setup",
-                        "Claude Code was not found on this computer. Install it and sign in once by running claude in "
+                        "Claude Code was not found on local system. Install it and sign in once by running claude in "
                         + "a terminal.", 400);
             }
             throw new AiError(notReady.equals("no_key") ? "no_key" : "setup",

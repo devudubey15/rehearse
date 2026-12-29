@@ -16,7 +16,7 @@ export function recHtml(S, q) {
   const r = C.answerRecording(S.sc, q, S.recs);
   if (!r) return '';
   const on = S.playing === r.n;
-  return html`<div class="qa-rec"><button type="button" class="btn ghost sm" data-act="play" data-n="${r.n}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${on ? 'Stop your answer' : 'Play your answer'}">${on ? '■ Stop' : '▶ Play'}</button>${r.len ? html`<span class="tiny muted">${r.len}</span>` : ''}<span class="tiny muted">Your voice, kept on this computer</span></div>`;
+  return html`<div class="qa-rec"><button type="button" class="btn ghost sm" data-act="play" data-n="${r.n}" aria-pressed="${on ? 'true' : 'false'}" aria-label="${on ? 'Stop your answer' : 'Play your answer'}">${on ? '■ Stop' : '▶ Play'}</button>${r.len ? html`<span class="tiny muted">${r.len}</span>` : ''}<span class="tiny muted">Your voice, kept on local system</span></div>`;
 }
 
 /**
@@ -79,7 +79,7 @@ export function questionRow(S, q) {
   return html`<div class="${open ? 'qrow open' : 'qrow'}">
   <button type="button" class="qbtn" aria-expanded="${open ? 'true' : 'false'}" data-act="q" data-n="${q.n}">
     <span class="qn">${q.n + 1}</span><span>${q.q}${hr && q.kind && q.kind !== 'question' ? html`<small class="qk">${q.kind}</small>` : ''}</span>
-    <span class="qs">${ex && ex.score != null ? html`<small>explained ${ex.score} / 5</small>` : ''}${scoreBox(q.score, pillCls(q.score))}</span>
+    <span class="qs"><small>${ex && ex.score != null ? 'explained ' + ex.score + ' / 5 · ' : ''}correct</small>${scoreBox(q.score, pillCls(q.score))}</span>
   </button>
   ${open ? html`<div class="qd">
     ${qThree(S, q)}
@@ -337,7 +337,7 @@ export function mainHtml(S) {
   ${chips2.length ? html`<section aria-label="${C.sinceTitle(sc)}" class="since"><h2>${C.sinceTitle(sc)}</h2><ul>${chips2.map(c => html`<li class="${'sc ' + c.dir}">${c.mark ? html`<span aria-hidden="true" class="mk">${c.mark}</span><span class="vh">${c.sr}</span>` : ''}<span>${c.text}</span></li>`)}</ul></section>` : ''}
   <div class="scr-vs"><h1>${e.verdict}</h1><div class="scr-score">${C.fmt1(e.overall)}<span> / 10</span></div></div>
   ${e.summary ? html`<p class="scr-sum">${e.summary}</p>` : ''}
-  ${(e.top3 || []).length ? html`<section aria-labelledby="t3x" class="scr-top3"><h2 id="t3x">Top 3 things to work on</h2><ol>${e.top3.slice(0, 3).map(t => html`<li>${t}</li>`)}</ol></section>` : ''}
+  ${(e.top3 || []).length ? html`<section aria-labelledby="t3x" class="scr-top3"><h2 id="t3x">${C.top3Title(e.top3.slice(0, 3).length)}</h2><ol>${e.top3.slice(0, 3).map(t => html`<li>${t}</li>`)}</ol></section>` : ''}
   ${areas.length ? html`<section aria-labelledby="t3" class="scr-areas"><div class="scr-row"><h2 id="t3">Score by area</h2><span class="scr-s2">Pick an area to open its details below</span></div>
     <div class="areas">${areas.map(a => html`<button type="button" class="area" data-act="goto" data-k="${a.key}"><span class="an">${a.name}${a.weak ? html`<span class="tagx">Weakest</span>` : ''}</span>
       <span class="av">${C.fmt1(a.score)}<small> / 10</small></span><span class="bar"><span style="${'width:' + Math.max(2, Math.round(a.score * 10)) + '%'}"></span></span><span class="ad">${a.note}</span></button>`)}</div></section>` : ''}

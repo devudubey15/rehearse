@@ -284,7 +284,7 @@ try {
   const cap = await text('[data-cap]');
   ok(/All your AIs together/.test(cap) && /Fake AI/.test(cap) && /learned from 1 day/.test(cap), 'the box names the AI and says its limit was learned', cap.slice(0, 300));
   ok(/(About \d+|Under 1) interviews? a day/.test(cap) && !/Not known yet/.test(cap), 'the box says how many interviews a day (a learned limit is known)', cap.slice(0, 200));
-  ok(/no limit, on this computer|Ollama/.test(cap) || !(await ev(`!!document.querySelector('[data-cap-row="ollama"]')`)), 'Ollama, if listed, has no limit');
+  ok(/no limit, on local system|Ollama/.test(cap) || !(await ev(`!!document.querySelector('[data-cap-row="ollama"]')`)), 'Ollama, if listed, has no limit');
   if (!(await ev(`!!document.querySelector('[data-row="my-fake-ai"] [data-act=toggle][aria-expanded=true]')`))) { await click('[data-act=toggle][data-id="my-fake-ai"]'); await sleep(300); }
   ok(/learned from 1 day it ran out/.test(await text('[data-row="my-fake-ai"]')), 'the row line says the limit was learned');
   ok(/Learned by the app: about/.test(await text('[data-row="my-fake-ai"]')), 'the Daily limit step says it was learned');

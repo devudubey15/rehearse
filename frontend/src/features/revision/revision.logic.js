@@ -34,6 +34,8 @@ function revCounts(items, todayKey) {
   return {
     all: live.length,
     due: live.filter(i => isDue(i, todayKey)).length,
+    ready: live.filter(i => isDue(i, todayKey) && !isWaiting(i)).length,   // what a session asks now
+    wait: live.filter(i => isDue(i, todayKey) && isWaiting(i)).length,      // due, but its last try waits for the AI
     pend: live.filter(i => i.status === 'pending').length,
     learned: live.filter(i => i.status === 'learned').length,
   };
@@ -89,6 +91,15 @@ function revRow(item, todayKey) {
     keyPoints: list(item.keyPoints).map(k => str(k, 300)).filter(Boolean),
     tries, now, waiting: isWaiting(item),
   };
+}
+
+/**
+ * The words around "Start revision session", the same on Home and the list: the button counts only what a session
+ * asks now, and a due question whose last try still waits for the AI is said apart ("1 more waits for the AI check").
+ */
+function startWords(ready, wait) {
+  const more = wait ? (ready ? wait + ' more ' : plur(wait, 'question') + ' ') + (wait === 1 ? 'waits' : 'wait') + ' for the AI check.' : '';
+  return {button: ready ? 'Start revision session · ' + ready + ' due' : '', note: more, none: ready || wait ? '' : 'Nothing is due today.'};
 }
 
 /** The due questions of a session: pending, due, and not waiting for an earlier check. Oldest first (server order). */
@@ -194,5 +205,5 @@ const resultOrder = outs => {
 export {
   REV_PART, REV_STEP_TEXT, STORY_PARTS, PART_NAME, revCounts, revFilter, revRow, tryLines, sessionItems,
   sessionKind, partRange, partCount, buildRevisionCheckPrompt, normalizeRevisionCheck, waitingEntries,
-  revOutcome, resultTally, resultOrder, isWaiting, isDue, dueText, keyText,
+  revOutcome, resultTally, resultOrder, isWaiting, isDue, dueText, keyText, startWords,
 };

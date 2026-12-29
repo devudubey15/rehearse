@@ -27,6 +27,7 @@
 .win-layer .hw-fig>strong{font-size:15px}
 .win-layer .hw-note{font-size:13px;color:var(--text-3)}
 .win-layer .hw-fig svg{display:block;height:auto;overflow:visible}
+.win-layer .hw-axis{display:flex;justify-content:space-between;margin-top:-4px;font-size:var(--fs-12);color:var(--text-3)}
 .win-layer .hw-conf{font-size:14px;color:var(--text-2);margin:12px 0 0}
 @media (max-width:760px){.win-layer .hw-figs{grid-template-columns:minmax(0,1fr)}.win-layer .irow.erow{grid-template-columns:60px minmax(0,1fr) 56px 18px}.win-layer .irow.erow>:nth-child(n+4):nth-child(-n+6){display:none}}
 

@@ -75,7 +75,7 @@ class RunLogicTest {
         assertTrue(Complexity.estimate(pts, 500).slope() < 1.5, "at most 90% of the fastest size is taken away");
     }
 
-    /** Times measured on this computer for linear code, with the noise of the GC and the JIT. */
+    /** Times measured on local system for linear code, with the noise of the GC and the JIT. */
     @Test
     void realNoisyLinearTimes() {
         List<Complexity.Point> pts = List.of(new Complexity.Point(100_000, 21.9), new Complexity.Point(200_000, 31.7),
@@ -202,7 +202,7 @@ class RunLogicTest {
         Sandbox.Status st = new Sandbox(new Env(Map.of("PATH", bin.toString()), tmp), tmp.resolve("run"), null)
                 .status(false);
         assertFalse(st.sandbox());
-        assertEquals("bubblewrap cannot create a sandbox on this computer", st.reason());
+        assertEquals("bubblewrap cannot create a sandbox on local system", st.reason());
         assertEquals("bwrap: setting up uid map: Permission denied", st.detail());
     }
 }

@@ -199,7 +199,7 @@ export const Voice = (() => {
       r.lang = 'en-IN';   // VOICE-05: always en-IN, also for Hinglish
       r.continuous = true;
       r.interimResults = true;
-      // PRIV-05: Chrome's online recognition by default; on this computer only when the Settings switch is on and Chrome can
+      // PRIV-05: Chrome's online recognition by default; on local system only when the Settings switch is on and Chrome can
       // (it falls back to online when the language pack is missing).
       if (local && 'processLocally' in r) { try { r.processLocally = true; } catch (e) { local = false; } }
       r.onresult = ev => {
@@ -378,7 +378,7 @@ export const Voice = (() => {
       subscribe(f) { msub.add(f); return () => msub.delete(f); },
       /** True when this Chrome can recognise speech on the computer itself (the Settings switch is only shown then). */
       canOnDevice: !!Rec && 'processLocally' in Rec.prototype,
-      /** Whether Chrome can recognise en-IN on this computer now: 'available', 'downloadable', 'downloading', 'unavailable' or 'unknown'. */
+      /** Whether Chrome can recognise en-IN on local system now: 'available', 'downloadable', 'downloading', 'unavailable' or 'unknown'. */
       async localState() {
         if (!Rec || typeof Rec.available !== 'function') return 'unknown';
         try { return String(await Rec.available({langs: ['en-IN'], processLocally: true})); } catch (e) { return 'unknown'; }

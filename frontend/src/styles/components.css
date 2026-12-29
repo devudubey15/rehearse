@@ -659,7 +659,7 @@ html.win-open body {
   overflow: hidden
 }
 
-/* Toasts: bottom centre, built by ui.toast() */
+/* Toasts: bottom centre, built by ui.toast(); in an interview at the top, so the answer bar and End stay free */
 .toasts {
   position: fixed;
   left: 50%;
@@ -673,6 +673,11 @@ html.win-open body {
   pointer-events: none;
   width: max-content;
   max-width: calc(100vw - 32px)
+}
+
+html.iv-on .toasts {
+  top: 80px;
+  bottom: auto
 }
 
 .toast {

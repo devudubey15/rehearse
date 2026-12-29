@@ -187,7 +187,8 @@ public final class RevisionService {
 
     /**
      * The user's own picks from today's scorecard (SCORE-25). No limit of 3; each item is "user". An item
-     * already on the list is skipped; a removed one comes back.
+     * already on the list is skipped, and so is a question already pending from another interview; a removed one
+     * comes back.
      */
     public Map<String, List<String>> addPicked(String scorecard, ArrayNode items) {
         return repo.write(() -> {
@@ -209,7 +210,8 @@ public final class RevisionService {
             for (JsonNode r : items) {
                 String id = scorecard + "-q" + r.path("question").asInt();
                 ObjectNode old = repo.item(id);
-                if (old != null && !"removed".equals(old.path("status").asText())) {
+                boolean onList = old != null && !"removed".equals(old.path("status").asText());
+                if (onList || old == null && RevisionItems.pendingSame(repo.items(), r.get("text"))) {
                     skipped.add(id);
                     continue;
                 }

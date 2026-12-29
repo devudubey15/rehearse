@@ -134,8 +134,8 @@ try {
   await minutes(60);
   ok(await waitFor(`(Rehearse.Study.run.missed || []).length >= 1`), 'the bells during the interview are kept as missed', await ev(`Rehearse.Study.run.missed`));
   await ev(`Rehearse.Study.setQuietForTest(false)`);
-  ok(await waitFor(`[...document.querySelectorAll('.toast')].some(t => /While you were in the interview/.test(t.textContent))`), 'after the interview a message says what was missed');
   ok(await waitFor(`!!document.querySelector('.st-missed')`), 'the Study tab shows the missed bells');
+  ok(await ev(`![...document.querySelectorAll('.toast')].some(t => /While you were in the interview/.test(t.textContent))`), 'on Study itself no toast repeats the missed bells (the card says it)');
   ok(await ev(`Rehearse.Study.bellsQueued > 0`), 'the bells are queued again');
   await shot('09-missed');
   await click('[data-act="missed-ok"]');

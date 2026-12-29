@@ -61,7 +61,7 @@ public final class JavaRunService {
         JavaRunRequest req = JavaRunRequest.from(body);
         Sandbox.Status st = sandbox.status(false);
         if (!st.ready()) {
-            throw new ApiException(503, "sandbox_missing", "Code cannot run on this computer: " + st.reason() + "."
+            throw new ApiException(503, "sandbox_missing", "Code cannot run on local system: " + st.reason() + "."
                     + (st.install() == null ? "" : " To turn it on: " + st.install()));
         }
         try {

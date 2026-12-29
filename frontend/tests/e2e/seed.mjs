@@ -265,6 +265,15 @@ for (let i = 0; i < PLAN.length; i++) {
         {id: 'filler_basically', label: 'Saying "basically"', rule: 'Pause instead of saying "basically".', hits: i % 2 ? 3 : 1, samples: [{said: 'So basically index is…', better: 'An index is…', why: 'Pause instead of saying "basically".', question: 1}]}]},
   };
   await call('POST', '/scorecards', body);
+  // The server keeps one item per question (the same words from an older interview are not added again). The flows need
+  // each seeded interview's own items, so the skipped ones are written as files, like data saved before that rule.
+  for (const r of body.revision) {
+    const id = scorecard.id + '-q' + r.question;
+    if (fs.existsSync(fileOf(`revision/${id}.json`))) continue;
+    writeJson(`revision/${id}.json`, {v: 2, id, kind: 'question', question: r.text, keyPoints: r.keyPoints || [], subject: r.subject || '',
+      topic: r.topic || '', story: !!r.story, from: scorecard.id, fromQuestion: r.question, addedAt: Date.now(), addedBy: 'auto',
+      due: dayOf(now + 86400000), step: 0, status: 'pending', removedBy: null, attempts: []});
+  }
   process.stdout.write(`scorecard ${i + 1}/8 `);
 }
 console.log('');

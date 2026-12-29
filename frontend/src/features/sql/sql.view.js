@@ -13,7 +13,7 @@ export function sqSchemaHtml(t) {
 
 export function sqOffHtml(st) {
   return html`<div class="banner cd-off"><strong>Run and Submit are off.</strong>
-    <span>${String(st.reason || 'Queries cannot run on this computer').replace(/\.?$/, '.')} The interviewer reads your query and asks about it.${st.install ? html` To run queries, install it with: <code>${st.install}</code>` : ''}</span></div>`;
+    <span>${String(st.reason || 'Queries cannot run on local system').replace(/\.?$/, '.')} The interviewer reads your query and asks about it.${st.install ? html` To run queries, install it with: <code>${st.install}</code>` : ''}</span></div>`;
 }
 
 /** A result table; cells that differ from the expected result are marked (SQL-04). */
