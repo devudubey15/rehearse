@@ -13,6 +13,7 @@ run() { local name=$1; shift; cool; echo "=== $name"; timeout 400 nice -n 10 nod
 seeded; run home-seeded frontend/tests/e2e/home-flow.mjs $O/home seeded
 fresh;  run home-empty frontend/tests/e2e/home-flow.mjs $O/home-empty empty
 seeded; run home-windows frontend/tests/e2e/home-windows-flow.mjs $O/homewin
+seeded; run appearance frontend/tests/e2e/appearance-flow.mjs $O/appearance
 seeded; run revision frontend/tests/e2e/revision-flow.mjs $O/revision
 seeded; run explain frontend/tests/e2e/explain-flow.mjs $O/explain
 seeded; run fix frontend/tests/e2e/fix-flow.mjs $O/fix

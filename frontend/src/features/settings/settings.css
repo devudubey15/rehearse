@@ -230,3 +230,20 @@
 .addchip .ltag-s{padding:1px 7px;border-radius:var(--r-pill);background:var(--fill-soft);font-size:12px;font-weight:600;color:var(--text-2)}
 /* drag and drop: a box that takes a dropped chip or row */
 .pbox.dz-over{outline:2px dashed var(--ink);outline-offset:-4px}
+
+/* Appearance (APP-18): theme cards with a small fixed preview of each theme */
+.ap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.ap-card{display:flex;flex-direction:column;align-items:stretch;gap:8px;text-align:left;padding:12px;border:1.5px solid var(--line);border-radius:var(--r-16);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer;min-width:0}
+.ap-card:hover{border-color:var(--edge)}
+.ap-card[aria-checked="true"]{border:2px solid var(--ink);padding:11.5px}
+.ap-card:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.ap-t{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.ap-t small{font-size:var(--fs-12);color:var(--text-3);font-weight:600}
+.ap-card[aria-checked="true"] .ap-t strong::after{content:" ✓"}
+.ap-prev{display:flex;flex-direction:column;gap:6px;padding:0 0 8px;border:1px solid;border-radius:10px;overflow:hidden;height:104px;box-sizing:border-box}
+.ap-prev i{display:block;height:5px;border-radius:3px}
+.ap-prev b{display:block;width:12px;height:12px;border-radius:4px;flex:none}
+.ap-top{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid}
+.ap-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 8px}
+.ap-box{display:flex;flex-direction:column;gap:5px;padding:7px;border:1px solid;border-radius:7px;min-height:30px}
+.ap-plane{display:flex;flex-direction:column;gap:5px;margin:0 8px;padding:8px;border-radius:7px;flex:1}

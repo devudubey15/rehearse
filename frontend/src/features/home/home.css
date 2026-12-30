@@ -154,7 +154,7 @@
 .home .tbig{background:var(--tint-score)}
 .home .rev,.home .rev.plane{background:var(--tint-rev)}
 .home .exp,.home section.card[aria-labelledby="en"]{background:var(--tint-explain)}
-.home .exp .focus{background:var(--surface)}
+.home .exp .focus{background:var(--focus-bg)}
 .home .streak{background:var(--tint-streak)}
 .home .covs,.home section.card[aria-labelledby="tc"]{background:var(--tint-topics)}
 .home .covs .covchip{background:var(--surface)}

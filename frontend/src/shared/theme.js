@@ -2,10 +2,12 @@
 // button switches the whole page, and the new theme spreads from the button in a circle.
 // The choice is kept in localStorage 'rehearse-theme' (the early script in <head> reads it too).
 import {$, reduceMotion} from './util.js';
+import {THEMES, themeOf, themeClass} from './theme.logic.js';
 
 
 export const Theme = (() => {
   const KEY = 'rehearse-theme';
+  const LOOK = 'rehearse-look';   // the Appearance theme (APP-18), kept like the light/dark choice
   const root = document.documentElement;
   const scheme = matchMedia('(prefers-color-scheme: dark)');
   const saved = () => { try { return localStorage.getItem(KEY); } catch (e) { return null; } };
@@ -50,7 +52,7 @@ export const Theme = (() => {
     const dark = !isDark();
     save(dark ? 'dark' : 'light');
     const btn = $('#themebtn'), page = $('#page');
-    if (!document.startViewTransition || reduceMotion() || !btn || !page) { quiet(dark); return; }
+    if (!document.startViewTransition || reduceMotion() || !btn || !page) { quiet(dark); return Promise.resolve(); }
     let steps;
     root.classList.add('th-switching');
     const t = document.startViewTransition(() => { steps = circle(btn, page); apply(dark); });
@@ -59,15 +61,35 @@ export const Theme = (() => {
     }, () => {});
     const done = () => root.classList.remove('th-switching');
     t.finished.then(done, done);
+    return t.updateCallbackDone.catch(() => {});   // resolves once the new theme is in place
+  }
+
+  const savedLook = () => { try { return themeOf(localStorage.getItem(LOOK)); } catch (e) { return themeOf(null); } };
+  function paintLook(id) {
+    for (const t of THEMES) root.classList.remove('tm-' + t.id);
+    const c = themeClass(id);
+    if (c) root.classList.add(c);
+  }
+  /** Changes the Appearance theme at once (no circle: the whole page changes together). */
+  function setLook(id) {
+    try { localStorage.setItem(LOOK, themeOf(id)); } catch (e) { /* private mode */ }
+    root.classList.add('th-switching');
+    paintLook(id);
+    void root.offsetWidth;
+    root.classList.remove('th-switching');
   }
 
   function init() {
+    paintLook(savedLook());
     quiet(wanted());
     root.classList.remove('th-early'); // the page now paints its own background
     // Another open window switched the theme: follow it after its circle has finished.
-    addEventListener('storage', e => { if (e.key === KEY) setTimeout(() => quiet(wanted()), 600); });
+    addEventListener('storage', e => {
+      if (e.key === KEY) setTimeout(() => quiet(wanted()), 600);
+      if (e.key === LOOK) setLook(savedLook());
+    });
     scheme.addEventListener('change', () => { if (!saved()) quiet(scheme.matches); });
   }
 
-  return {init, toggle, isDark, apply};
+  return {init, toggle, isDark, apply, look: savedLook, setLook};
 })();

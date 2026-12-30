@@ -124,7 +124,8 @@ How the files load: `index.html` loads `src/main.js` as a module. `main.js` impo
 | `not-found.screen.js` | Routes for screens that later items build. Each item moves its route into its own screen file |
 | `router.js` | screen(), navigate(), onRoute(), refreshRoute(), startRouter() |
 | `shell.js` | top bar, aiChipHtml()/setAiChip(), markTab(), start(); window.Rehearse handle for tests |
-| `theme.js` | Theme: first time follows the computer; the button spreads the new theme in a circle |
+| `theme.js` | Theme: first time follows the computer; the button spreads the new theme in a circle;<br>`look()` and `setLook(id)` keep the Appearance theme (APP-18, class `tm-<id>` on `<html>`) |
+| `theme.logic.js` | THEMES (the Appearance picker's list and preview swatches), themeOf, themeClass |
 | `ui.js` | ICON, toast(), openWindow(),<br>confirmWindow(), Escape/outside-click closing,<br>placeholderHtml(), longDate() |
 | `util.js` | html/raw/cls/href/esc, $ $$, setHtml(), on() delegation, sleep, randomId |
 
@@ -263,6 +264,7 @@ How the files load: `index.html` loads `src/main.js` as a module. `main.js` impo
 | `ai-settings.js` | AiSettings: Settings › AI list and the Free setup (load, `mount(el, S, 'list'\|'free')`);<br>keys are only sent, never kept |
 | `ai-settings.logic.js` | AI settings (F12): effectiveChain/moveInChain (Ollama last),<br>statusOf, usageInfo, interviewsLeft (the top-bar chip; INTERVIEW_COST is a draft),<br>pickModels (default models),<br>parseCount, trainingNote |
 | `settings-parts.js` | SettingsParts: Settings › Voice, Data folder, System check (load, html, mount) |
+| `appearance.js` | Appearance: Settings › Appearance, light or dark and the theme cards (load, html, mount) |
 | `settings.css` | Settings frame: a side list of parts and the part on the right (board Settings). |
 | `settings.screen.js` | Settings (gear in the top bar): AI (F12), Voice, Data folder, System check (F13). |
 | `system.logic.js` | Settings (F13): micVerdict/MIC_TEXTS,<br>voiceOption, dataTiles, shortPath,<br>apartRows, systemView (rows, banner) |
@@ -322,6 +324,7 @@ How the files load: `index.html` loads `src/main.js` as a module. `main.js` impo
 | `sql.test.mjs` | Tests for the SQL round (features/sql/sql.logic.js): which topics get a problem, picking, run requests, run summaries, the |
 | `study.test.mjs` | Tests for the study timer's rules (features/study/study.logic.js): the hourly rule, blocks from a plan, the fit check, |
 | `sysset.test.mjs` | Settings voice/data/system logic |
+| `themes.test.mjs` | Every Appearance theme names only known tokens and meets 4.5:1 in light and dark |
 | `tools.test.mjs` | seed.mjs and shot.mjs parse; seed.mjs refuses a folder outside the night scratch |
 | `voice.test.mjs` | Tests for features/voice/voice.logic.js: signs, sleep, breaks, voices, speech chunks. |
 | `pcm-worklet.test.mjs` | Tests for features/voice/pcm.worklet.js (run in a `vm` with the audio thread's globals): 48 and 44.1 kHz to 16 kHz in parts of 4,000 samples, flush. |
@@ -578,7 +581,7 @@ The sections below are for developers changing a specific feature. Each section 
 
 **Screen**
 
-- `features/settings/settings.screen.js` maps `#/settings/voice|data|system` to `SettingsParts.<part>` (`features/settings/settings-parts.js`): `await load()` → state `S`, `html(S)` paints into `[data-part-root]`, `mount(el, S)` returns a destroy function.
+- `features/settings/settings.screen.js` maps `#/settings/voice|data|system` to `SettingsParts.<part>` (and `#/settings/appearance` to `Appearance`, `features/settings/appearance.js`) (`features/settings/settings-parts.js`): `await load()` → state `S`, `html(S)` paints into `[data-part-root]`, `mount(el, S)` returns a destroy function.
 
 **Voice**
 

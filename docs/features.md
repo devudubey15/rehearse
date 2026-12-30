@@ -35,14 +35,14 @@ What the columns mean: **Total** is how many requirements the feature has; **Bui
 | [Daily practice](#daily-practice) (`DAILY-`) | 18 | 11 | 4 | 0 | 1 | 2 |
 | [Study timer](#study-timer) (`STUDY-`) | 17 | 17 | 0 | 0 | 0 | 0 |
 | [AI providers and free AI](#ai-providers-and-free-ai) (`AI-`) | 42 | 31 | 3 | 3 | 5 | 0 |
-| [App and platform](#app-and-platform) (`APP-`) | 17 | 16 | 0 | 0 | 1 | 0 |
+| [App and platform](#app-and-platform) (`APP-`) | 18 | 17 | 0 | 0 | 1 | 0 |
 | [Privacy](#privacy) (`PRIV-`) | 9 | 8 | 1 | 0 | 0 | 0 |
 | [Security](#security) (`SEC-`) | 8 | 7 | 0 | 1 | 0 | 0 |
 | [Reliability](#reliability) (`REL-`) | 10 | 10 | 0 | 0 | 0 | 0 |
 | [Speed](#speed) (`PERF-`) | 6 | 2 | 0 | 4 | 0 | 0 |
 | [Accessibility](#accessibility) (`A11Y-`) | 3 | 3 | 0 | 0 | 0 | 0 |
 | [Maintainability](#maintainability) (`MAINT-`) | 4 | 4 | 0 | 0 | 0 | 0 |
-| **Release 1** | **307** | **264** | **18** | **12** | **8** | **5** |
+| **Release 1** | **308** | **265** | **18** | **12** | **8** | **5** |
 | [Release 2](#release-2) (started 2026-12-28) | 6 | 0 | 1 | 4 | 0 | 1 |
 
 Later (`P2-`): 11 items, plus 5 moved into Release 1, 2 moved into Release 2 and 3 dropped (the daily reminder moved to Release 2 and was then dropped).
@@ -486,6 +486,7 @@ Built in this order (decided 2026-12-28):
 | APP-15 | Light and dark theme | P1 | ✓ Built |  |
 | APP-16 | Motion | P1 | ✓ Built |  |
 | APP-17 | Colourful cards and the sound-wave logo | P1 | ✓ Built | Built on 2026-12-29. |
+| APP-18 | Appearance themes | P1 | ✓ Built | Built on 2026-12-29. |
 | APP-14 | System check | P1 | ✓ Built |  |
 
 ### Privacy

@@ -7,5 +7,8 @@
     var h = document.documentElement;
     h.classList.add('th-early');
     if (dark) h.classList.add('th-dark');
+    // The Appearance theme (APP-18); ids as in shared/theme.logic.js, Colourful cards (the default) has no class
+    var look = localStorage.getItem('rehearse-look');
+    if (/^(plain|sky|mint|coral|paper|midnight)$/.test(look || '')) h.classList.add('tm-' + look);
   } catch (e) { /* no storage: the light theme */ }
 })();

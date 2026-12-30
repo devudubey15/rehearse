@@ -1,12 +1,14 @@
-// Settings (gear in the top bar): AI (F12), Voice, Data folder, System check (F13).
+// Settings (gear in the top bar): AI (F12), Voice, Appearance (APP-18), Data folder, System check (F13).
 import {html, raw, cls, href} from '../../shared/util.js';
 import {screen} from '../../shared/router.js';
 import {AiSettings} from './ai-settings.js';
 import {SettingsParts} from './settings-parts.js';
+import {Appearance} from './appearance.js';
 
 const PARTS = [
   {id: 'ai', label: 'AI', what: 'Your AIs in backup order, their keys and models, and the free setup.'},
   {id: 'voice', label: 'Voice', what: "The interviewer's voice, its speed, and a test of your mic."},
+  {id: 'appearance', label: 'Appearance', what: 'Light or dark, and the theme: Colourful cards, Plain, Sky, Mint, Coral, Paper or Midnight.'},
   {id: 'data', label: 'Data folder', what: 'Where your data is kept on local system, with Open folder and Copy path.'},
   {id: 'system', label: 'System check', what: 'Which tools the app needs (Java, Google Chrome, bubblewrap) and whether they are ready.'},
 ];
@@ -23,7 +25,7 @@ function settingsFrame(part, body) {
   </div>
 </div>`;
 }
-const PART_IMPL = {voice: SettingsParts.voice, data: SettingsParts.data, system: SettingsParts.system};
+const PART_IMPL = {voice: SettingsParts.voice, appearance: Appearance, data: SettingsParts.data, system: SettingsParts.system};
 
 screen({
   path: '/settings/:part?', tab: 'settings',
